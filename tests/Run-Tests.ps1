@@ -36,7 +36,7 @@ Assert-True ([string]$manifest.xray.installer_sha256 -match '^[0-9a-f]{64}$') 'X
 Assert-True ([string]$manifest.komari_agent.assets.amd64.sha256 -match '^[0-9a-f]{64}$') 'Komari amd64 SHA-256'
 Assert-True ([string]$manifest.komari_controller.version -eq '1.5.1') 'Komari controller pinned latest stable baseline'
 Assert-True ([string]$manifest.komari_agent.version -eq '1.5.11') 'Komari agent pinned latest stable baseline'
-Assert-True ([string]$manifest.sing_box.assets.windows_amd64.version -eq '1.14.4' -and [string]$manifest.sing_box.version -eq '1.14.4') 'Linux and Windows stable baselines were independently verified at 1.14.4'
+Assert-True ([string]$manifest.sing_box.assets.windows_amd64.version -eq '1.14.8' -and [string]$manifest.sing_box.version -eq '1.14.8') 'Linux and Windows stable baselines were independently verified at 1.14.8'
 Assert-True ([string]$manifest.komari_controller.assets.amd64.name -eq 'komari-linux-amd64') 'Komari controller amd64 asset name'
 Assert-True ([string]$manifest.komari_controller.assets.amd64.sha256 -match '^[0-9a-f]{64}$') 'Komari controller amd64 SHA-256'
 Assert-True ([string]$manifest.komari_controller.assets.arm64.sha256 -match '^[0-9a-f]{64}$') 'Komari controller arm64 SHA-256'

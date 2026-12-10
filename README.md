@@ -1,6 +1,6 @@
 # May VPS Deploy
 
-v0.9.43 汇总主线第39至44轮：实例换址、代理业务健康、多目标转发、可信 PROXY 接收、远程模板／规则来源和统一出站地址族策略。官方 sing-box 固定到 **1.14.4**，配套 May Core／May Route 到 **1.14.4-may.1**。各项验收边界见[发行记录](docs/TESTING-0.9.43.zh-CN.md)；软件更新不会自动变更 VPS 服务或本机代理。
+v0.9.44 将官方 sing-box 固定到 **1.14.8**，配套 May Core／May Route 到 **1.14.8-may.1**，保留主线第39至44轮的实例换址、代理业务健康、多目标转发、可信 PROXY 接收、远程模板／规则来源和统一出站地址族策略。版本来源及验收边界见[同步记录](docs/UPSTREAM-SING-BOX-1.14.8-2026-12-10.zh-CN.md)；软件更新不会自动变更 VPS 服务或本机代理。
 
 [第43轮](docs/REMOTE-LIBRARY-ROUND-43-2026-11-25.zh-CN.md)提供 HTTPS 获取、加密缓存、固定摘要、修订差异及使用者影响；审阅后保存到模板／规则库，现有使用者保留原版本。[第44轮](docs/OUTBOUND-ADDRESS-ROUND-44-2026-11-25.zh-CN.md)分别控制直连网站和代理下一跳的地址族，增加优先 IPv4／IPv6 与 TCP 建连回退，保留明确 IP 和 UDP 不重放边界。
 

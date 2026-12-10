@@ -51,20 +51,20 @@
     }
   },
   "sing_box": {
-    "version": "1.14.4",
+    "version": "1.14.8",
     "assets": {
       "amd64": {
-        "name": "sing-box-1.14.4-linux-amd64.tar.gz",
-        "sha256": "699a1b510aa4396b2176d32d1181920399ebf1e267835da6f3b598d0f7c24968"
+        "name": "sing-box-1.14.8-linux-amd64.tar.gz",
+        "sha256": "6e8f1df4be5a483351e55a2e6ab24e21b7a2c804d2d787a7899c7a969ee9f9b7"
       },
       "arm64": {
-        "name": "sing-box-1.14.4-linux-arm64.tar.gz",
-        "sha256": "436441f76ee2f7fe21b5b2d426d3cb261a480455a704865789ad533e4273ec26"
+        "name": "sing-box-1.14.8-linux-arm64.tar.gz",
+        "sha256": "26f6c5b2d0b5aa6d7397e55dfe594bdcd4cdb2a40e196bbe01c2acacd111fd70"
       },
       "windows_amd64": {
-        "version": "1.14.4",
-        "name": "sing-box-1.14.4-windows-amd64.zip",
-        "sha256": "99185d75d314a07dbba4a130c8ad986cbeb629a07927975636b341ca61f991df"
+        "version": "1.14.8",
+        "name": "sing-box-1.14.8-windows-amd64.zip",
+        "sha256": "2d92eebbfe43cba7830eabac506309a97bf7ba6b2e8ba54543dc49baf3fb84f6"
       }
     }
   },
@@ -83,9 +83,9 @@
   },
   "client_compatibility": {
     "may_route": {
-      "version": "1.14.4-may.1",
-      "core_version": "1.14.4",
-      "release_url": "https://github.com/mxh110708/may-route-desktop/releases/tag/v1.14.4-may.1",
+      "version": "1.14.8-may.1",
+      "core_version": "1.14.8",
+      "release_url": "https://github.com/mxh110708/may-route-desktop/releases/tag/v1.14.8-may.1",
       "public_rules_bundle": {
         "source": "https://raw.githubusercontent.com/mxh110708/may-route-desktop/61715f8b20e7e95a068e71b67a80ed058d692774/resources/public-rules-v1.json",
         "sha256": "859c99058f5c9a481f01a8048dce72cf7ce1f623175c85815866b06e8fc29839"

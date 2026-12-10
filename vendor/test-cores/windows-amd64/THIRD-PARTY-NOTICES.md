@@ -13,21 +13,21 @@ This directory contains pinned Windows amd64 command-line cores used only for lo
 ## sing-box
 
 - Project: <https://github.com/SagerNet/sing-box>
-- Official client validation release: `v1.14.4`; it does not contain May's XHTTP extension.
-- Current client archive: `sing-box-1.14.4-windows-amd64.zip`.
+- Official client validation release: `v1.14.8`; it does not contain May's XHTTP extension.
+- Current client archive: `sing-box-1.14.8-windows-amd64.zip`.
 - Obsolete Windows validation ZIPs are not included. Linux 1.14.0 is downloaded only into ignored temporary directories when running the upgrade regression.
 - License: GNU General Public License v3.0 or later with the upstream name-use restriction; the upstream license is included inside the official archive.
-- Corresponding source: <https://github.com/SagerNet/sing-box/tree/v1.14.4> (tag archive: <https://github.com/SagerNet/sing-box/archive/refs/tags/v1.14.4.zip>).
+- Corresponding source: <https://github.com/SagerNet/sing-box/tree/v1.14.8> (tag archive: <https://github.com/SagerNet/sing-box/archive/refs/tags/v1.14.8.zip>).
 
 The corresponding download URLs and SHA-256 digests are recorded in `checksums.json` and `config/versions.json`. These archives are command-line cores, not GUI applications. Runtime validation never reads Clash Verge AppData and never changes the system proxy or TUN state.
 
 ## May Core with native XHTTP
 
-- Published release: `1.14.4-may.1`, https://github.com/mxh110708/may-route-core/releases/tag/v1.14.4-may.1.
-- Source commit: `5c4415cfd3ba448326c9564d9f934809cd74d4b3`, based on official sing-box v1.14.4.
-- Binary: `may-core-1.14.4-may.1-windows-amd64.zip`, unchanged release bytes. Its executable is named `sing-box.exe`; Deploy extracts it under its separate `may-core.exe` cache identity.
-- Complete CLI source: `may-core-1.14.4-may.1-source.zip`, including the per-file `SOURCE-FILES.sha256` and `SOURCE-SNAPSHOT.json`. Non-CLI Android/Apple/Desktop gitlinks are explicitly excluded in that snapshot.
-- Both archives, binary, source manifest, Go 1.26.10 and build flags are pinned in `checksums.json`. Every source-manifest file was checked against its archived digest during synchronization.
+- Published release: `1.14.8-may.1`, https://github.com/mxh110708/may-route-core/releases/tag/v1.14.8-may.1.
+- Source commit: `fd08d84151078ff8b9c9cf813c71d32311100d26`, based on official sing-box v1.14.8.
+- Binary: `may-core-1.14.8-may.1-windows-amd64.zip`, unchanged release bytes. Its executable is named `sing-box.exe`; Deploy extracts it under its separate `may-core.exe` cache identity.
+- Complete CLI source: `may-core-1.14.8-may.1-source.zip`, including the per-file `SOURCE-FILES.sha256` and `SOURCE-SNAPSHOT.json`. Non-CLI Android/Apple/Desktop gitlinks are explicitly excluded in that snapshot.
+- Both archives, binary, source manifest, Go 1.26.11 and build flags are pinned in `checksums.json`. Every source-manifest file was checked against its archived digest during synchronization.
 - GPLv3-or-later and upstream name-use restrictions remain. The XHTTP helpers retain MetaCubeX/mihomo attribution and GPL license in both archives.
 
 Only native configurations containing XHTTP select this core. Ordinary native validation uses official sing-box. No Route GUI installer or additional persistent proxy service is bundled.

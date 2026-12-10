@@ -1,4 +1,4 @@
-> Current release: **v0.9.43** includes rounds 39–44, immutable HTTPS template/rule caches and separate direct/next-hop address-family policies. Official sing-box is pinned to **1.14.4**; May Core and Route to **1.14.4-may.1**. See the [release evidence](docs/TESTING-0.9.43.zh-CN.md). Updating Deploy does not install or reload proxy applications or upgrade VPS services.
+> Current version: **v0.9.44** pins official sing-box to **1.14.8** and May Core/Route to **1.14.8-may.1**, retaining rounds 39–44, immutable HTTPS template/rule caches and separate direct/next-hop address-family policies. See the [synchronization record](docs/UPSTREAM-SING-BOX-1.14.8-2026-12-10.zh-CN.md). Updating Deploy does not install or reload proxy applications or upgrade VPS services.
 
 # May VPS Deploy
 
