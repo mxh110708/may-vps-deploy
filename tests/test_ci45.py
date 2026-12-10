@@ -164,6 +164,19 @@ class Selection(unittest.TestCase):
 
 
 class Receipts(unittest.TestCase):
+    def test_receipt_scheduling_survives_the_intentionally_skipped_compile(self):
+        needs = needs_for(plan.classify([], full=True))
+        self.assertEqual(needs['desktop']['result'], 'skipped')
+        result.check_gate(needs)
+        workflow = (ROOT / '.github/workflows/ci.yml').read_text(encoding='utf-8')
+        receipt = workflow.split('\n  full-validation:\n', 1)[1]
+        condition = next(line.strip()[4:] for line in receipt.splitlines() if line.strip().startswith('if: '))
+        # GitHub's implicit success() can inherit the skipped compile through result.
+        # Explicit scheduling must still require a full plan and a successful gate.
+        self.assertIn('always()', condition)
+        self.assertIn("needs.plan.outputs.full == 'true'", condition)
+        self.assertIn("needs.result.result == 'success'", condition)
+
     def fixture(self, **overrides):
         row = {"id": 7, "head_sha": "a" * 40, "conclusion": "success", "status": "completed",
                "path": ".github/workflows/ci.yml", "event": "push", "head_branch": "main"}

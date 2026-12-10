@@ -348,7 +348,7 @@ jobs:
     needs:
     - plan
     - result
-    if: needs.plan.outputs.full == 'true' && needs.result.result == 'success'
+    if: always() && needs.plan.outputs.full == 'true' && needs.result.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 1
     steps:
