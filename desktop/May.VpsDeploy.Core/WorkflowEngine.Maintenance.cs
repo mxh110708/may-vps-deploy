@@ -91,6 +91,8 @@ public sealed partial class WorkflowEngine
             c.Warnings = true; c.Report("证书资源核验未完成", "保留归档元数据，未将旧核验当作当前结果；从资源总览重新核对。");
         }
         c.State["ResourceObservation"] = OperationsResources.Observation(c.Plan, c.State, audit, certificates, DateTimeOffset.UtcNow);
+        if (audit["SocketBindings"] is JsonArray bindings)
+            c.State["ResourceObservation"]!["SocketBindings"] = bindings.DeepClone();
         c.Warnings |= OperationsResources.Build([new(c.Request.InstanceRelativePath, c.Plan, c.State, true)], DateTimeOffset.UtcNow).Items.Any(i => i.Kind == "Certificate" && OperationsResources.NeedsAttention(i));
         c.State["LastHealthAudit"] = new JsonObject { ["At"] = DateTimeOffset.UtcNow, ["File"] = "health-audits/" + c.Id + ".json" };
         c.Save(); c.Report("健康审计完成", "远端证据及监控组件状态已归档；任务完成表示读取完成，不代表全部检查健康。");
@@ -377,11 +379,12 @@ public sealed partial class WorkflowEngine
     private async Task InstallProtocol(Context c, string role, bool upgrade, JsonObject? pinnedVersions = null)
     {
         var version = pinnedVersions ?? Versions;
+        var arch = TargetPlatform.Asset(c.State, version, ComponentUpdates.ProtocolComponent(role));
         if (upgrade)
         {
             var component = ComponentUpdates.ProtocolComponent(role);
-            var parameters = new Dictionary<string, string> { ["ROLE"] = role, ["VERSION"] = version.Text(component + ".version"), ["ASSET_NAME"] = version.Text(component + ".assets.amd64.name"), ["SHA256"] = version.Text(component + ".assets.amd64.sha256") };
-            if (version.Text(component + ".assets.amd64.url") != "") parameters["DOWNLOAD_URL"] = version.Text(component + ".assets.amd64.url");
+            var parameters = new Dictionary<string, string> { ["ROLE"] = role, ["VERSION"] = version.Text(component + ".version"), ["ASSET_NAME"] = version.Text(component + ".assets." + arch + ".name"), ["SHA256"] = version.Text(component + ".assets." + arch + ".sha256") };
+            if (version.Text(component + ".assets." + arch + ".url") != "") parameters["DOWNLOAD_URL"] = version.Text(component + ".assets." + arch + ".url");
             await c.Run("proxy-core-upgrade.sh", parameters, true, 600, "PROXY_CORE_UPDATED");
             c.Plan.Put((role == "RealityEntry" ? "Reality.XrayVersion" : role == "AnyTlsEntry" ? "AnyTls.SingBoxVersion" : "Shadowsocks.SingBoxVersion"), JsonValue.Create(version.Text(component + ".version")));
             return;
@@ -389,14 +392,14 @@ public sealed partial class WorkflowEngine
         Dictionary<string, string> InstallationGuard(Dictionary<string, string> parameters)
         {
             var component = ComponentUpdates.ProtocolComponent(role);
-            if (version.Text(component + ".assets.amd64.url") != "") parameters["DOWNLOAD_URL"] = version.Text(component + ".assets.amd64.url");
+            if (version.Text(component + ".assets." + arch + ".url") != "") parameters["DOWNLOAD_URL"] = version.Text(component + ".assets." + arch + ".url");
             if (c.Request.Kind == OperationKind.InstallComponent) { parameters["INSTALL_COMPONENT"] = role; parameters["PORTS"] = string.Join(',', ComponentInstallations.ListeningPorts(c.Plan, role)); if (role == "AnyTlsEntry") parameters["CERTIFICATE_PREPARED"] = "true"; }
             return parameters;
         }
         if (role == "RealityEntry")
         {
             var parameters = new Dictionary<string, string> { ["VERSION"] = version.Text("xray.version"), ["INSTALLER_URL"] = version.Text("xray.installer_url"), ["INSTALLER_SHA256"] = version.Text("xray.installer_sha256") };
-            if (version.Text("xray.assets.amd64.sha256") != "") { parameters["ASSET_NAME"] = version.Text("xray.assets.amd64.name"); parameters["SHA256"] = version.Text("xray.assets.amd64.sha256"); }
+            if (version.Text("xray.assets." + arch + ".sha256") != "") { parameters["ASSET_NAME"] = version.Text("xray.assets." + arch + ".name"); parameters["SHA256"] = version.Text("xray.assets." + arch + ".sha256"); }
             await c.Run("xray-install.sh", InstallationGuard(parameters), true, 1200);
             c.Plan.Put("Reality.XrayVersion", JsonValue.Create(version.Text("xray.version")));
             if (c.Secrets.At("Xray") == null) c.Secrets["Xray"] = JsonNode.Parse(RemoteAssets.Marker((await c.Run("xray-generate-credentials.sh")).Output, "XRAY_SECRET"));
@@ -405,7 +408,7 @@ public sealed partial class WorkflowEngine
         }
         else if (role is "AnyTlsEntry" or "ShadowsocksLanding")
         {
-            await c.Run(role == "AnyTlsEntry" ? "sing-box-anytls-install.sh" : "sing-box-install.sh", InstallationGuard(new() { ["VERSION"] = version.Text("sing_box.version"), ["ASSET_NAME"] = version.Text("sing_box.assets.amd64.name"), ["SHA256"] = version.Text("sing_box.assets.amd64.sha256"), ["NEED_BIND_INTERFACE"] = Bool(c.Plan.Text("Shadowsocks.SecondaryBindInterface") != "") }), true, 1200);
+            await c.Run(role == "AnyTlsEntry" ? "sing-box-anytls-install.sh" : "sing-box-install.sh", InstallationGuard(new() { ["VERSION"] = version.Text("sing_box.version"), ["ASSET_NAME"] = version.Text("sing_box.assets." + arch + ".name"), ["SHA256"] = version.Text("sing_box.assets." + arch + ".sha256"), ["NEED_BIND_INTERFACE"] = Bool(c.Plan.Text("Shadowsocks.SecondaryBindInterface") != "") }), true, 1200);
             c.Plan.Put((role == "AnyTlsEntry" ? "AnyTls" : "Shadowsocks") + ".SingBoxVersion", JsonValue.Create(version.Text("sing_box.version")));
             if (role == "AnyTlsEntry")
             {

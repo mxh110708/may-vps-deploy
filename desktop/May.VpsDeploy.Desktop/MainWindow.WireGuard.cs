@@ -11,9 +11,10 @@ public sealed partial class MainWindow
     {
         var records = WireGuardTunnels.List(store).Where(r => WireGuardTunnels.Instances(r["Configuration"]!.AsObject()).Contains(relative))
             .OrderBy(r => WireGuardTunnels.Pending(r) ? 0 : r.Text("Phase") == "Active" ? 1 : 2).ThenByDescending(r => r.Text("UpdatedAt")).ToArray();
-        var instances = store.ListInstances().Where(i => InstanceLifecycle.Read(store, i.RelativePath, i.Plan).Managed && i.RelativePath != relative).ToArray();
+        var recovering = initialId != "" && records.Any(r => r.Text("Configuration.Id") == initialId && WireGuardTunnels.Pending(r));
+        var instances = recovering ? [] : store.ListInstances().Where(i => InstanceLifecycle.Read(store, i.RelativePath, i.Plan).Managed && i.RelativePath != relative).ToArray();
         var fresh = WireGuardTunnels.New(relative);
-        if (WireGuardTunnels.Peers(plan).Count() == 1)
+        if (!recovering && WireGuardTunnels.Peers(plan).Count() == 1)
         {
             var slot = WireGuardTunnels.AvailableSlot(plan); fresh["FirstSlot"] = slot; fresh["FirstPort"] = 51820 + slot;
             var addresses = WireGuardTunnels.Peers(plan).SelectMany(p => new[] { p.Text("LocalAddress"), p.Text("PeerAddress") }).ToHashSet();
@@ -22,7 +23,12 @@ public sealed partial class MainWindow
         }
         if (initialId != "" && !records.Any(r => r.Text("Configuration.Id") == initialId)) throw new OperationException("隧道引用已变化，请刷新总览。");
         var model = new JsonObject { ["Selected"] = initialId != "" ? initialId : records.FirstOrDefault(r => WireGuardTunnels.Pending(r) || r.Text("Phase") == "Active")?.Text("Configuration.Id") ?? "New", ["Action"] = "Apply" };
-        var selected = Choice("隧道", model, "Selected", new[] { ("New", "新建实例间隧道") }.Concat(records.Select(r => (r.Text("Configuration.Id"), r.Text("Configuration.Name") + " · " + (WireGuardTunnels.Pending(r) ? "待恢复" : r.Text("Phase") == "Active" ? "已应用" : "已结束"))))); selected.Tag = "WireGuard.Selection";
+        var choices = records.Where(r => !recovering || r.Text("Configuration.Id") == initialId)
+            .Select(r => (r.Text("Configuration.Id"), r.Text("Configuration.Name") + " · " +
+                (WireGuardTunnels.Pending(r) ? "待恢复" : r.Text("Phase") == "Active" ? "已应用" : "已结束")));
+        if (!recovering) choices = choices.Prepend(("New", "新建实例间隧道"));
+        var selected = Choice("隧道", model, "Selected", choices);
+        selected.Tag = "WireGuard.Selection";
         var content = new StackPanel { Spacing = 16 }; var error = Text("", 14, true); error.Tag = "WireGuard.Error"; JsonObject current = fresh; JsonObject? options = null;
         void Refresh()
         {

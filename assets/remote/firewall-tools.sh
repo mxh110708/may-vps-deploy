@@ -72,6 +72,9 @@ def canonical(text):
         return match[1] + ','.join(str(n) for n in ipaddress.collapse_addresses(networks))
     text = re.sub(r'(\bip6?\s+saddr\s+)(\{[^}\n]+\}|[0-9a-fA-F.:/]+(?:-[0-9a-fA-F.:]+)?)', source, text)
     text = re.sub(r'priority filter\b', 'priority 0', text)
+    text = re.sub(r'ct status 0x20\b','ct status dnat',text)
+    text = re.sub(r'ct state 0x2 counter','ct state established counter',text)
+    text = re.sub(r'priority srcnat\b', 'priority 100', text)
     text = re.sub(r'priority dstnat\b', 'priority -100', text)
     text = re.sub(r'meta nfproto 2\b', 'meta nfproto ipv4', text)
     text = re.sub(r'meta nfproto 10\b', 'meta nfproto ipv6', text)
@@ -178,6 +181,118 @@ def baseline_action():
 
 if action.startswith('deployment-'):
     baseline_action(); raise SystemExit(0)
+
+# Persist the strictly typed definition inside the managed table. Server-side
+# re-renders and transaction snapshots therefore have a single source of truth.
+def relay_parts(spec):
+    def valid(ok):
+        if not ok:
+            raise SystemExit('Invalid IPv4 relay definition.')
+
+    valid(
+        isinstance(spec, dict)
+        and set(spec) == {'Address', 'Rules'}
+        and isinstance(spec['Rules'], list)
+        and 1 <= len(spec['Rules']) <= 64
+    )
+
+    def address(raw):
+        valid(isinstance(raw, str))
+        ip = ipaddress.IPv4Address(raw)
+        valid(
+            not (ip.is_multicast or ip.is_loopback or ip.is_link_local or ip.is_reserved or int(ip) < 2**24)
+        )
+        return str(ip)
+
+    local = address(spec['Address'])
+    payload = json.dumps(spec, sort_keys=True, separators=(',', ':'))
+    pre = [
+        '  # may-relay-v1 ' + payload,
+        '  chain may_relay_in {',
+        '    type nat hook prerouting priority -101; policy accept;',
+    ]
+    post = ['  chain may_relay_out {', '    type nat hook postrouting priority 100; policy accept;']
+    forwarding, seen = [], set()
+    for row in spec['Rules']:
+        valid(isinstance(row, dict) and set(row) == {'Protocol', 'Port', 'Target', 'Destination', 'Source'})
+        proto, port, dest = row['Protocol'], row['Port'], row['Destination']
+        valid(proto in ('tcp', 'udp') and all(type(x) is int and 1 <= x <= 65535 for x in (port, dest)))
+        valid((proto, port) not in seen)
+        seen.add((proto, port))
+        target = address(row['Target'])
+        valid(target != local and isinstance(row['Source'], str))
+        net = ipaddress.IPv4Network(row['Source'])
+        valid(str(net) == row['Source'])
+        src = (
+            ''
+            if not net.prefixlen
+            else 'ip saddr ' + str(net.network_address if net.prefixlen == 32 else net) + ' '
+        )
+        pre.append(f'    {src}ip daddr {local} {proto} dport {port} counter dnat ip to {target}:{dest}')
+        # Both directions must have the requested original tuple and NAT status.
+        match = f'ct status dnat ct original ip daddr {local} ct original proto-dst {port} '
+        out = f'{src}ip daddr {target} {proto} dport {dest} {match}'
+        back = '' if not src else src.replace('saddr', 'daddr')
+        forwarding.extend(
+            [
+                f'    {out}counter accept',
+                f'    {back}ip saddr {target} {proto} sport {dest} {match}ct state established counter accept',
+            ]
+        )
+        post.append(f'    {out}masquerade')
+    return '\n'.join(forwarding) + '\n', '\n'.join(pre + ['  }'] + post + ['  }']) + '\n'
+
+
+def relay_spec(text):
+    lines = [line for line in text.splitlines() if line.startswith('  # may-relay-v1 ')]
+    if not lines and 'may_relay_' not in text:
+        return None
+    if len(lines) != 1:
+        raise SystemExit('Missing or ambiguous relay definition.')
+    spec = json.loads(lines[0].split('may-relay-v1 ')[1])
+    for part in relay_parts(spec):
+        if text.count(part) != 1:
+            raise SystemExit('Relay rules differ from definition.')
+    return spec
+
+
+def relay_insert(text, spec):
+    if not spec:
+        return text
+    # Refuse to divert a newly assigned local service, including UDP port hopping.
+    reserved = {
+        proto: set(os.environ.get('VPS_PARAM_' + proto.upper() + '_PORTS', '').split(','))
+        for proto in ('tcp', 'udp')
+    }
+    for item in json.loads(os.environ.get('VPS_PARAM_HYSTERIA_REDIRECTS', '[]')):
+        reserved['udp'].update(map(str, item['Ports']))
+    for name in ('WIREGUARD_RULE', 'WIREGUARD_RULE_2'):
+        peer = json.loads(os.environ.get('VPS_PARAM_' + name, 'null'))
+        if peer:
+            reserved['udp'].add(str(peer['ListenPort']))
+    for ports in reserved.values():
+        ports.add(os.environ.get('VPS_PARAM_RESTRICTED_PORT', ''))
+    for row in spec['Rules']:
+        if str(row['Port']) in reserved[row['Protocol']]:
+            raise SystemExit('Relay overlaps local service or management port.')
+    forward, chains = relay_parts(spec)
+    anchor = 'type filter hook forward priority 0;'
+    if text.count(anchor) != 1:
+        raise SystemExit('Expected managed forwarding policy.')
+    pos = text.index('\n', text.index('policy drop;', text.index(anchor))) + 1
+    end = text.rindex('\n', pos, text.index('chain output {', pos)) + 1
+    return text[:pos] + forward + text[pos:end] + chains + text[end:]
+
+
+if action == 'relay-preserve':
+    candidate = Path(sys.argv[2])
+    regular(candidate)
+    if config.exists() and config.is_file() and not config.is_symlink():
+        active = relay_spec(config.read_text())
+        if active:
+            candidate.write_text(relay_insert(candidate.read_text(), active))
+    raise SystemExit(0)
+
 def verify_archive():
     if 'VPS_PARAM_TCP_PORTS' not in os.environ: return
     ports = [int(p) for p in os.environ['VPS_PARAM_TCP_PORTS'].split(',')]
@@ -197,7 +312,104 @@ def verify_archive():
     rules += wireguard_rules()
     rules += ['udp sport 67 udp dport 68 accept', 'udp sport 547 udp dport 546 accept', 'ip protocol icmp accept', 'ip6 nexthdr ipv6-icmp accept']
     expected = 'table inet filter {\n  chain input {\n type filter hook input priority 0;\n policy drop;\n'+'\n'.join(rules)+'\n}\nchain forward {\n type filter hook forward priority 0; policy drop;\n}\nchain output {\n type filter hook output priority 0; policy accept;\n}\n'+hysteria_redirects()+'}'
+    expected=relay_insert(expected,relay_spec(config.read_text()))
     if canonical(config.read_text()) != canonical(expected): raise SystemExit('Firewall differs from the managed archive; review required.')
+
+def relay_action():
+    import base64, tempfile
+
+    request = json.loads(os.environ['VPS_PARAM_EXTRA'])
+    op = request['Action']
+    if (
+        request['Kind'] != 'nft'
+        or op not in ('inspect', 'apply', 'remove')
+        or 'VPS_PARAM_TCP_PORTS' not in os.environ
+    ):
+        raise SystemExit('Invalid managed relay operation.')
+    regular(config)
+    info = config.stat()
+    if info.st_uid or info.st_mode & 0o022 or info.st_nlink != 1:
+        raise SystemExit('Unsafe firewall ownership.')
+    before = config.read_text()
+    if '# Managed by May VPS Deploy.' not in before or 'flush ruleset' in before:
+        raise SystemExit('Managed nftables required.')
+    spec = relay_spec(before)
+    verify_archive()
+    if canonical(before) != runtime():
+        raise SystemExit('Firewall drift detected.')
+
+    def digest(item):
+        return hashlib.sha256(json.dumps(item, sort_keys=True).encode()).hexdigest() if item else 'Absent'
+
+    forwarding = Path('/proc/sys/net/ipv4/ip_forward').read_text().strip() == '1'
+
+    def ready(item):
+        if not item or not forwarding:
+            return False
+        interfaces = json.loads(subprocess.check_output(['ip', '-j', '-4', 'addr', 'show', 'up']))
+        return any(a['local'] == item['Address'] for dev in interfaces for a in dev.get('addr_info', []))
+
+    if op != 'inspect':
+        if os.environ.get('VPS_PARAM_NFT_WRITE') != 'true':
+            raise SystemExit('Missing write lock.')
+        if request['Expected'] != digest(spec) or (op == 'apply') != (spec is None):
+            raise SystemExit('Relay version changed.')
+        if op == 'apply':
+            spec = request['Config']
+            after = relay_insert(before, spec)
+            if not ready(spec):
+                raise SystemExit('Need a local address and pre-enabled IPv4 forwarding.')
+            for row in spec['Rules']:
+                proto = row['Protocol']
+                occupied = subprocess.check_output(
+                    ['ss', '-H', '-ln' + proto[0], 'sport = :' + str(row['Port'])]
+                )
+                if occupied.strip():
+                    raise SystemExit('Relay port occupied.')
+                route = json.loads(subprocess.check_output(['ip', '-j', '-4', 'route', 'get', row['Target']]))
+                if not route or route[0].get('type', 'unicast') != 'unicast' or route[0].get('dev') == 'lo':
+                    raise SystemExit('Relay target must be remote.')
+        else:
+            after = before
+            for part in relay_parts(spec):
+                after = after.replace(part, '')
+            spec = None
+        after = scoped(after)
+
+        def apply(text, check=False):
+            subprocess.run(
+                ['nft'] + (['-c'] if check else []) + ['-f', '-'], input=text, text=True, check=True
+            )
+
+        def persist(text):
+            with tempfile.NamedTemporaryFile(dir=config.parent, delete=False, mode='w') as f:
+                os.fchown(f.fileno(), info.st_uid, info.st_gid)
+                os.fchmod(f.fileno(), info.st_mode & 0o777)
+                f.write(text)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(f.name, config)
+
+        apply(after, True)
+        if config.read_text() != before or runtime() != canonical(before):
+            raise SystemExit('Concurrent change.')
+        apply(after)
+        try:
+            if runtime() != canonical(after) or config.read_text() != before:
+                raise RuntimeError('Relay verification failed.')
+            persist(after)
+        except BaseException:
+            apply(scoped(before))
+            raise
+    reply = dict(Hash=digest(spec), Active=ready(spec), Config=spec, IPv4Forwarding=forwarding)
+    print('VPSDEPLOY_EXTRA_STATE_B64=' + base64.b64encode(json.dumps(reply).encode()).decode())
+    print('VPSDEPLOY_EXTRA_OK')
+
+
+if action == 'relay':
+    relay_action()
+    raise SystemExit(0)
+
 if action == 'check':
     regular(config)
     verify_archive()

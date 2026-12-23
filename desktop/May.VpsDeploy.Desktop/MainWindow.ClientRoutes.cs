@@ -55,16 +55,20 @@ public sealed partial class MainWindow
     private void DesignerTopology()
     {
         var selected = scheme!; var regions = ClientTopology.Regions(selected);
+        var path = DiagnosticPathSelection.Bind(selected, diagnosticSelection);
+        ChoosePath(selected, path, true);
+        if (draftDiagnostic != null && draftDiagnostic.Text("SchemeId") == selected.Text("Id") && path.Includes(draftDiagnostic))
+            page.Children.Add(ClientDiagnosticCard(selected, draftDiagnostic));
         var extraUpstreams = selected["Nodes"]!.AsArray().OfType<JsonObject>().Where(n => n.Text("kind") == "entry" && (n.Text("sing_box.detour") != "" || n.Text("clash.dialer-proxy") != "")).Select(n => n.Text("name")).ToArray();
         if (extraUpstreams.Length != 0) page.Children.Add(Card(Column(Text("存在图外上游依赖", 17), Text(string.Join("、", extraUpstreams) + " 保留了来源配置中的额外上游。下图只展示地区入口与落地关系；请核对高级配置，轻量诊断不支持此类路径。", 14, true))));
         foreach (var region in regions)
         {
             var stack = Column(Text(region.Name, 18), Text("入口候选（客户端从组内选择）", 14, true)); stack.Tag = "ClientTopology." + region.Name;
-            foreach (var entry in region.Entries) stack.Children.Add(Column(Text(NodeRouteLabel(entry), 14), Text("↳ 直接使用入口时：" + ExitLabel(entry), 13, true)));
+            foreach (var entry in region.Entries) stack.Children.Add(Column(Text((path.Entry?.Name == entry.Text("name") ? "本次入口 · " : "") + NodeRouteLabel(entry), 14), Text("↳ 直接使用入口时：" + ExitLabel(entry), 13, true)));
             if (region.Landings.Count > 0)
             {
                 stack.Children.Add(Text("↓ 经此入口组连接的落地候选", 14, true));
-                foreach (var landing in region.Landings) stack.Children.Add(Column(Text(NodeRouteLabel(landing), 14), Text("↳ " + ExitLabel(landing), 13, true)));
+                foreach (var landing in region.Landings) stack.Children.Add(Column(Text((path.Landing?.Name == landing.Text("name") ? "本次落地 · " : "") + NodeRouteLabel(landing), 14), Text("↳ " + ExitLabel(landing), 13, true)));
             }
             page.Children.Add(Card(stack));
         }
@@ -72,49 +76,35 @@ public sealed partial class MainWindow
         foreach (var definition in selected["Layout"]!["business_groups"]!.AsArray().OfType<JsonObject>()) business.Children.Add(Text(definition.Text("name") + " → " + (definition.Text("default") == "" ? "未设置 · 需重新指定" : definition.Text("default")), 14));
         business.Children.Add(Text(selected.Text("Layout.default_exit_group") + " 优先顺序：" + string.Join(" → ", selected["Layout"]!.Strings("default_exit_members")) + "\n此处为方案默认值；无节点的地区候选生成时会过滤。", 13, true));
         page.Children.Add(Details("业务 → 默认出口", business));
-        var run = Action("轻量链路诊断", DiagnoseClientRoute); run.Tag = "ClientDiagnostics.Start"; run.IsEnabled = regions.Count != 0;
-        page.Children.Add(Card(Column(SectionHeading("按需诊断", Symbol.Find, "选择具体入口和可选落地，检查短连接与真实出口。任务可取消，不持续监测，不进行吞吐测试。"), run)));
-        var workspace = Action("打开线路诊断工作台", () =>
-        {
-            if (SchemeChanged) throw new OperationException("请先保存方案，再打开工作台检查已保存的路径。");
-            diagnosticSelection["Scheme"] = selected.Text("Id"); Navigate("diagnostics"); return Task.CompletedTask;
-        }); workspace.Tag = "Diagnostics.Open";
-        page.Children.Add(Card(Column(Text("分段诊断与历史质量", 17), Text("工作台集中保存分段、协议、出口与监测旁证，不更改方案及已生成的输出。", 13, true), workspace)));
-        if (selected["Diagnostics"] is JsonArray reports)
-            foreach (var report in reports.OfType<JsonObject>().Reverse()) page.Children.Add(ClientDiagnosticCard(selected, report));
+        if (selected["Diagnostics"] is JsonArray { Count: > 0 } legacy)
+            page.Children.Add(Details("旧轻量诊断记录", Column(legacy.OfType<JsonObject>().Reverse()
+                .Select(report => ClientDiagnosticCard(selected, report)).ToArray())));
     }
 
-    private async Task DiagnoseClientRoute()
+    private async Task DiagnoseClientRoute(JsonObject selected, DiagnosticPathSelection path)
     {
-        var selected = scheme!; var entries = ClientTopology.Regions(selected).SelectMany(r => r.Entries).ToArray();
-        if (entries.Length == 0) throw new OperationException("请先添加入口。");
-        var model = new JsonObject { ["Entry"] = entries[0].Text("name"), ["Landing"] = "" };
-        var entryChoice = Choice("具体入口（不会自动选择组内首个节点）", model, "Entry", entries.Select(n => (n.Text("name"), n.Text("region_group") + " / " + n.Text("name"))));
-        var landingHost = new StackPanel();
-        void Refresh()
-        {
-            var entry = entries.Single(n => n.Text("name") == model.Text("Entry")); model["Landing"] = ""; landingHost.Children.Clear();
-            var landings = selected["Nodes"]!.AsArray().OfType<JsonObject>().Where(n => n.Text("kind") == "landing" && n.Text("transit_group") == entry.Text("region_group"));
-            landingHost.Children.Add(Choice("出口路径", model, "Landing", new[] { ("", "直接使用所选入口出口") }.Concat(landings.Select(n => (n.Text("name"), "经入口 → " + n.Text("name"))))));
-        }
-        entryChoice.SelectionChanged += (_, _) => Refresh(); Refresh();
-        var dialog = OperationDialog("轻量链路诊断", Column(entryChoice, landingHost, Text("经隔离核心请求 ipify HTTPS 出口检查，每阶段最长 12 秒，整项任务最长 75 秒。不会更改系统代理或 VPS 配置。远端两点间的纯 RTT 不在本次测量范围内。", 14, true)), "开始诊断");
-        if (await ShowDialog(dialog) != ContentDialogResult.Primary) return;
-        if (testSession != null) throw new OperationException("后台界面验证不执行公网诊断，请使用独立的本机回环诊断测试。");
-        var route = ClientTopology.DiagnosticRoute(selected, model.Text("Entry"), model.Text("Landing") == "" ? null : model.Text("Landing"));
-        var origins = new[] { route.Entry, route.Landing }.Where(n => n?["ManagedOrigin"] != null).Select(n => (JsonNode?)n!["ManagedOrigin"]!.DeepClone()).ToArray();
-        ManagedNodeSources.Verify(store, new JsonArray(origins));
-        ForwardedNodeSources.VerifyNodes(store, new[] { route.Entry, route.Landing }.OfType<JsonObject>());
-        JsonObject? report = null;
+        if (path.Issue != null) throw new OperationException(path.Issue);
+        var route = ClientTopology.DiagnosticRoute(selected, path.Entry!.Name, path.Landing?.Name);
         try
         {
-            await RunBackground("轻量链路诊断", async token => report = await clientDiagnostics.RunAsync(route, paths.Resolve("private/client-diagnostics"), new Progress<string>(s => taskText.Text = s), token));
-            ForwardedNodeSources.VerifyNodes(store, new[] { route.Entry, route.Landing }.OfType<JsonObject>());
-            report!["EntryId"] = route.Entry.Text("Id"); report["EntryName"] = route.Entry.Text("name"); report["LandingId"] = route.Landing?.Text("Id") ?? ""; report["LandingName"] = route.Landing?.Text("name") ?? "";
-            if (selected["Diagnostics"] is not JsonArray) selected["Diagnostics"] = new JsonArray();
-            var reports = selected["Diagnostics"]!.AsArray(); reports.Add(report); while (reports.Count > 8) reports.RemoveAt(0);
+            var dialog = OperationDialog("轻量链路诊断", Column(Text(path.Description, 17),
+                Text("通过隔离核心检查 HTTPS 出口，适用协议另测有限 UDP DNS 回程。每阶段最长 12 秒，整项最长 75 秒。结果仅在当前编辑会话显示。", 14, true)), "开始诊断");
+            if (await ShowDialog(dialog) != ContentDialogResult.Primary) return;
+            if (testSession != null) throw new OperationException("隔离界面测试不执行公网诊断。");
+            RouteDiagnostics.VerifySources(store, route);
+            JsonObject? report = null;
+            await RunBackground("轻量链路诊断", async token => report = await clientDiagnostics.RunAsync(route,
+                paths.Resolve("private/client-diagnostics"), new Progress<string>(s => taskText.Text = s), token));
+            RouteDiagnostics.VerifySources(store, route);
+            report!["SchemeId"] = selected.Text("Id");
+            report["EntryId"] = route.Entry.Text("Id");
+            report["EntryName"] = route.Entry.Text("name");
+            report["LandingId"] = route.Landing?.Text("Id") ?? "";
+            report["LandingName"] = route.Landing?.Text("name") ?? "";
+            draftDiagnostic = report;
+            Navigate("clients");
         }
-        finally { route.Entry.Clear(); route.Landing?.Clear(); Navigate("clients"); }
+        finally { route.Entry.Clear(); route.Landing?.Clear(); }
     }
 
     private UIElement ClientDiagnosticCard(JsonObject selected, JsonObject report)
@@ -122,10 +112,20 @@ public sealed partial class MainWindow
         var nodes = selected["Nodes"]!.AsArray().OfType<JsonObject>().ToArray();
         JsonObject? Lookup(string prefix) => nodes.FirstOrDefault(n => report.Text(prefix + "Id") != "" ? n.Text("Id") == report.Text(prefix + "Id") : n.Text("name") == report.Text(prefix + "Name"));
         var entry = Lookup("Entry"); var landing = report.Text("LandingName") == "" ? null : Lookup("Landing"); var current = false;
-        try { if (entry != null && (report.Text("LandingName") == "" || landing != null)) current = ClientTopology.DiagnosticRoute(selected, entry.Text("name"), landing?.Text("name")).Fingerprint == report.Text("Fingerprint"); } catch (OperationException) { }
+        ClientDiagnosticRoute? route = null;
+        try
+        {
+            if (entry != null && (report.Text("LandingName") == "" || landing != null))
+            {
+                route = ClientTopology.DiagnosticRoute(selected, entry.Text("name"), landing?.Text("name"));
+                current = route.Fingerprint == report.Text("Fingerprint");
+            }
+        }
+        catch (OperationException) { }
+        finally { route?.Entry.Clear(); route?.Landing?.Clear(); }
         var stack = Column(Text((report.Text("Status") == "Reachable" ? "所选路径已连通" : report.Text("Status") == "TimedOut" ? "诊断超时" : "诊断未通过") + (current ? "" : " · 参数已变化，需重测"), 17), Text(report.Text("Path"), 14), Text(LocalTime(report.Text("At")) + " · " + report.Text("Scope"), 13, true));
         foreach (var stage in report["Stages"]!.AsArray().OfType<JsonObject>()) stack.Children.Add(Text(stage.Text("Label") + "：" + (stage.Text("Status") == "Passed" ? "通过 · " + stage.Long("Milliseconds") + " ms" : stage.Text("Status") == "NotMeasured" ? "未测量" : "失败") + (stage.Text("Detail") == "" ? "" : "\n" + stage.Text("Detail")), 14, stage.Text("Status") == "NotMeasured"));
-        foreach (var key in new[] { "EntryEgress", "ChainEgress" }) if (report[key] is JsonObject egress) stack.Children.Add(Text((key == "EntryEgress" ? "入口出口：" : "链路出口：") + egress.Text("Family") + " · " + egress.Text("Address") + "\n" + egress.Text("Detail"), 13, true));
+        AddExitObservations(stack, report);
         return Card(stack);
     }
 }

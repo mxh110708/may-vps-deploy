@@ -6,6 +6,29 @@ namespace May.VpsDeploy.Core;
 
 public sealed class RemoteAssets(AppPaths paths)
 {
+    // One release can change a shell module, its embedded Python helper or a
+    // rollback dependency. Review the installed program set as a single unit.
+    // Never cache by file size/timestamp or traverse the private archive here.
+    internal static string ProgramFingerprint(AppPaths paths)
+    {
+        var manifest = new System.Text.Json.Nodes.JsonObject();
+        foreach (var (folder, pattern) in new[] { ("assets/remote", "*.sh"), ("scripts", "*.py") })
+        {
+            var directory = paths.Resolve(folder);
+            if (!Directory.Exists(directory)) continue;
+            foreach (var file in Directory.EnumerateFiles(directory, pattern).Order(StringComparer.Ordinal))
+            {
+                if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0)
+                    throw new OperationException("执行模块不能使用文件链接，请核对安装目录。");
+                using var stream = File.OpenRead(file);
+                manifest[folder + "/" + Path.GetFileName(file)] =
+                    Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(stream));
+            }
+        }
+        manifest["config/versions.json"] = ClientSchemes.SourceFingerprint(paths.Resolve("config/versions.json"));
+        return ArchiveStore.Fingerprint(manifest);
+    }
+
     public string Read(string name)
     {
         if (!Regex.IsMatch(name, @"^[a-z0-9-]+\.sh$")) throw new OperationException("远端模块名称无效。");
@@ -70,6 +93,12 @@ public sealed class RemoteAssets(AppPaths paths)
         if (asset == "inbound-policy-probe.sh") Program("VPS_INBOUND_POLICY_PROGRAM", "scripts/application-udp-probe.py", "scripts/inbound-policy-probe.py");
         if (asset == "server-hop-probe.sh") Program("VPS_APPLICATION_UDP_PROGRAM", "scripts/server-xhttp.py", "scripts/application-udp-probe.py");
         if (asset == "may-monitor-lifecycle.sh") Program("VPS_MAY_MONITOR_PROGRAM", "scripts/may-monitor-lifecycle.py");
+        if (asset == "network-extras.sh")
+        {
+            if (parameters.ContainsKey("NFT_RELAY")) text.Append(Read("firewall-tools.sh")).Append('\n');
+            else Program("VPS_NETWORK_EXTRAS", "scripts/network-extras.py");
+        }
+        if (asset == "access-budget.sh") Program("VPS_BUDGET_PROGRAM", "scripts/access-budget.py");
         if (asset is "inbound-read.sh" or "inbound-apply.sh" || asset == "protocol-migration-arm-rollback.sh" && parameters.TryGetValue("COMPONENTS", out var inboundScopes) && inboundScopes.Split(',').Contains("Inbounds")) Program("VPS_INBOUND_PROGRAM", "scripts/server-xhttp.py", "scripts/inbound-host.py");
         if (asset is "tcp-forward-read.sh" or "tcp-forward-apply.sh" || asset == "protocol-migration-arm-rollback.sh" && parameters.TryGetValue("COMPONENTS", out var scopes) && scopes.Split(',').Contains("TcpForwarding")) Program("VPS_TCP_FORWARD_PROGRAM", "scripts/forwarding-host.py", "scripts/tcp-forwarding.py");
         if (asset is "udp-forward-read.sh" or "udp-forward-apply.sh" || asset == "protocol-migration-arm-rollback.sh" && parameters.TryGetValue("COMPONENTS", out var udpScopes) && udpScopes.Split(',').Contains("UdpForwarding")) Program("VPS_UDP_FORWARD_PROGRAM", "scripts/forwarding-host.py", "scripts/udp-forwarding.py");

@@ -45,6 +45,11 @@ public sealed partial class ClientRouteDiagnostics(IValidationAssets assets, IEx
             try { await action(limit.Token); stages.Add(new JsonObject { ["Id"] = id, ["Label"] = label, ["Status"] = "Passed", ["Milliseconds"] = watch.ElapsedMilliseconds }); return true; }
             catch (Exception error) when (error is SocketException or HttpRequestException or IOException or OperationException || error is OperationCanceledException && !cancellationToken.IsCancellationRequested)
             {
+                if (error is OperationException { Code: "EntryAddress" or "EntryFamily" or "ChainAddress" or "ChainFamily" } mismatch)
+                {
+                    id = mismatch.Code;
+                    label = RouteDiagnostics.StageLabel(id);
+                }
                 stages.Add(new JsonObject { ["Id"] = id, ["Label"] = label, ["Status"] = "Failed", ["Milliseconds"] = watch.ElapsedMilliseconds,
                     ["Detail"] = error is OperationCanceledException ? "此阶段超时。" : error is OperationException safe ? safe.Message : "目标或此路径不可用，不能仅凭此结果断定节点故障。" }); return false;
             }
@@ -90,14 +95,14 @@ public sealed partial class ClientRouteDiagnostics(IValidationAssets assets, IEx
             }
             if (!ready) throw new OperationException("隔离诊断核心未就绪。");
             stages.Add(new JsonObject { ["Id"] = "Core", ["Label"] = "固定核心版本、配置校验与隔离启动", ["Status"] = "Passed", ["Milliseconds"] = coreWatch.ElapsedMilliseconds });
-            if (!await Stage("EntryHttps", "入口协议握手与 HTTPS 出口", async t => report["EntryEgress"] = await Egress(entryPort, route.Entry, targets, t))) return report;
+            if (!await Stage("EntryHttps", "入口协议握手与 HTTPS 出口", t => Egress(entryPort, route.Entry, targets, report, "Entry", t))) return report;
             report["ValidatedProtocol"] = route.Entry.Text("sing_box.type");
             if(xhttp){report["Transport"]="xhttp";report["TransportSecurity"]=VlessXhttp.Security(route.Entry);report["TransportAlpn"]=VlessXhttp.Alpn(VlessXhttp.Version(route.Entry["sing_box"]!.AsObject()));report["ClientCore"]="may-core";}
             if (applicationUdp && !await Stage("EntryUdp", "入口至出口的应用 UDP 与 DNS 回程", async t => report["UdpValidation"] = await ClientProxyUdp.ProbeAsync(entryPort, ClientTopology.EgressFamily(route.Entry) == "IPv6" ? targets.Udp6 : targets.Udp4, t))) return report;
             if (route.Landing != null)
             {
                 stages.Add(new JsonObject { ["Id"] = "RemoteLeg", ["Label"] = "入口 → 落地纯远端 RTT", ["Status"] = "NotMeasured", ["Detail"] = "未在远端执行探测；整条链路检查包含入口、落地握手及网站响应。" });
-                if (!await Stage("ChainHttps", "本机 → 入口 → 落地 → HTTPS 出口", async t => report["ChainEgress"] = await Egress(chainPort, route.Landing, targets, t))) return report;
+                if (!await Stage("ChainHttps", "本机 → 入口 → 落地 → HTTPS 出口", t => Egress(chainPort, route.Landing, targets, report, "Chain", t))) return report;
             }
             report["Status"] = "Reachable";
             return report;
@@ -140,7 +145,7 @@ public sealed partial class ClientRouteDiagnostics(IValidationAssets assets, IEx
         try { var buffer = new char[2048]; while (await stream.ReadAsync(buffer.AsMemory()) != 0) { } }
         catch (IOException) { }
     }
-    private async Task<JsonObject> Egress(int port, JsonObject node, ClientDiagnosticEndpoints targets, CancellationToken token)
+    private async Task Egress(int port, JsonObject node, ClientDiagnosticEndpoints targets, JsonObject report, string prefix, CancellationToken token)
     {
         var family = ClientTopology.EgressFamily(node); var expectedText = node.Text("Egress.ExpectedAddress");
         var expected = expectedText == "" ? null : IPAddress.Parse(expectedText);
@@ -162,9 +167,19 @@ public sealed partial class ClientRouteDiagnostics(IValidationAssets assets, IEx
         using var stream = await response.Content.ReadAsStreamAsync(token); var bytes = new byte[129]; var count = 0;
         while (count < bytes.Length) { var read = await stream.ReadAsync(bytes.AsMemory(count), token); if (read == 0) break; count += read; }
         if (count > 128 || !IPAddress.TryParse(Encoding.UTF8.GetString(bytes, 0, count).Trim(), out var address)) throw new OperationException("出口检查未返回有效 IP 地址。");
-        if (family == "IPv4" && address.AddressFamily != AddressFamily.InterNetwork || family == "IPv6" && address.AddressFamily != AddressFamily.InterNetworkV6) throw new OperationException("实测出口地址族与标注不符。");
-        if (expected != null && !expected.Equals(address)) throw new OperationException("实测出口与预期地址不符，请核对路径。");
-        return new JsonObject { ["Address"] = address.ToString(), ["Family"] = address.AddressFamily == AddressFamily.InterNetworkV6 ? "IPv6" : "IPv4", ["Verified"] = expected != null,
-            ["Detail"] = expected == null ? "已观测出口，未提供预期地址，未核验出口身份。" : "与预期出口一致。", ["Target"] = target.GetLeftPart(UriPartial.Authority) };
+        var observed = address.AddressFamily == AddressFamily.InterNetworkV6 ? "IPv6" : "IPv4";
+        var wrongFamily = family is "IPv4" or "IPv6" && observed != family;
+        var wrongAddress = expected != null && !expected.Equals(address);
+        // Preserve a valid observation even when identity verification fails.
+        report[prefix + "Egress"] = new JsonObject
+        {
+            ["Address"] = address.ToString(), ["Family"] = observed,
+            ["Verified"] = expected != null && !wrongAddress && !wrongFamily,
+            ["Detail"] = wrongFamily || wrongAddress ? "实测出口与预期不符。" :
+                expected == null ? "已观测出口，未提供预期地址，未核验出口身份。" : "与预期出口一致。",
+            ["Target"] = target.GetLeftPart(UriPartial.Authority)
+        };
+        if (wrongFamily) throw new OperationException("实测出口地址族与标注不符。", code: prefix + "Family");
+        if (wrongAddress) throw new OperationException("实测出口与预期地址不符，请核对路径。", code: prefix + "Address");
     }
 }

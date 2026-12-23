@@ -14,7 +14,7 @@ public static class OperationSteps
         if (request.Kind == OperationKind.ManagedCertificate)
         {
             Add("certificate-preflight", "核对证书与入站归属", "核对固定策略、当前证书和管理连接。");
-            if(request.Options.Text("Action")!="Check") { Add("certificate-backup", "建立证书范围恢复点", "保存本证书、续期任务与相关入站，启用限时回退。"); Add("certificate-apply", "应用证书操作", "DNS-01 申请或维护，核验证书、私钥及共享使用者。"); }
+            if(request.Options.Text("Action")!="Check") { Add("certificate-backup", "建立证书范围恢复点", "保存本证书、续期任务与相关入站，启用限时回退。"); Add("certificate-apply", "应用证书操作", (request.Options.Text("Policy.Provider") == "Http01" ? "HTTP-01" : "DNS-01") + " 申请或维护，核验证书、私钥及共享使用者。"); }
             Add("certificate-validation", "核验与保存证书状态", "核对部署材料、相关运行服务及管理连接。");
             if(request.Options.Text("Action")!="Check") Add("certificate-commit", "提交证书事务", "确认同一事务后解除回退任务。"); return steps;
         }

@@ -46,6 +46,12 @@ internal sealed partial class BoundaryTests
             foreach (var landing in expected.OfType<JsonObject>().Where(n => n.Text("kind") == "landing")) { landing["sing_box"]!["detour"] = landing.Text("transit_group"); landing["clash"]!["dialer-proxy"] = landing.Text("transit_group"); }
             Check(read.Count == 3 && read.OfType<JsonObject>().All(n => expected.OfType<JsonObject>().Any(m => m.Text("name") == n.Text("name") && ClientNodeImport.ConnectionFingerprint(m) == ClientNodeImport.ConnectionFingerprint(n))), "generated dual-client group differs from its original connection and modeled upstream");
         }
+        var manuallyOrdered = first.DeepClone().AsObject();
+        var originalIds = first["Nodes"]!.AsArray().Select(n => n.Text("Id")).Reverse().ToArray();
+        manuallyOrdered["Nodes"] = new JsonArray(first["Nodes"]!.AsArray().Reverse().Select(n => n!.DeepClone()).ToArray());
+        var refreshed = ClientNodeGroups.Preview(manuallyOrdered, group);
+        Check(refreshed.Ready && refreshed.Scheme["Nodes"]!.AsArray().Select(n => n.Text("Id")).SequenceEqual(originalIds),
+            "group refresh destroyed manual member order");
         var oldRevision = ClientNodeGroups.Revision(group); var next = group.DeepClone().AsObject(); next["Nodes"]![0]!["sing_box"]!["password"] = "synthetic-rotated"; next["Nodes"]![0]!["clash"]!["password"] = "synthetic-rotated";
         library.Save(next, oldRevision); Refuses(() => library.Verify(first), "changed library left old snapshot exportable");
         Refuses(() => exporter.Generate(first, ClientShareLinks.Preview(first), shareIds, "Base64"), "sharing bypassed group source revision");

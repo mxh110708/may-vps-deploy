@@ -43,8 +43,11 @@ def identity(value):
 
 
 def core_spec(value):
+    machine = os.uname().machine if hasattr(os, 'uname') else 'x86_64'
+    suffix = {'x86_64': 'amd64', 'aarch64': 'arm64'}[machine]
+    xray = 'Xray-linux-arm64-v8a.zip' if suffix == 'arm64' else 'Xray-linux-64.zip'
     fields={'Engine','Version','Artifact','Sha256'}
-    if set(value) not in (fields,fields|{'Reality'}) or value['Engine'] not in ('sing-box','xray') or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', value['Version']) or not re.fullmatch('[a-f0-9]{64}', value['Sha256']) or value['Artifact'] != ('sing-box-' + value['Version'] + '-linux-amd64.tar.gz' if value['Engine']=='sing-box' else 'Xray-linux-64.zip'):
+    if set(value) not in (fields,fields|{'Reality'}) or value['Engine'] not in ('sing-box','xray') or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', value['Version']) or not re.fullmatch('[a-f0-9]{64}', value['Sha256']) or value['Artifact'] != ('sing-box-' + value['Version'] + '-linux-' + suffix + '.tar.gz' if value['Engine']=='sing-box' else xray):
         raise ValueError('Invalid pinned inbound core.')
     if 'Reality' in value:
         if value['Engine']!='sing-box' or set(value['Reality'])!=fields or core_spec(value['Reality'])['Engine']!='xray': raise ValueError('Invalid Reality core identity.')
@@ -401,6 +404,14 @@ class Host:
                 if path.name != 'model.json' and not re.fullmatch('[a-f0-9]{32}\\.json',path.name): raise ValueError('Unknown inbound configuration file.')
                 self.regular(absolute); files.append(absolute)
         for path in self.path('/etc/systemd/system').glob('may-inbound-*'):
+            budget = re.fullmatch(r'may-inbound-([a-f0-9]{32})\.service\.d', path.name)
+            if budget and path.is_dir() and not path.is_symlink():
+                key = budget.group(1)
+                guard = path / '50-may-budget.conf'
+                wanted = '[Service]\nExecStartPre=+/usr/bin/python3 -I /var/lib/may-budget/' + key + '/guard.py boot\n'
+                if list(path.iterdir()) != [guard] or guard.is_symlink() or guard.read_text() != wanted:
+                    raise ValueError('Unmanaged budget override.')
+                continue
             if not re.fullmatch('may-inbound-[a-f0-9]{32}\\.service',path.name): raise ValueError('Unknown inbound unit or override.')
             absolute = '/' + path.relative_to(self.root).as_posix(); self.regular(absolute); files.append(absolute)
         for directory in ('/run/systemd/system','/usr/lib/systemd/system','/lib/systemd/system'):

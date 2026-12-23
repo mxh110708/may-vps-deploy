@@ -38,6 +38,12 @@ internal sealed partial class BoundaryTests
         OperationsResourceOverview Build(DateTimeOffset? at = null, bool canMaintain = true) => OperationsResources.Build([new(relative, p, state, canMaintain)], at ?? now, clients: [group, scheme]);
         var view = Build(); var certKey = OperationsResources.Key(relative, "Certificate", certId);
         var resource = view.Items.Single(i => i.Key == certKey);
+        state.Put("Certificates." + certId, new JsonObject { ["At"] = now, ["Observation"] = new JsonObject { ["ErrorCode"] = "RenewalFailed" } });
+        var failedRenewal = Build().Items.Single(i => i.Key == certKey);
+        Check(failedRenewal.Detail.Contains("续期失败") && OperationsResources.Matches(failedRenewal, "Problem", now) &&
+            OperationsResources.Matches(failedRenewal with { NotAfter = now.AddDays(15) }, "Expiry", now),
+            "renewal failures or upcoming expiry not visible");
+        state.Remove("Certificates");
         Check(resource.Status == "Valid" && resource.Evidence == "Observed", "Matching public certificate observations did not produce a current result.");
         Check(view.Items.Where(i => i.Evidence == "Archive").All(i => i.ObservedAt == null), "Unprobed resources inherited an unrelated health audit timestamp.");
         Check(view.Consumers(certKey, false).Count == 2 && view.Consumers(certKey).Count == 4, "Shared certificates lost direct, disabled, reusable or scheme consumers.");
@@ -76,6 +82,7 @@ internal sealed partial class BoundaryTests
         var cycle = new OperationsResourceOverview([new("a", "", "User", "a", "Recorded", "Archive", null, null, "", "", "", ["b"]), new("b", "", "User", "b", "Recorded", "Archive", null, null, "", "", "", ["a"])], []);
         Check(cycle.Consumers("a").Count == 1, "A cyclic impact graph did not terminate or included itself.");
         var secretDocument = new JsonObject { ["Id"] = schemeId, ["Name"] = "Redacted", ["ApiToken"] = "synthetic-token", ["Nodes"] = new JsonArray(new JsonObject { ["Id"] = nodeId, ["name"] = "node", ["sing_box"] = new JsonObject { ["password"] = "synthetic-password", ["tls"] = new JsonObject { ["certificate"] = "synthetic-pem" } }, ["InboundOrigin"] = new JsonObject { ["Instance"] = relative, ["InboundId"] = a.Text("Id"), ["Token"] = "synthetic-origin-secret" } }) };
+        secretDocument["Layout"] = ClientSchemes.New(f.Paths)["Layout"]!.DeepClone();
         var metadata = OperationsResources.ClientMetadata(secretDocument, "Scheme");
         Check(!metadata.ToJsonString().Contains("synthetic-"), "Client impact metadata leaked authentication or certificate material.");
         f.SaveInstance(p); var root = f.Paths.Instance(relative); ArchiveStore.WriteJson(SafePath.Resolve(root, "deployment-state.json"), state);
@@ -92,6 +99,8 @@ internal sealed partial class BoundaryTests
         ArchiveStore.AtomicWrite(f.Paths.Resolve("private/client-schemes/" + InboundCatalog.NewId() + ".dotnet.private.json"), Encoding.UTF8.GetBytes("broken"));
         var partial = OperationsResources.Load(f.Store, now); Check(partial.Issues.Any() && partial.Items.Any(i => i.Key == certKey), "A corrupt protected source erased unrelated inventory or was silently ignored.");
         Resource31Graph(f, now);
+        ReplacementExperience();
+        await ResourceManagementExperience();
         await Resource31Workflow();
     }
     private void Resource31Graph(Fixture f, DateTimeOffset now)

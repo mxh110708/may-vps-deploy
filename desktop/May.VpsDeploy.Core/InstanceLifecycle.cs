@@ -12,6 +12,52 @@ public static class InstanceLifecycle
         state.At("MaintenanceTransaction") != null && !state.Flag("MaintenanceTransaction.Committed") ||
         state.Flag("Migration.RollbackArmed") && !state.Flag("Migration.Committed") || BbrKernels.Pending(state) || state["WireGuardTunnelTransaction"] != null || InstanceAddressChanges.Pending(state);
 
+    // Include operations owned by another host, even if this instance has no local journal.
+    // Use at independent operation boundaries. Recovery itself must still be able to read each participant.
+    public static IReadOnlyList<(string Kind, string Id, string Name)> PendingLinks(ArchiveStore store, string relative)
+    {
+        var links = new List<(string, string, string)>();
+        foreach (var record in TcpChains.List(store).Where(TcpChains.Pending))
+        {
+            var config = record["Configuration"]!.AsObject();
+            if (TcpChains.Instances(config).Contains(relative, StringComparer.Ordinal))
+                links.Add(("Chain", config.Text("Id"), config.Text("Name")));
+        }
+        foreach (var record in WireGuardTunnels.List(store).Where(WireGuardTunnels.Pending))
+        {
+            var config = record["Configuration"]!.AsObject();
+            if (WireGuardTunnels.Instances(config).Contains(relative, StringComparer.Ordinal))
+                links.Add(("WireGuard", config.Text("Id"), config.Text("Name")));
+        }
+        return links;
+    }
+
+    // Side operations do not own recovery of a chain, tunnel or address change.
+    internal static void RequireIndependent(ArchiveStore store, string host, JsonObject plan)
+    {
+        var status = Read(store, host, plan);
+        if (!status.Managed || plan.Flag("DesktopImport.OfflineOnly") || status.NeedsRecovery ||
+            PendingLinks(store, host).Count != 0)
+            throw new OperationException("该操作需要已接入的实例。请先核对实例、线路和隧道的未完成事务。");
+    }
+
+    internal static void RequirePortable(ArchiveStore store)
+    {
+        if (new LocalAccess(store).Read().Busy || TcpChains.List(store).Any(TcpChains.Pending) ||
+            WireGuardTunnels.List(store).Any(WireGuardTunnels.Pending))
+            throw new OperationException("存在待核对的授权、线路或隧道，请先恢复再迁移目录。");
+        foreach (var (host, plan) in store.RequireCompleteInstances())
+        {
+            if (Read(store, host, plan).NeedsRecovery || NetworkExtras.Inventory(store, host, plan).Any(s => s.Pending))
+                throw new OperationException($"{host} 存在未确认的实例事务或网络扩展。");
+            var meters = SafePath.Resolve(store.Paths.Instance(host), "rule-usage");
+            if (!Directory.Exists(meters)) continue;
+            SafePath.CheckTree(meters);
+            if (Directory.EnumerateFiles(meters, "*.dotnet.private.json").Any(f => store.ReadSecret(f).Flag("Pending")))
+                throw new OperationException($"{host} 有待核对的转发计量，请先读取实况。");
+        }
+    }
+
     public static InstanceStatus Read(ArchiveStore store, string relative, JsonObject plan)
     {
         var directory = store.Paths.Instance(relative);

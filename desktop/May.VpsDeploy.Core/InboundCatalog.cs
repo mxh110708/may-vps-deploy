@@ -210,12 +210,12 @@ public static class InboundCatalog
     }
     public static JsonObject AddDirect(JsonObject model, string name, string family = "IPv4")
     { var outbound = new JsonObject { ["Id"] = NewId(), ["Name"] = name, ["Kind"] = "Direct", ["Family"] = family, ["ExpectedAddress"] = "", ["Source"] = new JsonObject() }; model["Outbounds"]!.AsArray().Add(outbound); return outbound; }
-    public static JsonObject AddInbound(JsonObject model, JsonObject credentials, string protocol)
+    public static JsonObject AddInbound(JsonObject model, JsonObject credentials, string protocol, int? assignedPort = null)
     {
         if (!Protocols.Contains(protocol)) throw new OperationException("请选择支持的协议。");
         var id = NewId(); var user = AddUser(model, credentials, "用户 " + (Items(model, "Users").Count() + 1), protocol is "Reality" or "VLESS" ? "Uuid" : protocol == "TuicV5" ? "TuicV5" : protocol is "AnyTLS" or "Hysteria2" ? "Password" : "SS128");
         var outbound = Items(model, "Outbounds").FirstOrDefault() ?? AddDirect(model, "默认直连");
-        var used = Items(model, "Inbounds").SelectMany(Hysteria2Ports.ListenerPorts).ToHashSet(); var port = 22000; while (used.Contains(port)) port++;
+        var used = Items(model, "Inbounds").SelectMany(Hysteria2Ports.ListenerPorts).ToHashSet(); var port = assignedPort ?? 22000; if (assignedPort == null) while (used.Contains(port)) port++;
         var inbound = new JsonObject { ["Id"] = id, ["Name"] = Label(protocol) + " " + (Items(model, "Inbounds").Count() + 1), ["Protocol"] = protocol, ["Enabled"] = true,
             ["Listener"] = new JsonObject { ["Address"] = "0.0.0.0", ["Port"] = port }, ["UserIds"] = new JsonArray(user.Text("Id")), ["CertificateId"] = "", ["OutboundId"] = outbound.Text("Id"),
             ["Options"] = protocol == "VLESS" ? VlessXhttp.Options() : protocol == "Reality" ? new JsonObject { ["ServerName"] = "", ["HandshakeServer"] = "", ["HandshakePort"] = 443, ["PublicKey"] = "", ["ShortId"] = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8)) } : protocol == "AnyTLS" ? new JsonObject { ["ServerName"] = "", ["EchEnabled"] = false } : protocol == "TuicV5" ? TuicV5.Options() : protocol == "Hysteria2" ? new JsonObject { ["ServerName"] = "", ["UploadMbps"] = 0, ["DownloadMbps"] = 0, ["ObfsEnabled"] = false } : new JsonObject { ["Method"] = "2022-blake3-aes-128-gcm" } };
@@ -255,14 +255,14 @@ public static class InboundCatalog
             if(request.Options.Text("Action")=="UpgradeSingBox")
             {
                 if(core==null||!Items(old,"Inbounds").Any(i=>!UsesXray(i)))throw new OperationException("此实例没有已应用的 sing-box 独立入站。");
-                var current=InboundRendering.Core(store.Paths);if(core.Text("Sha256")==current.Text("Sha256")&&core.Text("Version")==current.Text("Version"))throw new OperationException("独立入站已经使用当前包内固定核心。");
+                var current=InboundRendering.Core(store.Paths, state);if(core.Text("Sha256")==current.Text("Sha256")&&core.Text("Version")==current.Text("Version"))throw new OperationException("独立入站已经使用当前包内固定核心。");
                 if(!Version.TryParse(core.Text("Version"),out var previousVersion)||!Version.TryParse(current.Text("Version"),out var nextVersion)||nextVersion<=previousVersion)throw new OperationException("核心更新只接受更高的固定版本，不覆盖同版本差异或降级。");
                 current["Reality"]=core["Reality"]?.DeepClone();core=current;
             }
             if (request.Options.Text("Action") == "UpgradeXray")
             {
                 if (core?["Reality"] is not JsonObject previousCore || !Items(old, "Inbounds").Any(UsesXray)) throw new OperationException("此实例没有已应用的 Xray 独立入站。");
-                var nextCore = InboundRendering.Core(store.Paths)["Reality"]!.DeepClone().AsObject();
+                var nextCore = InboundRendering.Core(store.Paths, state)["Reality"]!.DeepClone().AsObject();
                 if (previousCore.Text("Sha256") == nextCore.Text("Sha256") && previousCore.Text("Version") == nextCore.Text("Version")) throw new OperationException("独立 Xray 入站已使用包内固定核心。");
                 if (!Version.TryParse(previousCore.Text("Version"), out var oldVersion) || !Version.TryParse(nextCore.Text("Version"), out var newVersion) || newVersion <= oldVersion) throw new OperationException("Xray 核心更新只接受更高的固定版本。");
                 core = core.DeepClone().AsObject(); core["Reality"] = nextCore;
@@ -278,8 +278,13 @@ public static class InboundCatalog
                 return !JsonNode.DeepEquals(before, after) || after != null && state.At("Inbounds.Runtime") is JsonObject runtime && runtime[id] is JsonObject actual && (actual.Flag("Enabled") != after.Flag("Enabled") || actual.Flag("Active") != after.Flag("Enabled"));
             }).Order(StringComparer.Ordinal).ToArray();
             InboundRendering.ValidatePorts(plan, state, model);
+            if (request.Options.Text("Action") == "Apply")
+                new InstancePorts(InstancePreferences.Read(store, request.InstanceRelativePath)).CheckPolicy(plan, "InboundModel", model);
             if (plan.Text("Firewall.Mode") == "PreserveExisting" && Items(model, "Inbounds").Any(i => i.Text("Options.HopPorts") != "")) throw new OperationException("端口跳跃需要本应用受管的 nftables 防火墙；保留现有防火墙模式不会自动写入重定向规则。");
             var summary = "通用入站 · " + (request.Options.Text("Action") == "Check" ? "只读检查" : "保存资源模型") + "\n" + string.Join("\n", Items(model, "Inbounds").Select(i => i.Text("Name") + " · " + Label(i.Text("Protocol")) + HysteriaSummary(i) + TuicV5.Summary(i) + VlessXhttp.Summary(i) + " · " + i.Text("Listener.Address") + ":" + i.Number("Listener.Port") + " · " + (i.Flag("Enabled") ? "启用" : "停用") + "\n用户：" + string.Join("，", i.Strings("UserIds").Select(id => Items(model, "Users").Single(u => u.Text("Id") == id).Text("Name"))) + "；证书：" + (Items(model, "Certificates").SingleOrDefault(c => c.Text("Id") == i.Text("CertificateId"))?.Text("Name") ?? "无") + "；出站：" + Items(model, "Outbounds").Single(o => o.Text("Id") == i.Text("OutboundId")).Text("Name")));
+            var settings = InstancePreferences.Read(store, request.InstanceRelativePath);
+            foreach (var entry in Items(model, "Inbounds"))
+                summary += "\n" + entry.Text("Name") + " · " + ResourceEndpoints.Describe(plan, entry, settings);
             summary += "\n\n本次影响：" + (affected.Length == 0 ? "仅目录信息，运行配置不变" : string.Join("，", affected.Select(id => Items(model, "Inbounds").Concat(Items(old, "Inbounds")).First(i => i.Text("Id") == id).Text("Name")))) + "。共享用户、证书或出站变化时，引用它们的入站会一并纳入范围。\n每个入站独立服务与配置；仅重启受影响入站，失败按同一范围恢复。原有固定角色服务保留。新入站监听对可达来源开放，访问由原协议用户鉴权控制；须确认服务商防火墙与监听范围。";
             foreach (var inbound in Items(model, "Inbounds").Where(i => InboundRoutingPolicy.Rules(i).Count > 0)) summary += "\n\n" + inbound.Text("Name") + " · " + InboundRoutingPolicy.Summary(model, inbound);
             var usedOutbounds = Items(model, "Inbounds").SelectMany(InboundRoutingPolicy.References).ToHashSet(StringComparer.Ordinal);

@@ -137,6 +137,12 @@ public static class ForwardedNodeSources
         if (!scheme["Layout"]!.Strings("region_groups").Contains(region)) throw new OperationException("请选择方案中的入口地区组。");
         VerifyNodes(store, selections);
         var nodes = scheme["Nodes"]!.DeepClone().AsArray();
+        var changes = new Dictionary<string, string>(StringComparer.Ordinal);
+        var reserved = scheme["Layout"]!.Strings("region_groups")
+            .Concat(scheme["Layout"]!["business_groups"]!.AsArray().Select(g => g!.Text("name")))
+            .Concat((scheme["Layout"]!["guard_groups"] as JsonArray ?? []).Select(g => g!.Text("name")))
+            .Append(scheme.Text("Layout.default_exit_group")).Append(scheme.Text("Layout.direct_group"))
+            .Append("DIRECT").Append("BLOCK").ToHashSet(StringComparer.Ordinal);
         foreach (var selected in selections)
         {
             var identity = Identity(Origin(selected));
@@ -145,9 +151,25 @@ public static class ForwardedNodeSources
             var previous = matches.SingleOrDefault(); var node = selected.DeepClone().AsObject();
             if (nodes.OfType<JsonObject>().Any(n => n != previous && n.Text("Id") == node.Text("Id"))) throw new OperationException("转发节点身份与已有节点冲突，请核对方案。");
             node["region_group"] = previous?.Text("region_group") ?? region; node["transit_group"] = previous?.Text("transit_group") ?? region;
+            var generated = node.Text("name");
+            node["ResourceDefaultName"] = generated;
             if (previous != null)
             {
-                node["Id"] = previous.Text("Id"); node["name"] = previous.Text("name"); node["kind"] = previous.Text("kind");
+                node["Id"] = previous.Text("Id"); node["kind"] = previous.Text("kind");
+                var old = previous.Text("name");
+                // Old archives with no naming provenance and custom aliases are deliberately left alone.
+                if (previous.Flag("ResourceAlias") || old != previous.Text("ResourceDefaultName") || previous["GroupOrigin"] != null)
+                {
+                    node["name"] = old;
+                    node["ResourceAlias"] = true;
+                }
+                else if (old != generated)
+                {
+                    if (generated.Length is < 1 or > 120 || reserved.Contains(generated) ||
+                        nodes.Any(n => n != previous && n.Text("name") == generated))
+                        throw new OperationException("来源改名后与现有名称冲突或过长，请先为原节点设置别名。");
+                    changes.Add(old, generated);
+                }
                 if (previous["AuthorityName"] != null) node["AuthorityName"] = previous["AuthorityName"]!.DeepClone();
             }
             else
@@ -159,6 +181,12 @@ public static class ForwardedNodeSources
             }
             if (node["clash"] is JsonObject clash) clash["name"] = node.Text("name"); if (node["sing_box"] is JsonObject sing) sing["tag"] = node.Text("name");
             if (previous == null) nodes.Add(node); else nodes[nodes.IndexOf(previous)] = node;
+        }
+        if (changes.Count != 0)
+        {
+            var draft = new JsonObject { ["Layout"] = scheme["Layout"]!.DeepClone() };
+            ClientSchemes.RemapNodeReferences(draft, changes);
+            scheme["Layout"] = draft["Layout"]!.DeepClone();
         }
         scheme["Nodes"] = nodes; scheme.Remove("Candidate");
     }

@@ -104,12 +104,12 @@ public sealed class ArchiveStore(AppPaths paths, ISecretProtector protector)
         try { WriteJson(path, new JsonObject { ["schema_version"] = 1, ["protection"] = protector.Format, ["data"] = Convert.ToBase64String(protector.Protect(clear)) }); }
         finally { CryptographicOperations.ZeroMemory(clear); }
     }
-    public JsonObject ReadSecret(string path)
+    public JsonObject ReadSecret(string path) => OpenSecret(ReadJson(path));
+    internal JsonObject OpenSecret(JsonObject value)
     {
-        var value = ReadJson(path);
         if (value.Text("protection") != protector.Format) throw new OperationException("凭据由其他系统或账号保护，请由维护者转换。");
         var clear = protector.Unprotect(Convert.FromBase64String(value.Text("data")));
-        try { return JsonNode.Parse(clear)!.AsObject(); } finally { CryptographicOperations.ZeroMemory(clear); }
+        try { return JsonNode.Parse(clear) as JsonObject ?? throw new OperationException("加密归档内容无效。"); } finally { CryptographicOperations.ZeroMemory(clear); }
     }
     public FileStream LockInstanceGuard(string relative)
     {
@@ -133,7 +133,13 @@ public sealed class ArchiveStore(AppPaths paths, ISecretProtector protector)
         catch { guard.Dispose(); throw; }
     }
     private sealed class InstanceLock(FileStream guard, FileStream legacy) : IDisposable { public void Dispose() { legacy.Dispose(); guard.Dispose(); } }
-    public IEnumerable<(string RelativePath, JsonObject Plan)> ListInstances()
+    public IEnumerable<(string RelativePath, JsonObject Plan)> ListInstances() => ScanInstances(null);
+
+    // A view may report individual failures. Changes that depend on all references cannot skip them.
+    internal (string RelativePath, JsonObject Plan)[] RequireCompleteInstances() =>
+        ScanInstances(issue => throw new OperationException(issue + " 无法核对完整引用，已停止变更。")).ToArray();
+
+    internal IEnumerable<(string Provider, string Instance, string RelativePath)> InstanceDirectories()
     {
         if (!Directory.Exists(Paths.Instances)) yield break;
         SafePath.CheckTree(Paths.Instances);
@@ -147,13 +153,27 @@ public sealed class ArchiveStore(AppPaths paths, ISecretProtector protector)
             {
                 var instance = Path.GetFileName(instanceDirectory);
                 if (!ArchiveSegment(instance)) continue;
-                var relative = provider + "/" + instance + "/May-VPS-Deploy";
-                var file = SafePath.Resolve(Paths.Instance(relative), "deployment-plan.json");
-                if (!File.Exists(file)) continue;
-                JsonObject? plan = null;
-                try { plan = ReadJson(file); } catch (JsonException) { }
-                if (plan != null && plan.Text("Provider") == provider && plan.Text("Instance") == instance) yield return (relative, plan);
+                yield return (provider, instance, provider + "/" + instance + "/May-VPS-Deploy");
             }
+        }
+    }
+    public IEnumerable<(string RelativePath, JsonObject Plan)> ScanInstances(Action<string>? unreadable)
+    {
+        foreach (var (provider, instance, relative) in InstanceDirectories())
+        {
+            var file = SafePath.Resolve(Paths.Instance(relative), "deployment-plan.json");
+            if (!File.Exists(file)) continue;
+            JsonObject? plan = null;
+            try { plan = ReadJson(file); }
+            catch (Exception e) when (e is JsonException || unreadable != null &&
+                e is IOException or UnauthorizedAccessException or InvalidOperationException or OperationException)
+            {
+                unreadable?.Invoke(relative + (e is IOException or UnauthorizedAccessException
+                    ? " 的实例计划被占用或无读取权限。" : " 的实例计划格式无效。"));
+                continue;
+            }
+            if (plan.Text("Provider") == provider && plan.Text("Instance") == instance) yield return (relative, plan);
+            else unreadable?.Invoke(relative + " 的实例计划身份与所在目录不符。");
         }
     }
     private static bool ArchiveSegment(string name)

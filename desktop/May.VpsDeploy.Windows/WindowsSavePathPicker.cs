@@ -9,7 +9,7 @@ public static class WindowsSavePathPicker
 {
     public static string? Select(nint owner, string extension, string? initialPath = null)
     {
-        if (extension is not (".json" or ".yaml")) throw new OperationException("配置文件类型无效。");
+        if (extension is not (".json" or ".yaml" or ".txt" or ".maybackup" or ".conf")) throw new OperationException("配置文件类型无效。");
         var native = Activator.CreateInstance(Type.GetTypeFromCLSID(new("C0B4E2F3-BA21-4773-8DBA-335EC946EB8B"), true)!)!;
         IShellItem? item = null;
         try
@@ -19,7 +19,15 @@ public static class WindowsSavePathPicker
             // FORCEFILESYSTEM | PATHMUSTEXIST | NOCHANGEDIR | NOTESTFILECREATE |
             // DONTADDTORECENT. The app's review supplies replacement approval.
             dialog.SetOptions((options | 0x40 | 0x800 | 0x8 | 0x10000 | 0x02000000) & ~0x2u);
-            dialog.SetFileTypes(1, [new() { Name = extension == ".yaml" ? "Clash YAML 配置" : "sing-box JSON 配置", Pattern = extension == ".yaml" ? "*.yaml;*.yml" : "*.json" }]);
+            var (label, filename) = extension switch
+            {
+                ".txt" => ("个人链接文本", "lines.txt"),
+                ".conf" => ("WireGuard 客户端", "mayclient.conf"),
+                ".maybackup" => ("使用者加密备份", "access.maybackup"),
+                ".yaml" => ("Clash YAML 配置", "Clash-General.yaml"),
+                _ => ("sing-box JSON 配置", "sing-box-general.json")
+            };
+            dialog.SetFileTypes(1, [new() { Name = label, Pattern = extension == ".yaml" ? "*.yaml;*.yml" : "*" + extension }]);
             dialog.SetDefaultExtension(extension[1..]); dialog.SetTitle("选择导出位置"); dialog.SetOkButtonLabel("选择");
             if (!string.IsNullOrEmpty(initialPath) && Path.IsPathFullyQualified(initialPath))
             {
@@ -28,7 +36,7 @@ public static class WindowsSavePathPicker
                 try { dialog.SetFolder(folder); } finally { Marshal.FinalReleaseComObject(folder); }
                 dialog.SetFileName(Path.GetFileName(initialPath));
             }
-            else dialog.SetFileName(extension == ".yaml" ? "Clash-General.yaml" : "sing-box-general.json");
+            else dialog.SetFileName(filename);
             var result = dialog.Show(owner); if (result == unchecked((int)0x800704C7)) return null; Marshal.ThrowExceptionForHR(result);
             dialog.GetResult(out item); item.GetDisplayName(0x80058000, out var path); return path;
         }

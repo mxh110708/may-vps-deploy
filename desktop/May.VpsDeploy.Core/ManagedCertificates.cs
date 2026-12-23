@@ -10,20 +10,21 @@ public static class ManagedCertificates
     public static string Directory(string id) => "/etc/may-certificates/" + InboundCatalog.Id(id);
     public static string Credential(string inbound, string leaf) => "/run/credentials/" + InboundRendering.Unit(inbound) + "/" + leaf;
     public static bool Managed(JsonObject certificate) => certificate["Managed"] is JsonObject;
-    public static JsonObject Policy(string zone, string email, IEnumerable<string> domains, int propagation = 30)
+    public static JsonObject Policy(string zone, string email, IEnumerable<string> domains, int propagation = 30, string provider = "Cloudflare")
     {
-        var value = new JsonObject { ["Provider"] = "Cloudflare", ["Zone"] = zone.Trim().ToLowerInvariant(), ["Email"] = email.Trim(),
+        var value = new JsonObject { ["Provider"] = provider, ["Zone"] = zone.Trim().ToLowerInvariant(), ["Email"] = email.Trim(),
             ["Domains"] = new JsonArray(domains.Select(d => (JsonNode?)JsonValue.Create(d.Trim().ToLowerInvariant())).ToArray()), ["PropagationSeconds"] = propagation };
         ValidatePolicy(value); return value;
     }
     public static void ValidatePolicy(JsonObject value)
     {
-        if (value.Count != 5 || value.Text("Provider") != "Cloudflare" || !MailAddress.TryCreate(value.Text("Email"), out var mail) || mail.Address != value.Text("Email") || value.Text("Email").Length > 254 || value.Text("Email").Any(char.IsControl)) throw new OperationException("请选择 Cloudflare 并填写有效的联系邮箱。");
+        if (value.Count != 5 || value.Text("Provider") is not ("Cloudflare" or "Http01") || !MailAddress.TryCreate(value.Text("Email"), out var mail) || mail.Address != value.Text("Email") || value.Text("Email").Length > 254 || value.Text("Email").Any(char.IsControl)) throw new OperationException("请选择验证方式并填写有效的联系邮箱。");
         Domain(value.Text("Zone"));
         if (value["Domains"] is not JsonArray array || array.Count is < 1 or > 8 || array.Any(v => v is not JsonValue s || !s.TryGetValue<string>(out _))) throw new OperationException("证书须包含 1–8 个同一区域的域名。");
         var names = value.Strings("Domains");
         if (names.Distinct().Count() != names.Length || value["PropagationSeconds"] is not JsonValue p || !p.TryGetValue<int>(out var seconds) || seconds is < 10 or > 300) throw new OperationException("域名不可重复；DNS 等待时间须为 10–300 秒。");
-        foreach (var name in names) { var host = name.StartsWith("*.", StringComparison.Ordinal) ? name[2..] : name; Domain(host); if (host != value.Text("Zone") && !host.EndsWith("." + value.Text("Zone"), StringComparison.Ordinal)) throw new OperationException("全部证书域名须属于所填 Cloudflare 区域。"); }
+        if (value.Text("Provider") == "Http01" && names.Any(n => n.Contains('*'))) throw new OperationException("HTTP-01 不支持通配符域名。");
+        foreach (var name in names) { var host = name.StartsWith("*.", StringComparison.Ordinal) ? name[2..] : name; Domain(host); if (host != value.Text("Zone") && !host.EndsWith("." + value.Text("Zone"), StringComparison.Ordinal)) throw new OperationException("全部证书域名须属于所填域名范围。"); }
     }
     private static void Domain(string value)
     {
@@ -37,7 +38,11 @@ public static class ManagedCertificates
         if (o.Text("Name").Length is < 1 or > 60 || o.Text("Name").Any(char.IsControl) || o["Policy"] is not JsonObject policy) throw new OperationException("证书名称或申请参数无效。");
         ValidatePolicy(policy);
         foreach (var field in new[] { "ExpectedHash", "ExpectedCertificateHash" }) if (o.Text(field) != "Absent" && !Regex.IsMatch(o.Text(field), "\\A[a-f0-9]{64}\\z")) throw new OperationException("证书或入站摘要无效，请重新核对。");
-        if (o.Text("Action") is "Issue" or "RotateToken") _ = ReadToken(o.Text("TokenFile"));
+        if (policy.Text("Provider") == "Http01")
+        {
+            if (o.Text("TokenFile") != "" || o.Text("Action") == "RotateToken") throw new OperationException("HTTP-01 不接受 Cloudflare 授权。");
+        }
+        else if (o.Text("Action") is "Issue" or "RotateToken") _ = ReadToken(o.Text("TokenFile"));
         else if (o.Text("TokenFile") != "") throw new OperationException("此操作不接受新 Token。");
     }
     public static string ReadToken(string file)
@@ -62,7 +67,9 @@ public static class ManagedCertificates
         var users = InboundCatalog.Items(model, "Inbounds").Where(i => i.Text("CertificateId") == id).ToArray();
         if (o.Text("Action") == "Remove" && users.Length > 0) throw new OperationException("证书仍被入站引用，包含停用入站；请先解绑。");
         var label = o.Text("Action") switch { "Issue" => "申请并启用续期", "Renew" => "到期续期与部署", "Check" => "检查", "Enable" => "启用续期", "Disable" => "停用续期", "RotateToken" => "替换授权", _ => "移除无引用证书" };
-        return "Cloudflare 托管证书 · " + label + "\n证书：" + o.Text("Name") + "\n域名：" + string.Join("，", o["Policy"]!.Strings("Domains")) + "\n引用入站：" + (users.Length == 0 ? "无" : string.Join("，", users.Select(i => i.Text("Name")))) + "\nDNS-01 仅创建与清理验证 TXT；使用既有 Debian Certbot 插件。独立定时器在 VPS 运行，30天内到期时申请并验证新证书，只重启当前启用的引用入站。失败恢复原证书和本次服务；停用入站保持停用。停用续期保留现有证书，移除仅限无引用资源。申请行为不能撤回 CA 已签发记录。";
+        var http = o.Text("Policy.Provider") == "Http01";
+        var hint = http ? "HTTP-01 需要每个域名解析至本机，公网 TCP 80 可达且空闲。不会改防火墙、接管网站或停用已有服务。" : "DNS-01 仅创建与清理验证 TXT；使用既有 Debian Certbot 插件。";
+        return (http ? "HTTP-01" : "Cloudflare") + " 托管证书 · " + label + "\n证书：" + o.Text("Name") + "\n域名：" + string.Join("，", o["Policy"]!.Strings("Domains")) + "\n引用入站：" + (users.Length == 0 ? "无" : string.Join("，", users.Select(i => i.Text("Name")))) + "\n" + hint + "独立定时器在 VPS 运行，30天内到期时申请并验证新证书，只重启当前启用的引用入站。失败恢复原证书和本次服务；停用入站保持停用。停用续期保留现有证书，移除仅限无引用资源。申请行为不能撤回 CA 已签发记录。";
     }
     public static void RequireCertificate(JsonObject material, JsonObject policy)
     {

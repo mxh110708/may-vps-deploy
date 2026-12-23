@@ -1,14 +1,16 @@
 # May VPS Deploy 文档
 
-当前发行基线：**v0.9.43**，Windows WinUI 3 → Debian 12／13 amd64。中文为主，[English overview](../README.en.md) 和 [English walkthrough](USER-GUIDE.en.md) 提供英文说明。
+[本地工作树系统审计与验收](DEPLOY-SYSTEM-AUDIT.zh-CN.md)记录跨模块修复、回归证据及正式发布前的验证边界。
 
-本版汇总主线第39至44轮，保留此前已发布能力；汇总验证见[发行记录](TESTING-0.9.43.zh-CN.md)。第45轮 [CI 调度与测试分层](CI-ROUND-45-2026-11-26.zh-CN.md)为后续源码改动，不改变应用版本。各轮真实回环、Debian 整机和公网证据分别保留，不因发行而扩大。
+当前发行基线为 [v0.9.45](../CHANGELOG.md)，Windows WinUI 3 → Debian 12／13 amd64、ARM64 固定组件及 Ubuntu 24.04 LTS amd64。[English overview](../README.en.md) · [English walkthrough](USER-GUIDE.en.md)
 
-2026-11-16 的[能力盘点与 FlyX 对照](CAPABILITIES-AND-FLYX-2026-11-16.zh-CN.md)记录当前剩余差距；[第39轮实例换址](INSTANCE-ADDRESS-ROUND-39-2026-11-16.zh-CN.md)已完成工作区源码和隔离验收，纳入 v0.9.43。[主线路线图](DEPLOY-ROADMAP-2026-10-24.zh-CN.md)保留第39至44轮实现与验收范围；[第40轮](FORWARD-PROXY-HEALTH-ROUND-40-2026-11-16.zh-CN.md)同样为已完成并纳入 v0.9.43。
+[整体改造与独立维护计划](DEPLOY-PRODUCT-PLAN.zh-CN.md)是后续实施入口。[最终功能对照](FLYX-FINAL-COMPARISON.zh-CN.md)固定比较依据，S1–S8 完成后转入本项目独立维护。
 
-[第41轮多目标策略](FORWARD-MULTI-TARGET-ROUND-41-2026-11-24.zh-CN.md)已完成同一入口的轮询、来源 IP 哈希及健康摘除与隔离验收，纳入 v0.9.43。
+[对标 FlyX 后的产品与架构审计](DEPLOY-AUDIT-2026-12-10.zh-CN.md)记录当前判断、隔离试验与后续取舍。历史依据包括[原设计](FLYX-DESIGN-REVIEW-2026-10-20.zh-CN.md)、[阶段对照](CAPABILITIES-AND-FLYX-2026-11-16.zh-CN.md)、[主线路线图](DEPLOY-ROADMAP-2026-10-24.zh-CN.md)和 [v0.9.43 验收](TESTING-0.9.43.zh-CN.md)。
 
-[第42轮可信 PROXY 接收](FORWARD-PROXY-RECEIVE-ROUND-42-2026-11-25.zh-CN.md)已完成受信中转、原来源透传、TLS 目标及恢复的源码与隔离验收，纳入 v0.9.43。
+[本地使用者、额度与恢复指南](LOCAL-ACCESS.zh-CN.md) · [S3–S8 预览验收和待办](DEPLOY-S3-S8-ACCEPTANCE.zh-CN.md)
+
+[高级网络扩展、平台边界与三引擎测试](NETWORK-EXTENSIONS.zh-CN.md)
 
 ## 推荐阅读顺序
 
@@ -22,6 +24,8 @@
 | 主题 | 文档 |
 | --- | --- |
 | CI 调度与测试 | [第45轮：检查选择、测试归属、缓存、标签复用和耗时](CI-ROUND-45-2026-11-26.zh-CN.md)，本地源码与隔离检查。 |
+| 出站地址族 | [第44轮：直连、连接下一跳与 TCP 回退](OUTBOUND-ADDRESS-ROUND-44-2026-11-25.zh-CN.md) |
+| 远程模板与规则来源 | [第43轮：获取、缓存、版本差异与影响](REMOTE-LIBRARY-ROUND-43-2026-11-25.zh-CN.md) |
 | 可信 PROXY 接收 | [第42轮：中转信任、客户端来源、实际路径与恢复](FORWARD-PROXY-RECEIVE-ROUND-42-2026-11-25.zh-CN.md)，纳入 v0.9.43。 |
 | 多目标转发策略 | [第41轮：轮询、来源 IP 哈希、健康摘除与会话固定](FORWARD-MULTI-TARGET-ROUND-41-2026-11-24.zh-CN.md)，纳入 v0.9.43。 |
 | 协议健康与加密 UDP 主备 | [第40轮：授权、真实业务健康、资源与恢复](FORWARD-PROXY-HEALTH-ROUND-40-2026-11-16.zh-CN.md)，纳入 v0.9.43。 |
@@ -43,12 +47,10 @@
 | TLS／DNS | [Cloudflare 与 Certbot](CLOUDFLARE-CERTBOT.zh-CN.md)，具体动作仍以当前受管范围审阅。 |
 | 监控 | [Server／Agent／HTTPS／主题](MONITOR-OPERATIONS.zh-CN.md)、[独立 watchdog](MONITOR-WATCHDOG.zh-CN.md) |
 | 开发 | [开发与验证](DEVELOPMENT.zh-CN.md)、[安全](SECURITY.md)、[架构参考](DOTNET-ARCHITECTURE.zh-CN.md) |
-| v0.9.39 新功能 | [第十五轮 Hysteria2 分享与端口跳跃](HYSTERIA2-ROUND-15-2026-10-28.zh-CN.md)、[第十六轮 TUIC v5](TUIC-ROUND-16-2026-10-28.zh-CN.md)、[第十七轮服务器 QUIC 下一跳](SERVER-QUIC-ROUND-17-2026-10-28.zh-CN.md)、[第十八轮外部 WS／gRPC](CLIENT-STREAMS-ROUND-18-2026-10-29.zh-CN.md)、[第二十轮 XHTTP 完整客户端配套](XHTTP-ROUND-20-2026-10-29.zh-CN.md)、[第二十一轮双地址族 TCP／限定 UDP 编排](CHAIN-ROUND-21-2026-10-30.zh-CN.md)、[第二十二轮 WireGuard 双实例通道](WIREGUARD-ROUND-22-2026-10-30.zh-CN.md)、[主线后续计划](DEPLOY-ROADMAP-2026-10-24.zh-CN.md) |
+| v0.9.39 新功能 | [第十五轮 Hysteria2 分享与端口跳跃](HYSTERIA2-ROUND-15-2026-10-28.zh-CN.md)、[第十六轮 TUIC v5](TUIC-ROUND-16-2026-10-28.zh-CN.md)、[第十七轮服务器 QUIC 下一跳](SERVER-QUIC-ROUND-17-2026-10-28.zh-CN.md)、[第十八轮外部 WS／gRPC](CLIENT-STREAMS-ROUND-18-2026-10-29.zh-CN.md)、[第二十轮 XHTTP 完整客户端配套](XHTTP-ROUND-20-2026-10-29.zh-CN.md)、[第二十一轮双地址族 TCP／限定 UDP 编排](CHAIN-ROUND-21-2026-10-30.zh-CN.md)、[第二十二轮 WireGuard 双实例通道](WIREGUARD-ROUND-22-2026-10-30.zh-CN.md)、[主线历史与范围](DEPLOY-ROADMAP-2026-10-24.zh-CN.md) |
 
 ## 历史、CLI 与证据
 
 [历史索引](HISTORY.md)保留各轮协议、转发、监控、资源及迁移记录；[CHANGELOG](../CHANGELOG.md)保留版本沿革。[重构前首页](HISTORICAL-README-2026-10-27.zh-CN.md)只作历史参考。[旧命令行手册](CLI-REFERENCE.zh-CN.md)不描述当前桌面导航。
 
 当前文档不包含真实实例、密码、Token 或私人目录材料。字段／格式合法、模拟判断、真实协议和长测分别证明不同事情；不能因为教程改成稳定版本就宣称补做过验证。
-
-第43轮[远程模板与规则来源](REMOTE-LIBRARY-ROUND-43-2026-11-25.zh-CN.md)、第44轮[统一出站地址族](OUTBOUND-ADDRESS-ROUND-44-2026-11-25.zh-CN.md)及[本版发行验证](TESTING-0.9.43.zh-CN.md)。

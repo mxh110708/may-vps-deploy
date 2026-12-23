@@ -8,6 +8,7 @@ public sealed class InstanceDeletion(ArchiveStore store)
 {
     public InstanceDeletionReview Review(string relative)
     {
+        LocalAccess.GuardRemoval(store, relative);
         OperationPolicy.Validate(new(OperationKind.HealthAudit, relative, new()));
         return Read(store.Paths.Instance(relative), relative);
     }
@@ -43,6 +44,7 @@ public sealed class InstanceDeletion(ArchiveStore store)
         using var held = store.LockInstanceGuard(reviewed.RelativePath);
         try { using var legacy = new FileStream(SafePath.Resolve(directory, ".operation.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
         catch (IOException) { throw new OperationException("该实例的原运行锁仍被占用，请等待任务结束。", code: "InstanceBusy"); }
+        LocalAccess.GuardRemoval(store, reviewed.RelativePath);
         var current = Read(directory, reviewed.RelativePath);
         if (current.Fingerprint != reviewed.Fingerprint || current.FileCount != reviewed.FileCount || current.Bytes != reviewed.Bytes)
             throw new OperationException("实例材料在审阅后发生变化，请重新审阅删除范围。", code: "InstanceDeletionStale");

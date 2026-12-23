@@ -20,17 +20,53 @@ internal sealed partial class BoundaryTests
     public async Task RunOutboundAddress44Tests()
     {
         await Task.CompletedTask;
-        foreach (var policy in OutboundAddressPolicy.Values)
+        // Literal expectations are independent of the renderer, including the Auto asymmetry.
+        var expected = new[]
         {
-            var sing = OutboundAddressPolicy.Direct(policy, "egress", false); var xray = OutboundAddressPolicy.Direct(policy, "egress", true);
-            Check(sing.Text("domain_resolver.strategy") == OutboundAddressPolicy.SingStrategy(policy), "direct resolver not bound to address policy");
-            if (policy is "PreferIPv4" or "PreferIPv6")
+            ("Auto", "prefer_ipv4", "AsIs", "", false),
+            ("IPv4", "ipv4_only", "ForceIPv4", "ForceIPv4", false),
+            ("IPv6", "ipv6_only", "ForceIPv6", "ForceIPv6", false),
+            ("PreferIPv4", "prefer_ipv4", "AsIs", "ForceIP", true),
+            ("PreferIPv6", "prefer_ipv6", "AsIs", "ForceIP", true)
+        };
+        Check(OutboundAddressPolicy.Values.SequenceEqual(expected.Select(e => e.Item1)), "unverified policy");
+        foreach (var (policy, strategy, freedom, socket, delay) in expected)
+        {
+            var sing = OutboundAddressPolicy.Direct(policy, "egress", false);
+            var xray = OutboundAddressPolicy.Direct(policy, "egress", true);
+            Check(sing.Text("domain_resolver.strategy") == strategy && sing.Text("domain_resolver.server") == "local" &&
+                sing.Text("fallback_delay") == (delay ? "300ms" : ""), policy + " sing direct strategy");
+            Check(xray.Text("settings.domainStrategy") == freedom &&
+                xray.Text("streamSettings.sockopt.domainStrategy") == (delay ? "ForceIP" : "") &&
+                xray.Number("streamSettings.sockopt.happyEyeballs.tryDelayMs") == (delay ? 300 : 0), policy + " Xray direct strategy");
+            Check(OutboundAddressPolicy.ObservedFamily(policy) == (policy is "IPv4" or "IPv6" ? policy : "Auto"), "observed family");
+            foreach (var engine in new[] { "Reality", "AnyTLS" })
             {
-                Check(sing.Text("fallback_delay") == "300ms" && xray.Number("streamSettings.sockopt.happyEyeballs.tryDelayMs") == 300, "DNS preference mistaken for connection fallback");
-                Check(xray.Flag("streamSettings.sockopt.happyEyeballs.prioritizeIPv6") == (policy == "PreferIPv6") && xray.Text("settings.domainStrategy") == "AsIs", "Xray freedom discarded second family before racing");
+                var modelProxy = new JsonObject { ["Outbounds"] = new JsonArray(new JsonObject
+                    { ["Id"] = "target", ["Kind"] = "Proxy", ["ConnectionFamily"] = policy }) };
+                var inbound = new JsonObject { ["Protocol"] = engine, ["OutboundId"] = "target" };
+                var hop = new JsonObject { ["tag"] = "egress", ["server"] = "family.example.test" };
+                var configProxy = new JsonObject { ["outbounds"] = new JsonArray(hop) };
+                var before = configProxy.DeepClone();
+                OutboundAddressPolicy.Configure(configProxy, modelProxy, inbound);
+                if (policy == "Auto") Check(JsonNode.DeepEquals(before, configProxy), engine + " Auto rewrote next hop");
+                else if (engine == "Reality")
+                {
+                    Check(hop.Text("streamSettings.sockopt.domainStrategy") == socket &&
+                        hop.Number("streamSettings.sockopt.happyEyeballs.tryDelayMs") == (delay ? 300 : 0) &&
+                        hop.Flag("streamSettings.sockopt.happyEyeballs.prioritizeIPv6") == (policy == "PreferIPv6") &&
+                        configProxy.Text("dns.queryStrategy") == "UseIP", policy + " Xray next hop");
+                }
+                else Check(hop.Text("domain_resolver.strategy") == strategy &&
+                    hop.Text("fallback_delay") == (delay ? "300ms" : ""), policy + " sing next hop");
             }
-            Check(OutboundAddressPolicy.ObservedFamily(policy) == (OutboundAddressPolicy.Strict(policy) ? policy : "Auto"), "preference treated as observed final egress family");
-            OutboundAddressPolicy.Endpoint("192.0.2.44", policy == "IPv6" ? "Auto" : policy);
+            foreach (var address in new[] { "192.0.2.44", "2001:db8::44" })
+            {
+                if (policy == "IPv4" && address.Contains(':') || policy == "IPv6" && address.Contains('.')) continue;
+                var endpoint = new JsonObject { ["server"] = address };
+                OutboundAddressPolicy.ApplySing(endpoint, policy);
+                Check(endpoint.Text("server") == address, "explicit address rewritten");
+            }
         }
         Refuses(() => OutboundAddressPolicy.Endpoint("192.0.2.44", "IPv6"), "explicit IPv4 crossed strict IPv6 policy");
         Refuses(() => OutboundAddressPolicy.Endpoint("2001:db8::44", "IPv4"), "explicit IPv6 crossed strict IPv4 policy");

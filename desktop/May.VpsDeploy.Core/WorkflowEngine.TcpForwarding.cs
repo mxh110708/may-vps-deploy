@@ -7,8 +7,8 @@ public sealed partial class WorkflowEngine
     private async Task ConfigureTcpForwarding(Context c)
     {
         var preview = TcpForwarding.Prepare(store, c.Request); var action = c.Request.Options.Text("Action");
-        var healthIdentity = ArchiveStore.Fingerprint(ForwardProxyHealth.Document(store, preview.Configuration));
-        string Health() { var value = ForwardProxyHealth.Document(store, preview.Configuration); if (ArchiveStore.Fingerprint(value) != healthIdentity) throw new OperationException("协议健康来源或固定核心在执行中变化，请重新审阅。"); return value.ToJsonString(); }
+        var healthIdentity = ArchiveStore.Fingerprint(ForwardProxyHealth.Document(store, preview.Configuration, c.State));
+        string Health() { var value = ForwardProxyHealth.Document(store, preview.Configuration, c.State); if (ArchiveStore.Fingerprint(value) != healthIdentity) throw new OperationException("协议健康来源或固定核心在执行中变化，请重新审阅。"); return value.ToJsonString(); }
         async Task<JsonObject> Read()
         {
             var response = await c.Run("tcp-forward-read.sh", new() { ["ARCHIVED_HASH"] = preview.ExpectedHash }, marker: "TCP_FORWARD_READ");

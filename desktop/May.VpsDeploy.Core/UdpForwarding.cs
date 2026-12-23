@@ -102,6 +102,8 @@ public static class UdpForwarding
         if (action == "Check" && ArchiveStore.Fingerprint(config) != ArchiveStore.Fingerprint(plan["UdpForwarding"] ?? Empty())) throw new OperationException("只读检查只能核对已保存的 UDP 转发配置。");
         if (Rules(config).Any(r => r.Text("Validation.Type") == "TcpChain")) throw new OperationException("跨实例 UDP 规则只能由跨实例编排统一管理。");
         ValidateCandidate(plan, config);
+        if (action == "Apply")
+            new InstancePorts(InstancePreferences.Read(store, request.InstanceRelativePath)).CheckPolicy(plan, "UdpForwarding", config);
         _ = ForwardProxyHealth.Document(store, config);
         foreach (var rule in Rules(config))
         {
@@ -118,12 +120,10 @@ public static class UdpForwarding
     public static void ValidateCandidate(JsonObject plan, JsonObject config)
     {
         ForwardTargetGroups.ValidateLoops(plan, config);
+        InstancePorts.CheckConflicts(plan, new JsonObject(), "UdpForwarding", config);
         var ports = Rules(config).Select(r => r.Number("ListenPort")).ToHashSet();
         foreach (var rule in Rules(config))
         {
-            if (WireGuardTunnels.Peers(plan).Any(p => rule.Number("ListenPort") == p.Number("ListenPort"))) throw new OperationException("UDP 转发与受管 WireGuard 端口冲突。");
-            if (InboundCatalog.Items(plan["InboundModel"] as JsonObject ?? InboundCatalog.Empty(), "Inbounds").SelectMany(Hysteria2Ports.ListenerPorts).Contains(rule.Number("ListenPort"))) throw new OperationException("UDP 转发与已保留的独立入站或跳跃端口冲突。");
-            if (plan.Flag("ProtocolInventory.ShadowsocksLanding.Installed", DeploymentPlans.Uses(plan, "ShadowsocksLanding")) && rule.Number("ListenPort") == plan.Number("Ports.LandingShadowsocks")) throw new OperationException("UDP 转发与已安装 Shadowsocks 的 UDP 端口冲突。");
             _ = TcpForwarding.ProbeAddresses(plan, rule);
             var target = IPAddress.Parse(rule.Text("TargetAddress"));
             if (ports.Contains(rule.Number("TargetPort")) && (IPAddress.IsLoopback(target) || new[] { plan.Text("Server.IPv4"), plan.Text("Server.IPv6") }.Contains(target.ToString()))) throw new OperationException("UDP 目标指向本组件监听，可能形成环路。");

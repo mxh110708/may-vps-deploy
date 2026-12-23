@@ -56,6 +56,10 @@ public sealed partial class MainWindow
             }
             proof["typography_options"] = 12; await Shot("settings-large-text");
             SelectPage("overview"); shell.UpdateLayout(); Require(Find<TextBlock>(shell).Count(t => t.FontSize == DesktopTypography.Size(TypeRole.Metric, 32)) == 2, "统计数字未采用数值字号。");
+            Require(navigation.Keys.SequenceEqual(new[] { "overview", "instances", "deploy", "resources", "clients", "access",
+                "diagnostics", "monitoring", "network", "records", "settings" }), "分组导航缺页或顺序变化。");
+            Require(Find<Button>(page).Any(b => b.Content as string == "部署新 VPS") &&
+                    Find<Button>(page).Any(b => b.Content as string == "接入已有 VPS"), "概述缺少独立的新机或已有 VPS 入口。");
             SelectPage("settings");
             foreach (var role in Enum.GetValues<TypeRole>()) SetTextSize(role, "Medium");
             var count = workbench.List().Count(); await Respond(CreateScheme, "CloseButton", dialog =>
@@ -65,6 +69,13 @@ public sealed partial class MainWindow
             }); Require(scheme == null && workbench.List().Count() == count, "取消创建留下空方案。");
             await Respond(CreateScheme, "PrimaryButton"); Require(scheme != null && SchemeChanged && workbench.List().Count() == count, "新建方案未进入可取消的编辑状态。");
             Require(Find<Button>(shell).Any(b => b.Content as string == "退出编辑"), "方案缺少退出入口。");
+            var draft = scheme;
+            SelectPage("overview");
+            Require(Find<Button>(page).Any(b => b.Content as string == "继续编辑") &&
+                    !Find<Button>(page).Any(b => b.Content as string == "创建方案"), "概述未优先保留编辑中的方案。");
+            SelectPage("clients");
+            Require(ReferenceEquals(scheme, draft) && designerStep == 1 && SchemeChanged &&
+                    workbench.CountArchives() == count, "切换页面丢失或写入了方案草稿。");
             await Respond(async () => { await ExitScheme(); }, "CloseButton"); Require(scheme != null, "继续编辑丢失方案。");
             await Respond(async () => { await ExitScheme(); }, "SecondaryButton"); Require(scheme == null && workbench.List().Count() == count, "放弃修改写入了空方案。");
             await Respond(CreateScheme, "PrimaryButton"); scheme!["Name"] = "隔离回归方案"; SaveScheme(); var id = scheme.Text("Id"); await ExitScheme();
@@ -104,7 +115,7 @@ public sealed partial class MainWindow
         }
         finally
         {
-            scheme = null; schemeBaseline = ""; settings.Clear(); foreach (var item in oldSettings) settings[item.Key] = item.Value?.DeepClone(); DesktopTypography.Load(settings); SetAppearance(settings.Text("Appearance", "Dark")); SaveSettings();
+            scheme = null; schemeBaseline = default; settings.Clear(); foreach (var item in oldSettings) settings[item.Key] = item.Value?.DeepClone(); DesktopTypography.Load(settings); SetAppearance(settings.Text("Appearance", "Dark")); SaveSettings();
             deploymentForm.Clear(); foreach (var item in oldForm) deploymentForm[item.Key] = item.Value?.DeepClone();
         }
     }

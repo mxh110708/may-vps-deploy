@@ -1,0 +1,136 @@
+{
+  "noble": {
+    "unzip": [
+      "pool/main/u/unzip/unzip_6.0-28ubuntu4_amd64.deb",
+      "9ea37bc2f1e43df0a98530d08e5bab1a8801bdaf0a4c81330861e788d9155bbc"
+    ],
+    "nftables": [
+      "pool/main/n/nftables/nftables_1.0.9-1build1_amd64.deb",
+      "539a2dec3d0178fdb401f7fc351c57b1bddb08024ede5555e33c49d944fa04eb"
+    ],
+    "libnftables1": [
+      "pool/main/n/nftables/libnftables1_1.0.9-1build1_amd64.deb",
+      "f74276e2b0a6ab97ac1187d38f5b22a5e742e9d17bf67c1d66dacc4ede6ff923"
+    ],
+    "libnftnl11": [
+      "pool/main/libn/libnftnl/libnftnl11_1.2.6-2build1_amd64.deb",
+      "e5bde5c9cbb95082700011f0b7ef2c0a41900b0a9fd7434f6e90448e2a7b4e50"
+    ],
+    "libjansson4": [
+      "pool/main/j/jansson/libjansson4_2.14-2build2_amd64.deb",
+      "0cf79113f5d193ce9af2be2ff4b2c3b30dd4e55a0b6c47f7d28f6c849ff3aa60"
+    ],
+    "jq": [
+      "pool/main/j/jq/jq_1.7.1-3build1_amd64.deb",
+      "36276dcac711c742776377001886f5a72293391446b5d5e7646541336f2234aa"
+    ],
+    "libjq1": [
+      "pool/main/j/jq/libjq1_1.7.1-3build1_amd64.deb",
+      "aaecde9f29e7485de2e6bb12f1d322b6da7bee5a63914c40b599bce517ef3938"
+    ],
+    "libonig5": [
+      "pool/main/libo/libonig/libonig5_6.9.9-1build1_amd64.deb",
+      "605f42287d2bcb6c84f5a02377c7cd777090c5e857259a4030a571989f19dde2"
+    ],
+    "bind9-dnsutils": [
+      "pool/main/b/bind9/bind9-dnsutils_9.18.24-0ubuntu5_amd64.deb",
+      "8bcaf887dcd30768a69efc866abe4975af46e16b2f71d9ef27d72cd1d0337bac"
+    ],
+    "bind9-libs": [
+      "pool/main/b/bind9/bind9-libs_9.18.24-0ubuntu5_amd64.deb",
+      "6386da3a8851e15c091efda456224a6cc838368ec421810e6d8910afd813a61a"
+    ],
+    "libxml2": [
+      "pool/main/libx/libxml2/libxml2_2.9.14+dfsg-1.3ubuntu3_amd64.deb",
+      "8c4efd7abe155df3cf0f9b64d659f2d866215785f8e8c44234fbb341d58cc967"
+    ],
+    "libicu74": [
+      "pool/main/i/icu/libicu74_74.2-1ubuntu3_amd64.deb",
+      "d29c97a21a3e3254731cfac186e4d4e611e5e67d2c9a0430f6acfbd9acaefa2e"
+    ],
+    "libmaxminddb0": [
+      "pool/main/libm/libmaxminddb/libmaxminddb0_1.9.1-1build1_amd64.deb",
+      "7e0251548b110e498d9f695c2212b4241af611aec5f1d99c564e6abc7ec2df0b"
+    ],
+    "liblmdb0": [
+      "pool/main/l/lmdb/liblmdb0_0.9.31-1build1_amd64.deb",
+      "3439a5b9fd358df1619f7dca2d611195f22a7d7d83a3a968428ac1440f713b4e"
+    ],
+    "libuv1t64": [
+      "pool/main/libu/libuv1/libuv1t64_1.48.0-1.1build1_amd64.deb",
+      "72a1856b30af1e533494ab90742a2446f4491b15ddebcade6661a6e8d61b4359"
+    ],
+    "bind9-host": [
+      "pool/main/b/bind9/bind9-host_9.18.24-0ubuntu5_amd64.deb",
+      "b0050cf488c7614bdf19509e52767003532d68a784c1f71c01cda7103228e342"
+    ]
+  },
+  "bookworm": {
+    "unzip": [
+      "pool/main/u/unzip/unzip_6.0-28_arm64.deb",
+      "2ab1b850b61f4c5666903827f04e6c6297363868354d0a6c1ff2f5edb106d243"
+    ],
+    "nftables": [
+      "pool/main/n/nftables/nftables_1.0.6-2+deb12u2_arm64.deb",
+      "f5906f44fffdb190f84e3fdd6c07cba399205de5173f67e8742876a7865e2fc9"
+    ],
+    "libnftables1": [
+      "pool/main/n/nftables/libnftables1_1.0.6-2+deb12u2_arm64.deb",
+      "7470db9de55d13b40bf7d4c928adce4b1e58aada8a22d614907b52a9724906b2"
+    ],
+    "libjansson4": [
+      "pool/main/j/jansson/libjansson4_2.14-2_arm64.deb",
+      "49fda2bcfdf6b78098a5cdc9eaee23ef1f3b331559f02f1e32bc26f1fb6b4aec"
+    ],
+    "jq": [
+      "pool/main/j/jq/jq_1.6-2.1+deb12u2_arm64.deb",
+      "c232e9407e0f47006dd6077804c1274fd2e4f8be02efc78822db748ed65bea99"
+    ],
+    "libjq1": [
+      "pool/main/j/jq/libjq1_1.6-2.1+deb12u2_arm64.deb",
+      "2f5b9f70fd6d954123c3c8d0a1b306fe3703dc88c6362ccbe28713e55e7a730b"
+    ],
+    "libonig5": [
+      "pool/main/libo/libonig/libonig5_6.9.8-1_arm64.deb",
+      "4693ac0f4fc8f2b8b4a7854463a8061a5b0fe7a7c2eb46b9cc21bc4c3adaf1ee"
+    ],
+    "bind9-dnsutils": [
+      "pool/updates/main/b/bind9/bind9-dnsutils_9.18.49-1~deb12u3_arm64.deb",
+      "4dd91979aced145c8d6cb8870cced261460e2183b06fcce76df5d6ad5857d405"
+    ]
+  },
+  "trixie": {
+    "unzip": [
+      "pool/main/u/unzip/unzip_6.0-29+deb13u1_arm64.deb",
+      "b455bc70ff59f790c619802f921fc5bd22ab25acb6394fd7505f34b93c5b2cdb"
+    ],
+    "nftables": [
+      "pool/main/n/nftables/nftables_1.1.3-1_arm64.deb",
+      "6cced5fccfbd80a25dfbd4bd17cc16372d08cb76c9d1159532ba0f668aa77c37"
+    ],
+    "libnftables1": [
+      "pool/main/n/nftables/libnftables1_1.1.3-1_arm64.deb",
+      "260b0790a8f567ef27d293e15c722d867de113d579c330be17d13354cd61c356"
+    ],
+    "libjansson4": [
+      "pool/main/j/jansson/libjansson4_2.14-2+b3_arm64.deb",
+      "7938472b1ddfa8b0c8f58d5f44406ae7a77a342dbb502a02f6bf292b4f853ab0"
+    ],
+    "jq": [
+      "pool/main/j/jq/jq_1.7.1-6+deb13u4_arm64.deb",
+      "5d77ae282441d3ef0560141d55b4ac562d2cba7a873eb9ad7572ccfe69471ebf"
+    ],
+    "libjq1": [
+      "pool/main/j/jq/libjq1_1.7.1-6+deb13u4_arm64.deb",
+      "400a7367f8acf48d48776a877a8d08b237804546ab598affd0fe15e6e7ab84e5"
+    ],
+    "libonig5": [
+      "pool/main/libo/libonig/libonig5_6.9.9-1+b1_arm64.deb",
+      "137e708575c0622d347815d19cb471a107546b16e9602805ee27afad7bba107f"
+    ],
+    "bind9-dnsutils": [
+      "pool/main/b/bind9/bind9-dnsutils_9.20.30-1~deb13u1_arm64.deb",
+      "3e1973316c59913ae789cbeaa63195f22a6530a2c4bd8cdfde46face34ea1c0f"
+    ]
+  }
+}

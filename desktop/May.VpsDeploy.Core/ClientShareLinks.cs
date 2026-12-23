@@ -34,12 +34,12 @@ public static partial class ClientShareLinks
     {
         if (ArchiveStore.Fingerprint(scheme) != preview.SchemeFingerprint) throw new OperationException("方案在预览后已变化，请重新打开分享预览。");
         if (!preview.Ready || selected.Count == 0 || selected.Distinct(StringComparer.Ordinal).Count() != selected.Count || selected.Any(id => !preview.Rows.Any(r => r.Id == id && r.Ready))) throw new OperationException("请选择预览中可完整分享的节点；不会忽略不支持的节点。");
-        if (format is not ("Plain" or "Base64")) throw new OperationException("请选择纯文本或 Base64 链接列表。");
+        if (format is not ("Plain" or "Base64" or "Shadowrocket")) throw new OperationException("请选择纯文本或 Base64 链接列表。");
         var effective = ClientOutputRules.RequireReady(scheme); var included = selected.ToHashSet(StringComparer.Ordinal); var nodes = effective["Nodes"]!.AsArray().OfType<JsonObject>().Where(n => included.Contains(n.Text("Id"))).ToArray();
         if (nodes.Length != selected.Count) throw new OperationException("所选节点已不在当前输出中，请重新预览。");
-        var text = string.Join('\n', nodes.Select(Encode)) + "\n";
+        var text = string.Join('\n', nodes.Select(n => format == "Shadowrocket" ? Shadowrocket(n) : Encode(n))) + "\n";
         if (text.Length > ClientNodeImport.MaximumCharacters || Utf8.GetByteCount(text) > ClientNodeImport.MaximumCharacters) throw new OperationException("分享内容超过 256 KiB，请减少所选节点后重试。");
-        return format == "Plain" ? text : Convert.ToBase64String(Utf8.GetBytes(text));
+        return format != "Base64" ? text : Convert.ToBase64String(Utf8.GetBytes(text));
     }
     private static void Fields(JsonObject value, params string[] allowed)
     { if (value.Any(p => !allowed.Contains(p.Key, StringComparer.Ordinal))) throw new OperationException("存在分享格式无法完整表达的高级参数，请使用完整客户端配置导出。"); }
@@ -106,7 +106,19 @@ public static partial class ClientShareLinks
         }
         return Canonical(native, name);
     }
-    private static string Encode(JsonObject node)
+    internal static string Shadowrocket(JsonObject node)
+    {
+        var link = Encode(node);
+        var protocol = node.Text("sing_box.type", node.Text("clash.type"));
+        if (protocol == "vless" && !VlessXhttp.IsNode(node) && link.Contains("security=reality") &&
+            link.Contains("flow=xtls-rprx-vision")) return link;
+        if (protocol == "shadowsocks" && !link.StartsWith("ss://2022-", StringComparison.Ordinal)) return link;
+        if (protocol == "trojan" && node.At("sing_box.transport") == null &&
+            node.Text("clash.network") is "" or "tcp" && link.StartsWith("trojan://", StringComparison.Ordinal)) return link;
+        throw new OperationException("Shadowrocket 基础导出仅接受独立 SS、Trojan TCP 或 VLESS Reality Vision 节点。请取消其他节点。");
+    }
+
+    internal static string Encode(JsonObject node)
     {
         if (node.Text("kind") == "landing" || node.Text("sing_box.detour") != "" || node.Text("clash.dialer-proxy") != "") throw new OperationException("此节点依赖客户端入口链路；普通分享链接不能保留该依赖，请导出完整配置。");
         var name = node.Text("name"); if (name.Length is < 1 or > 120 || name.Any(char.IsControl)) throw new OperationException("节点显示名无效。");

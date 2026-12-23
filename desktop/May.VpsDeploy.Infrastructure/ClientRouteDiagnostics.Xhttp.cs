@@ -27,7 +27,13 @@ public sealed partial class ClientRouteDiagnostics
             activeStage = id; progress.Report(label); var watch = Stopwatch.StartNew(); using var part = CancellationTokenSource.CreateLinkedTokenSource(ct); part.CancelAfter(TimeSpan.FromSeconds(12));
             try { await action(part.Token); stages.Add(new JsonObject { ["Id"] = id, ["Label"] = label, ["Status"] = "Passed", ["Milliseconds"] = watch.ElapsedMilliseconds }); return true; }
             catch (Exception e) when (e is SocketException or HttpRequestException or IOException or AuthenticationException or OperationException || e is OperationCanceledException && !cancellationToken.IsCancellationRequested)
-            { stages.Add(new JsonObject { ["Id"] = id, ["Label"] = label, ["Status"] = "Failed", ["Milliseconds"] = watch.ElapsedMilliseconds, ["Detail"] = e is OperationCanceledException ? "此阶段超时。" : e is OperationException safe ? safe.Message : "所选协议、传输安全或目标不可用；未采用直连兜底。" }); return false; }
+            {
+                if (e is OperationException { Code: "EntryAddress" or "EntryFamily" } mismatch)
+                {
+                    id = mismatch.Code;
+                    label = RouteDiagnostics.StageLabel(id);
+                }
+                stages.Add(new JsonObject { ["Id"] = id, ["Label"] = label, ["Status"] = "Failed", ["Milliseconds"] = watch.ElapsedMilliseconds, ["Detail"] = e is OperationCanceledException ? "此阶段超时。" : e is OperationException safe ? safe.Message : "所选协议、传输安全或目标不可用；未采用直连兜底。" }); return false; }
         }
         try
         {
@@ -62,7 +68,7 @@ public sealed partial class ClientRouteDiagnostics
                     catch (HttpRequestException) { await Task.Delay(100, t); }
                 }
             })) return report;
-            if (!await Stage("EntryHttps", "VLESS / " + VlessXhttp.Security(route.Entry) + " / XHTTP HTTP/" + version + " 实际 HTTPS 出口", async t => report["EntryEgress"] = await Egress(port, route.Entry, targets, t))) return report;
+            if (!await Stage("EntryHttps", "VLESS / " + VlessXhttp.Security(route.Entry) + " / XHTTP HTTP/" + version + " 实际 HTTPS 出口", t => Egress(port, route.Entry, targets, report, "Entry", t))) return report;
             if (!await Stage("EntryUdp", "经 XHTTP 的应用 UDP DNS 回程", async t => report["UdpValidation"] = await ClientProxyUdp.ProbeAsync(port, ClientTopology.EgressFamily(route.Entry) == "IPv6" ? targets.Udp6 : targets.Udp4, t))) return report;
             report["ValidatedProtocol"] = "vless"; report["Transport"] = "xhttp"; report["TransportSecurity"] = VlessXhttp.Security(route.Entry); report["TransportAlpn"] = VlessXhttp.Alpn(version); report["ClientCore"] = "mihomo"; report["Status"] = "Reachable"; return report;
         }

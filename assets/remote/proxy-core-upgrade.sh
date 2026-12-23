@@ -2,13 +2,18 @@
 set -euo pipefail
 : "${VPS_PARAM_ROLE:?}"; : "${VPS_PARAM_VERSION:?}"; : "${VPS_PARAM_ASSET_NAME:?}"; : "${VPS_PARAM_SHA256:?}"
 [[ "$VPS_PARAM_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$VPS_PARAM_SHA256" =~ ^[a-f0-9]{64}$ ]]
+case "$(uname -m)" in
+  x86_64) architecture=amd64; xray_asset=Xray-linux-64.zip ;;
+  aarch64) architecture=arm64; xray_asset=Xray-linux-arm64-v8a.zip ;;
+  *) exit 1 ;;
+esac
 case "$VPS_PARAM_ROLE" in
-  RealityEntry) repo=XTLS/Xray-core; binary=/usr/local/bin/xray; config=/usr/local/etc/xray/config.json; asset=Xray-linux-64.zip;;
-  AnyTlsEntry) repo=SagerNet/sing-box; binary=/usr/local/bin/sing-box-anytls; config=/etc/sing-box-anytls/config.json; asset="sing-box-${VPS_PARAM_VERSION}-linux-amd64.tar.gz";;
-  ShadowsocksLanding) repo=SagerNet/sing-box; binary=/usr/local/bin/sing-box; config=/etc/sing-box/config.json; asset="sing-box-${VPS_PARAM_VERSION}-linux-amd64.tar.gz";;
+  RealityEntry) repo=XTLS/Xray-core; binary=/usr/local/bin/xray; config=/usr/local/etc/xray/config.json; asset=$xray_asset;;
+  AnyTlsEntry) repo=SagerNet/sing-box; binary=/usr/local/bin/sing-box-anytls; config=/etc/sing-box-anytls/config.json; asset="sing-box-${VPS_PARAM_VERSION}-linux-${architecture}.tar.gz";;
+  ShadowsocksLanding) repo=SagerNet/sing-box; binary=/usr/local/bin/sing-box; config=/etc/sing-box/config.json; asset="sing-box-${VPS_PARAM_VERSION}-linux-${architecture}.tar.gz";;
   *) exit 1;;
 esac
-[[ "$(uname -m)" == x86_64 && "$VPS_PARAM_ASSET_NAME" == "$asset" ]]
+[[ "$VPS_PARAM_ASSET_NAME" == "$asset" ]]
 [[ -f "$binary" && ! -L "$binary" && -f "$config" && ! -L "$config" ]]
 [[ "$(stat -c '%h' "$binary")" == 1 && "$(stat -c '%h' "$config")" == 1 ]]
 python3 - "$binary" "$config" <<'PY'
@@ -30,7 +35,7 @@ phase=checksum
 printf '%s  %s\n' "$VPS_PARAM_SHA256" "$work/package" | sha256sum --check --status
 phase=archive
 python3 - "$work/package" "$work/program" "$VPS_PARAM_ROLE" "$VPS_PARAM_VERSION" <<'PY'
-import pathlib,stat,sys,tarfile,zipfile
+import pathlib,stat,sys,tarfile,zipfile,os
 source,target,role,version=sys.argv[1:]
 if role=='RealityEntry':
     with zipfile.ZipFile(source) as archive:
@@ -39,7 +44,7 @@ if role=='RealityEntry':
         data=archive.read(entries[0])
 else:
     with tarfile.open(source,'r:gz') as archive:
-        entries=[item for item in archive.getmembers() if item.name=='sing-box-'+version+'-linux-amd64/sing-box']
+        entries=[item for item in archive.getmembers() if item.name=='sing-box-'+version+'-linux-'+('arm64' if os.uname().machine=='aarch64' else 'amd64')+'/sing-box']
         if len(entries)!=1 or not entries[0].isfile() or entries[0].size>268435456: raise SystemExit(1)
         data=archive.extractfile(entries[0]).read()
 if not data:raise SystemExit(1)

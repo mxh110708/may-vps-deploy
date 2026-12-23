@@ -45,8 +45,8 @@ public sealed partial class WorkflowEngine
                 await c.TrackStep("certificate-backup", () => Arm(c, ["Inbounds", "Certificates"]));
                 await c.TrackStep("certificate-apply", async () =>
                 {
-                    if (action == "Issue") await c.Run("managed-certificate-prepare.sh", mutation: true, timeout: 600, marker: "CERTIFICATE_PREPARED");
-                    if (action is "Issue" or "RotateToken") document["Token"] = ManagedCertificates.ReadToken(o.Text("TokenFile"));
+                    if (action == "Issue") await c.Run("managed-certificate-prepare.sh", new() { ["CERT_PROVIDER"] = o.Text("Policy.Provider") }, mutation: true, timeout: 600, marker: "CERTIFICATE_PREPARED");
+                    if (o.Text("Policy.Provider") == "Cloudflare" && action is ("Issue" or "RotateToken")) document["Token"] = ManagedCertificates.ReadToken(o.Text("TokenFile"));
                     var response = await c.Run("managed-certificate-apply.sh", new() { ["CERTIFICATE_DOCUMENT"] = document.ToJsonString() }, true, 900, "CERTIFICATE_APPLIED");
                     document.Remove("Token");
                     var result = JsonNode.Parse(RemoteAssets.Marker(response.Output, "CERTIFICATE_RESULT"))!.AsObject();

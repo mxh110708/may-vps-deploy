@@ -24,6 +24,7 @@ else if (args.Contains("--deployment-only")) await new BoundaryTests(repository)
 else if (args.Contains("--background-only")) await new BoundaryTests(repository).RunBackgroundTests();
 else if (args.Contains("--network-only")) await new BoundaryTests(repository).RunNetworkTests();
 else if (args.Contains("--ssh-only")) await new BoundaryTests(repository).RunSshTests();
+else if (args.Contains("--scheme-catalog-only")) new BoundaryTests(repository).RunSchemeCatalogTests();
 else if (args.Contains("--client-routes-only")) await new BoundaryTests(repository).RunClientRouteTests();
 else if (args.Contains("--client-output-only")) await new BoundaryTests(repository).RunClientOutputTests();
 else if (args.Contains("--client-batch-only")) await new BoundaryTests(repository).RunClientBatch32Tests();
@@ -176,6 +177,7 @@ internal sealed partial class BoundaryTests(string repository)
             await SharedChainCoverage();
             await WireGuardCoverage();
             await InboundExperience();
+            await AccessExperience();
             await InboundPolicy28Model();
             await InboundPolicy28Runtime();
             await InboundPolicy28ProbeRuntime();

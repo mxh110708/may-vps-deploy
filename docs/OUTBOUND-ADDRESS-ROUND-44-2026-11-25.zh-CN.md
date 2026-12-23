@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | 仅IPv4／仅IPv6 | `domain_resolver.strategy` 为 `ipv4_only`／`ipv6_only`，业务路由拒绝另一族显式目标 | Freedom 的 ForceIPv4／ForceIPv6；代理拨号使用对应 sockopt；业务路由拒绝另一族显式目标 |
 | 优先IPv4／优先IPv6 | `prefer_ipv4`／`prefer_ipv6`，`fallback_delay: 300ms` | 业务目标保留域名到拨号阶段，sockopt ForceIP + Happy Eyeballs，首选族明确，300ms间隔，最多两个并行尝试 |
-| 自动 | 保持既有解析默认与核心拨号默认 | 保持既有 Freedom／sockopt 默认 |
+| 自动 | 直连显式使用 `prefer_ipv4`，不指定回退间隔。连接下一跳时保留原始拨号参数 | 直连 Freedom 使用 `AsIs`，连接下一跳时不额外设置 sockopt |
 
 新 Xray 业务地址族限制绑定业务入站，避免把解析器自己的连接一起阻断。DNS 服务器和 TLS／Reality 身份仍独立配置；不更改系统 DNS、hosts 或路由。已有原生拨号策略与新显式策略冲突时拒绝覆盖，保留原参数供用户审阅。
 

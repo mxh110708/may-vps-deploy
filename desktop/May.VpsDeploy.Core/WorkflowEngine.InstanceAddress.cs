@@ -208,7 +208,7 @@ public sealed partial class WorkflowEngine
             // SSH verification invalidates the reviewed candidate.
             if (InstanceAddressChanges.Prepare(store, request).Fingerprint != preview.Fingerprint) throw new OperationException("身份核对期间来源发生变化，请重新审阅。");
             var participantScope = contexts.Select(c => c.Request.InstanceRelativePath).ToHashSet(StringComparer.Ordinal);
-            InstanceAddressChanges.CompleteReferences(store, document, store.ListInstances().ToArray());
+            InstanceAddressChanges.CompleteReferences(store, document, store.RequireCompleteInstances());
             if (!participantScope.SetEquals(document["Hosts"]!.AsArray().Select(h => h!.Text("Instance")))) throw new OperationException("依赖闭包在预检后变化，请重新审阅。");
             foreach (var c in contexts)
             {

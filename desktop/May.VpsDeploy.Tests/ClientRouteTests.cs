@@ -17,6 +17,7 @@ internal sealed partial class BoundaryTests
     private static string TestRealityLink => "vless://" + ImportTestUuid + "@entry.example:443?security=reality&flow=xtls-rprx-vision&encryption=none&type=tcp&sni=tls.example&fp=chrome&pbk=" + new string('A', 43) + "&sid=abcd#Entry";
     private async Task ClientRouteExperience(Fixture f)
     {
+        SchemeBrowsingExperience();
         var scheme = ClientSchemes.New(f.Paths); scheme["Candidate"] = new JsonObject { ["ValidationStatus"] = "Passed" };
         var key = Convert.ToBase64String(Enumerable.Repeat((byte)7, 16).ToArray());
         var ss = "ss://2022-blake3-aes-128-gcm:" + Uri.EscapeDataString(key + ":" + key) + "@[2001:db8::20]:8443#Landing";
@@ -136,6 +137,12 @@ internal sealed partial class BoundaryTests
             Check(report.Text("Status") == "Failed" && requests == 5, "oversized egress response accepted or chain retried");
             responseBody = "192.0.2.124"; report = await diagnostic.RunAsync(route, directory, progress, stop.Token);
             Check(report.Text("Status") == "Failed" && !report.Flag("EntryEgress.Verified"), "wrong egress marked healthy");
+            Check(report.Text("EntryEgress.Address") == responseBody && RouteDiagnostics.ExitLabel(report, "EntryEgress").Contains("与预期不符")
+                && report["ChainEgress"] == null, "wrong entry observation discarded or chain attempted");
+            responseBody = "::1";
+            report = await diagnostic.RunAsync(route, directory, progress, stop.Token);
+            Check(report.Text("Status") == "Failed" && report.Text("EntryEgress.Family") == "IPv6"
+                && report["Stages"]!.AsArray().Last()!.Text("Id") == "EntryFamily", "address-family mismatch lost");
             responseBody = "192.0.2.123";
             var workPlan = RouteDiagnostics.Plan(f.Store, scheme, "LoopEntry", "LoopLanding");
             var history = new RouteDiagnosticHistory(f.Store); var sourceBefore = ArchiveStore.Fingerprint(scheme); var priorRequests = requests;
@@ -149,6 +156,21 @@ internal sealed partial class BoundaryTests
                 Check(!Directory.EnumerateDirectories(f.Paths.Resolve("private/client-diagnostics"), "client-diagnostic-*").Any(), "workbench left plaintext credential directory");
             }
             finally { workPlan.Clear(); }
+            var changedLanding = scheme.DeepClone().AsObject();
+            changedLanding["Nodes"]![1]!["Egress"]!["ExpectedAddress"] = "192.0.2.124";
+            var mismatchPlan = RouteDiagnostics.Plan(f.Store, changedLanding, "LoopEntry", "LoopLanding");
+            try
+            {
+                var mismatch = await new RouteDiagnosticWorkbench(f.Store, diagnostic, networkContext: () => new string('e', 64))
+                    .RunAsync(mismatchPlan, false, false, progress, stop.Token);
+                Check(mismatch.Text("Status") == "Failed" && mismatch.Text("FailureStage") == "ChainAddress"
+                    && mismatch.Flag("EntryEgress.Verified") && !mismatch.Flag("ChainEgress.Verified"), "landing mismatch conflated with entry failure");
+                history.Append(mismatchPlan.SchemeId, mismatch);
+                var recorded = history.Read(mismatchPlan.SchemeId).Last();
+                Check(recorded.Text("ChainEgress.Address") == responseBody && RouteDiagnostics.ExitLabel(recorded, "ChainEgress").Contains("与预期不符")
+                    && !recorded.ToJsonString().Contains("synthetic-loopback-only"), "failed observation not retained safely");
+            }
+            finally { mismatchPlan.Clear(); }
             hang = true; requestArrived = new(TaskCreationOptions.RunContinuationsAsynchronously); using var cancel = new CancellationTokenSource();
             var pending = diagnostic.RunAsync(route, directory, progress, cancel.Token); await requestArrived.Task.WaitAsync(TimeSpan.FromSeconds(15)); var watch = Stopwatch.StartNew(); cancel.Cancel(); var cancelled = false;
             try { await pending; } catch (OperationCanceledException) { cancelled = true; }

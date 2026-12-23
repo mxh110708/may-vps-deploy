@@ -121,7 +121,7 @@ public sealed class RouteDiagnosticWorkbench(ArchiveStore store, IClientRouteDia
                 var row = new JsonObject { ["Id"] = id, ["Label"] = RouteDiagnostics.StageLabel(id), ["Status"] = status, ["Kind"] = status == "NotMeasured" ? "NotMeasured" : "Measured" };
                 if (stage["Milliseconds"] != null) row["Milliseconds"] = stage.Long("Milliseconds");
                 // Raw core/SSH errors and user configuration are never archived.
-                if (status == "Failed") row["Detail"] = "此合并阶段未通过；可能涉及路径、协议身份、目标或出口核对，不能单凭阶段确定根因。";
+                if (status == "Failed") row["Detail"] = RouteDiagnostics.FailureHint(id);
                 if (status == "NotMeasured") row["Detail"] = "没有独立实测；不由其他阶段相减估算。";
                 report["Stages"]!.AsArray().Add(row);
             }

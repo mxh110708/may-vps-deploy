@@ -254,8 +254,8 @@ public sealed partial class MainWindow
     }
     private string TestName(FrameworkElement element)
     {
-        var name = AutomationProperties.GetName(element); if (name != "") return name;
         var nav = navigation.FirstOrDefault(pair => pair.Value == element); if (nav.Key != null) return nav.Key;
+        var name = AutomationProperties.GetName(element); if (name != "") return name;
         return element switch { TextBox t => t.Header?.ToString() ?? "", PasswordBox p => p.Header?.ToString() ?? "", ComboBox c => c.Header?.ToString() ?? "", Button b => b.Content as string ?? b.Name, CheckBox c => c.Content as string ?? c.Name, ToggleButton t => t.Content as string ?? t.Name, ToggleSwitch t => t.Header?.ToString() ?? "", TextBlock t => t.Text, _ => element.Name };
     }
     private IEnumerable<FrameworkElement> TestElements()

@@ -45,6 +45,9 @@ public sealed partial class MainWindow
     }
     private void DesignerClientSources()
     {
+        var center = Action("来源中心", ClientSourceCenter);
+        center.Tag = "SourceSync.Center";
+        page.Children.Add(Trailing(Text("管理订阅缓存和跨方案同步，打开前请先保存草稿。", 13, true), center));
         if (scheme!["NodeSources"] is not JsonArray sources || sources.Count == 0) return;
         var rows = sources.OfType<JsonObject>().Select(source => (UIElement)SettingRow(ClientSubscriptions.Label(source), "仅手动刷新 · 上次获取 " + LocalTime(source.Text("LastFetchedAt")), Symbol.Sync,
             Row(Action("刷新并预览", () => FetchClientSubscription(source)), Action("停止管理来源", async () =>

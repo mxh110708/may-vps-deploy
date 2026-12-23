@@ -16,6 +16,7 @@ internal sealed partial class BoundaryTests
     }
     private void ClientBatch32Model(Fixture f)
     {
+        DraftLifecycle(f);
         var scheme = Batch32Scheme(f); var nodes = scheme["Nodes"]!.AsArray().OfType<JsonObject>().ToArray(); var ids = nodes.Select(n => n.Text("Id")).ToArray(); var original = ArchiveStore.Fingerprint(scheme);
         var move = ClientNodeBatch.Preview(scheme, "MoveStart", [ids[1]]);
         Check(move.Ready && move.Scheme["Nodes"]![0]!.Text("Id") == ids[1] && ArchiveStore.Fingerprint(scheme) == original, "batch preview mutated draft or used names as identities");
@@ -60,11 +61,98 @@ internal sealed partial class BoundaryTests
         Check(ClientNodeFragments.Build(scheme, ClientNodeFragments.Preview(scheme, "SingBox", [ids[2]]))["outbounds"]![2]!.Text("tag") == "导出 · Landing", "fragment ignored output naming");
         scheme["OutputClients"] = "SingBox"; Refuses(() => ClientNodeFragments.Preview(scheme, "Clash", [ids[0]]), "fragment used unselected client");
     }
+    private void DraftLifecycle(Fixture f)
+    {
+        var saved = Batch32Scheme(f);
+        Check(default(ClientDraftState).Changed(saved), "new draft incorrectly treated as saved");
+        saved["Candidate"] = new JsonObject
+        {
+            ["SchemeId"] = saved.Text("Id"), ["SpecFingerprint"] = ArchiveStore.Fingerprint(ClientSchemes.Specification(saved)),
+            ["ValidationStatus"] = "Passed", ["Targets"] = new JsonObject { ["old"] = "stale" }
+        };
+        var before = ArchiveStore.Fingerprint(saved);
+        var draft = ClientDraftState.Open(saved);
+        var state = ClientDraftState.Saved(draft);
+        Check(!state.Changed(draft) && !state.Changed(null), "unmodified or closed draft reported dirty");
+        Check(draft.Text("Candidate.ValidationStatus") == "Pending" && draft["Candidate"]!["Targets"]!.AsObject().Count == 0,
+            "opening saved scheme retained old validation or target approval");
+        draft["Name"] = "Renamed";
+        Check(state.Changed(draft) && ArchiveStore.Fingerprint(saved) == before, "renaming changed the saved scheme");
+        draft["Candidate"]!["ValidationStatus"] = "Passed";
+        draft["Targets"]!["SingBox"] = "same";
+        draft["Targets"]!["Clash"] = "same";
+        Check(!ClientSchemes.CanExport(draft), "same path allowed for both formats");
+        draft["Targets"]!["Clash"] = "second";
+        Check(ClientSchemes.CanExport(draft), "changing output paths invalidated validated nodes");
+        var candidate = draft["Candidate"]!.AsObject();
+        Check(ClientDraftState.Matches(draft, candidate), "display name or target path changed generation inputs");
+        draft["Nodes"]![0]!["region_group"] = "Europe Entry";
+        Check(!ClientDraftState.Matches(draft, candidate) && ClientDraftState.Open(draft)["Candidate"] == null,
+            "reopening a changed entry retained the old candidate");
+        ClientDraftState.Invalidate(draft);
+        Check(!ClientSchemes.CanExport(draft) && draft["Candidate"] == null, "edited scheme retained validation");
+        draft["OutputClients"] = "None";
+        Check(!ClientSchemes.CanExport(draft), "empty selection allowed review");
+    }
+
+    private async Task RegionalSourceRoundtrip(Fixture f, ClientWorkbench bench)
+    {
+        var source = Batch32Scheme(f);
+        source["Nodes"]![1]!["region_group"] = "Europe Entry";
+        source["Nodes"]![2]!["transit_group"] = "Europe Entry";
+        await bench.BuildAsync(source, default);
+        var clash = source.Text("Candidate.Clash");
+        var sing = source.Text("Candidate.SingBox");
+        var files = new JsonObject { ["Clash"] = clash, ["SingBox"] = sing };
+        var draft = ClientSchemes.New(f.Paths);
+        var before = ArchiveStore.Fingerprint(draft);
+        var regions = draft["Layout"]!.Strings("region_groups");
+        JsonObject Hashes() => new() { ["Clash"] = ClientSchemes.SourceFingerprint(clash), ["SingBox"] = ClientSchemes.SourceFingerprint(sing) };
+        var hashes = Hashes();
+        var paired = await bench.ReadSourcesAsync(clash, sing, default, regions);
+        var copy = ClientDraftState.WithSources(draft, files, hashes, paired);
+        var eu = ClientTopology.Regions(copy).Single(r => r.Name == "Europe Entry");
+        Check(eu.Entries.Single().Text("name") == "EntryB" && eu.Landings.Single().Text("name") == "Landing",
+            "paired import silently moved the European route");
+        Check(copy["Nodes"]!.AsArray().All(n => Guid.TryParseExact(n!.Text("Id"), "N", out _)), "imported node lacks identity");
+        Check(ArchiveStore.Fingerprint(draft) == before && !File.Exists(ServerOutboundRouting.SchemeFile(f.Paths, draft.Text("Id"))),
+            "import altered original draft");
+        await bench.BuildAsync(copy, default);
+        await bench.ValidateAsync(copy, default);
+        var opened = ClientDraftState.Open(bench.LoadScheme(copy.Text("Id")));
+        Check(opened.Text("Candidate.ValidationStatus") == "Pending", "unchanged source import unexpectedly requires regeneration");
+        var reloaded = await bench.ReadSourcesAsync(copy.Text("Candidate.Clash"), copy.Text("Candidate.SingBox"), default, regions);
+        Check(reloaded.Single(n => n!.Text("name") == "Landing")!.Text("transit_group") == "Europe Entry",
+            "roundtrip rewrote regional chain");
+        foreach (var single in new[] { await bench.ReadSourcesAsync(clash, "", default, regions), await bench.ReadSourcesAsync("", sing, default, regions) })
+            Check(single.Single(n => n!.Text("name") == "EntryB")!.Text("region_group") == "Europe Entry", "single format lost region");
+        var altered = ArchiveStore.ReadJson(sing);
+        altered["outbounds"]!.AsArray().Single(n => n!.Text("tag") == "Landing")!["detour"] = "US-West-LA Entry";
+        ArchiveStore.WriteJson(sing, altered);
+        Refuses(() => ClientDraftState.WithSources(draft, files, hashes, paired), "second source changed while importing");
+        Check(ArchiveStore.Fingerprint(draft) == before, "failed import left a partial draft");
+        var conflicting = await bench.ReadSourcesAsync(clash, sing, default, regions);
+        var unresolved = ClientDraftState.WithSources(draft, files, Hashes(), conflicting);
+        Check(ClientTopology.Unassigned(unresolved).SequenceEqual(new[] { "Landing" }), "conflicting upstream silently chosen");
+        Refuses(() => ClientSchemes.Specification(unresolved), "unresolved landing exported");
+        var landing = unresolved["Nodes"]!.AsArray().Single(n => n!.Text("name") == "Landing")!;
+        landing["transit_group"] = "Europe Entry";
+        Check(ClientTopology.Unassigned(unresolved).Count == 0, "explicit assignment did not resolve conflict");
+        await bench.BuildAsync(unresolved, default);
+        await bench.ValidateAsync(unresolved, default);
+        var resolved = await bench.ReadSourcesAsync(unresolved.Text("Candidate.Clash"), unresolved.Text("Candidate.SingBox"), default, regions);
+        Check(resolved.Single(n => n!.Text("name") == "Landing")!.Text("transit_group") == "Europe Entry",
+            "explicit conflict resolution not applied to both outputs");
+        unresolved["Nodes"]![0]!["region_group"] = null;
+        Refuses(() => ClientSchemes.Specification(unresolved), "unassigned entry silently omitted");
+    }
+
     private async Task ClientBatch32Runtime(Fixture f)
     {
         var python = Environment.GetEnvironmentVariable("MAY_TEST_PYTHON");
         if (string.IsNullOrEmpty(python) || !OperatingSystem.IsWindows()) { Console.WriteLine("SKIP: round32 pinned Windows cores need MAY_TEST_PYTHON."); return; }
         var scheme = Batch32Scheme(f); var bench = new ClientWorkbench(f.Store, new ExternalToolRunner(), new ValidationAssets(new AppPaths(repository), "windows-amd64"), python);
+        await RegionalSourceRoundtrip(f, bench);
         var export = f.Paths.Resolve("exports"); Directory.CreateDirectory(export); var files = new[] { Path.Combine(export, "nodes.yaml"), Path.Combine(export, "nodes.json") };
         var id = scheme["Nodes"]![2]!.Text("Id"); var before = ArchiveStore.Fingerprint(scheme);
         foreach (var (format, file) in new[] { ("Clash", files[0]), ("SingBox", files[1]) })
@@ -89,6 +177,15 @@ internal sealed partial class BoundaryTests
         File.WriteAllText(clash, "proxies: []\n"); Refuses(() => bench.PublishReviewed(scheme, review), "external target change overwritten"); Check(!File.Exists(sing), "stale review partially exported peer");
         review = await bench.PreviewPublishAsync(scheme, clash, sing, default); bench.PublishReviewed(scheme, review);
         Check(File.Exists(sing) && ClientSchemes.SourceFingerprint(sing) == scheme.Text("Candidate.SingBoxHash"), "reviewed export content mismatch");
+        // First use: the full export must preserve both similarly named entries and the same landing dependency.
+        var exported = (await bench.ReadSourcesAsync(clash, sing, default)).OfType<JsonObject>().ToArray();
+        Check(exported.Select(n => n.Text("name")).Order().SequenceEqual(new[] { "EntryA", "EntryB", "Landing" }),
+            "full export lost a similarly named entry or did not pair both formats");
+        var landing = exported.Single(n => n.Text("name") == "Landing");
+        Check(landing.Text("sing_box.detour") == "US-West-LA Entry" && landing.Text("clash.dialer-proxy") == "US-West-LA Entry",
+            "full export changed the landing dependency");
+        Check(exported.Where(n => n != landing).All(n => n.Text("sing_box.detour") == "" && n.Text("clash.dialer-proxy") == ""),
+            "entry was silently turned into a chained node");
         var same = await bench.PreviewPublishAsync(scheme, clash, sing, default); var journals = Directory.GetDirectories(f.Paths.Resolve("private/client-publish")).Length;
         bench.PublishReviewed(scheme, same); Check(Directory.GetDirectories(f.Paths.Resolve("private/client-publish")).Length == journals, "identical export created unnecessary transaction");
         var candidateFile = scheme.Text("Candidate.SingBox"); var candidateBytes = File.ReadAllBytes(candidateFile); File.AppendAllText(candidateFile, " ");

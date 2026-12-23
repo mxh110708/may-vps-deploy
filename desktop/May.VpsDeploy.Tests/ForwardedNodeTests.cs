@@ -56,6 +56,16 @@ internal sealed partial class BoundaryTests
         Refuses(() => ForwardedNodeSources.VerifyNodes(f.Store, [altered]), "altered connection bypassed source validation");
         var scheme = ClientSchemes.New(f.Paths); scheme["Candidate"] = new JsonObject();
         ForwardedNodeSources.Apply(f.Store, scheme, [forwarded], "US-West-LA Entry");
+        var synced = scheme.DeepClone().AsObject();
+        var rename = forwarded.DeepClone().AsObject();
+        rename["name"] = "Source renamed";
+        var business = synced["Layout"]!["business_groups"]![0]!;
+        business["default"] = forwarded.Text("name");
+        ForwardedNodeSources.Apply(f.Store, synced, [rename], "Europe Entry");
+        Check(synced["Nodes"]![0]!.Text("name") == "Source renamed" &&
+            synced["Layout"]!["business_groups"]![0]!.Text("default") == "Source renamed" &&
+            synced["Nodes"]![0]!.Text("clash.name") == "Source renamed" &&
+            synced["Nodes"]![0]!.Text("sing_box.tag") == "Source renamed", "generated name and dependencies not updated together");
         var selected = scheme["Nodes"]![0]!.AsObject(); var id = selected.Text("Id"); selected["name"] = "My forward"; selected["clash"]!["name"] = "My forward"; selected["sing_box"]!["tag"] = "My forward";
         ForwardedNodeSources.Apply(f.Store, scheme, [forwarded], "Europe Entry");
         Check(scheme["Nodes"]!.AsArray().Count == 1 && scheme["Nodes"]![0]!.Text("Id") == id && scheme["Nodes"]![0]!.Text("name") == "My forward" && scheme["Nodes"]![0]!.Text("region_group") == "US-West-LA Entry" && scheme["Candidate"] == null, "source update lost identity, grouping or candidate invalidation");

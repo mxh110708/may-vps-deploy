@@ -3,8 +3,34 @@ using May.VpsDeploy.Core;
 
 internal sealed partial class BoundaryTests
 {
+    private void FeatureVisibility(Fixture f)
+    {
+        var plan = f.Plan("Visibility"); var state = new JsonObject();
+        var empty = InstanceFeatureUsage.Read(plan, state);
+        Check(empty == new InstanceFeatureUsage(0, 0, 0, 0, 0, 0, false, false), "empty instance promoted unused features");
+        plan.Put("TcpForwarding.Rules", new JsonArray(new JsonObject { ["Enabled"] = false }));
+        plan.Put("UdpForwarding.Rules", new JsonArray(new JsonObject { ["Enabled"] = true }));
+        plan["WireGuardTunnel2"] = new JsonObject();
+        plan["TcpChain"] = new JsonObject();
+        plan.Put("InboundModel.Users", new JsonArray(new JsonObject()));
+        state.Put("MonitoringInventory.Cloudflared.Installed", JsonValue.Create(true));
+        state.Put("MonitoringInventory.Cloudflared.SupportedLayout", JsonValue.Create(false));
+        var before = ArchiveStore.Fingerprint(plan);
+        var saved = InstanceFeatureUsage.Read(plan, state);
+        Check(saved.TcpRules == 1 && saved.UdpRules == 1 && saved.Tunnels == 1 && saved.Chains == 1,
+            "disabled forwarding, second tunnel or legacy binding invisible");
+        Check(saved.HasInboundResources && saved.Inbounds == 0 && saved.HasMonitoring, "unused users or unverified monitoring hidden");
+        Check(before == ArchiveStore.Fingerprint(plan), "checking feature usage rewrote a plan");
+        plan.Remove("TcpChain");
+        plan["TcpChains"] = new JsonArray(new JsonObject(), new JsonObject());
+        plan["InboundModel"] = new JsonObject { ["Certificates"] = new JsonArray(new JsonObject { ["Managed"] = new JsonObject() }) };
+        var current = InstanceFeatureUsage.Read(plan, new JsonObject());
+        Check(current.Chains == 2 && current.ManagedCertificateCount == 1 && current.HasInboundResources, "shared chain or managed certificate hidden");
+    }
+
     private async Task MaintenanceExperience(Fixture f)
     {
+        FeatureVisibility(f);
         var unopened = f.Paths.Resolve("unopened-app"); Directory.CreateDirectory(unopened); var unopenedPaths = new AppPaths(unopened);
         Check(new TaskHistory(new ArchiveStore(unopenedPaths, new TestProtector())).Read().Count == 0 && !Directory.Exists(unopenedPaths.Private), "empty history read created private runtime files");
         var plan = f.Plan("Maintenance-Boundaries"); f.SaveInstance(plan); var relative = f.Relative(plan);

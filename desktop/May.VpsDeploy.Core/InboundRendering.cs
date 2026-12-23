@@ -6,10 +6,11 @@ namespace May.VpsDeploy.Core;
 
 public static partial class InboundRendering
 {
-    public static JsonObject Core(AppPaths paths)
+    public static JsonObject Core(AppPaths paths, JsonObject? state = null)
     {
         var versions = ArchiveStore.ReadJson(paths.Resolve("config/versions.json"));
-        return new JsonObject { ["Engine"] = "sing-box", ["Version"] = versions.Text("sing_box.version"), ["Artifact"] = versions.Text("sing_box.assets.amd64.name"), ["Sha256"] = versions.Text("sing_box.assets.amd64.sha256"), ["Reality"] = new JsonObject { ["Engine"] = "xray", ["Version"] = versions.Text("xray.version"), ["Artifact"] = versions.Text("xray.assets.amd64.name"), ["Sha256"] = versions.Text("xray.assets.amd64.sha256") } };
+        var arch = TargetPlatform.Arm(state ?? new()) ? "arm64" : "amd64";
+        return new JsonObject { ["Engine"] = "sing-box", ["Version"] = versions.Text("sing_box.version"), ["Artifact"] = versions.Text("sing_box.assets." + arch + ".name"), ["Sha256"] = versions.Text("sing_box.assets." + arch + ".sha256"), ["Reality"] = new JsonObject { ["Engine"] = "xray", ["Version"] = versions.Text("xray.version"), ["Artifact"] = versions.Text("xray.assets." + arch + ".name"), ["Sha256"] = versions.Text("xray.assets." + arch + ".sha256") } };
     }
     public static string CorePath(JsonObject core) => "/usr/local/lib/may-inbound-cores/" + core.Text("Sha256") + "/" + core.Text("Engine");
     public static string Unit(string id) => "may-inbound-" + InboundCatalog.Id(id) + ".service";
@@ -109,7 +110,8 @@ public static partial class InboundRendering
     private static JsonArray Lines(string value) => new(value.Replace("\r\n", "\n").Trim().Split('\n').Select(line => (JsonNode?)JsonValue.Create(line)).ToArray());
     public static JsonObject Payload(ArchiveStore store, JsonObject plan, JsonObject model, JsonObject credentials, JsonObject? pinnedCore = null)
     {
-        var core = (pinnedCore ?? Core(store.Paths)).DeepClone(); var bindings = new JsonArray(); var configs = new JsonObject();
+        var statePath = SafePath.Resolve(store.Paths.Instance(plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy"), "deployment-state.json");
+        var core = (pinnedCore ?? Core(store.Paths, File.Exists(statePath) ? ArchiveStore.ReadJson(statePath) : null)).DeepClone(); var bindings = new JsonArray(); var configs = new JsonObject();
         foreach (var inbound in InboundCatalog.Items(model, "Inbounds"))
         {
             var config = Configuration(store, plan, model, credentials, inbound); var bytes = ArchiveStore.JsonBytes(config); var id = inbound.Text("Id");
@@ -128,7 +130,7 @@ public static partial class InboundRendering
     {
         var config = Configuration(store, plan, model, credentials, inbound);
         var stateFile = SafePath.Resolve(store.Paths.Instance(plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy"), "deployment-state.json");
-        var core = System.IO.File.Exists(stateFile) ? ArchiveStore.ReadJson(stateFile).At("Inbounds.Core") as JsonObject ?? Core(store.Paths) : Core(store.Paths);
+        var core = System.IO.File.Exists(stateFile) ? ArchiveStore.ReadJson(stateFile).At("Inbounds.Core") as JsonObject ?? Core(store.Paths, ArchiveStore.ReadJson(stateFile)) : Core(store.Paths);
         var outbound = InboundCatalog.Items(model, "Outbounds").Single(o => o.Text("Id") == inbound.Text("OutboundId"));
         var selected = InboundCatalog.UsesXray(inbound) ? core["Reality"]! : core; var coreIdentity = selected.DeepClone().AsObject(); coreIdentity.Remove("Reality");
         var identity = new JsonObject { ["Id"] = inbound.Text("Id"), ["Enabled"] = inbound.Flag("Enabled"), ["Configuration"] = config, ["Options"] = inbound["Options"]!.DeepClone(), ["Egress"] = new JsonObject { ["Family"] = outbound.Text("Family"), ["ExpectedAddress"] = outbound.Text("ExpectedAddress") }, ["Core"] = coreIdentity };
@@ -137,22 +139,33 @@ public static partial class InboundRendering
     }
     public static IEnumerable<JsonObject> Nodes(ArchiveStore store, string instance, JsonObject plan, JsonObject model, JsonObject credentials)
     {
+        var preferences = InstancePreferences.Read(store, instance);
+        var shared = NetworkExtras.Record(store, instance, "sni");
         foreach (var inbound in InboundCatalog.Items(model, "Inbounds").Where(i => i.Flag("Enabled")))
         {
-            var id = inbound.Text("Id"); var options = inbound["Options"]!; var bind = IPAddress.Parse(inbound.Text("Listener.Address"));
-            var addresses = bind.Equals(IPAddress.Any) ? new[] { ("IPv4", plan.Text("Server.IPv4")) } : bind.Equals(IPAddress.IPv6Any) ? new[] { ("IPv4", plan.Text("Server.IPv4")), ("IPv6", plan.Text("Server.IPv6")) } : new[] { (bind.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? "IPv4" : "IPv6", bind.ToString()) };
+            var id = inbound.Text("Id"); var options = inbound["Options"]!;
+            var addresses = ResourceEndpoints.Addresses(plan, inbound).ToArray();
             var resource = BindingFingerprint(plan, model, credentials, inbound, store); var outbound = InboundCatalog.Items(model, "Outbounds").Single(o => o.Text("Id") == inbound.Text("OutboundId"));
             foreach (var userId in inbound.Strings("UserIds"))
-            foreach (var (family, address) in addresses.Where(a => a.Item2 != ""))
+            foreach (var (family, sourceAddress) in addresses)
             {
+                var endpoint = ResourceEndpoints.Resolve(preferences, inbound, family, sourceAddress);
+                if (family == "IPv4" && inbound.Text("Protocol") == "AnyTLS" &&
+                    NetworkExtras.UsesSni(shared, inbound.Number("Listener.Port"), options.Text("ServerName")))
+                {
+                    if (shared.Flag("Pending") || !shared.Flag("Live.Active") || preferences.At("Mappings." + id + "-IPv4") != null)
+                        throw new OperationException("SNI 复用状态或覆盖端点有冲突，请先核对。");
+                    endpoint = new System.Net.IPEndPoint(System.Net.IPAddress.Parse(sourceAddress), shared.Number("Live.Config.Port"));
+                }
+                var address = endpoint.Address.ToString();
                 var user = InboundCatalog.Items(model, "Users").Single(u => u.Text("Id") == userId); var password = credentials.Text("Users." + userId + ".Value");
                 var name = inbound.Text("Name") + " / " + user.Text("Name") + " / " + family;
-                var clash = new JsonObject { ["name"] = name, ["server"] = address, ["port"] = inbound.Number("Listener.Port"), ["udp"] = true };
-                JsonObject? sing = new JsonObject { ["tag"] = name, ["server"] = address, ["server_port"] = inbound.Number("Listener.Port") };
+                var clash = new JsonObject { ["name"] = name, ["server"] = address, ["port"] = endpoint.Port, ["udp"] = true };
+                JsonObject? sing = new JsonObject { ["tag"] = name, ["server"] = address, ["server_port"] = endpoint.Port };
                 switch (inbound.Text("Protocol"))
                 {
                     case "VLESS":
-                        sing = VlessXhttp.Native(name, address, inbound.Number("Listener.Port"), password, options); clash = VlessXhttp.ToClash(sing, name); break;
+                        sing = VlessXhttp.Native(name, address, endpoint.Port, password, options); clash = VlessXhttp.ToClash(sing, name); break;
                     case "TuicV5":
                         var uuid = credentials.Text("Users." + userId + ".Uuid");
                         clash["type"] = "tuic"; clash["uuid"] = uuid; clash["password"] = password; clash["sni"] = options.Text("ServerName"); clash["skip-cert-verify"] = false; clash["alpn"] = new JsonArray("h3"); clash["congestion-controller"] = options.Text("CongestionControl"); clash["udp-relay-mode"] = options.Text("UdpRelayMode"); clash["heartbeat-interval"] = options.Number("HeartbeatSeconds") * 1000; clash["reduce-rtt"] = false; clash["fast-open"] = false;
@@ -182,11 +195,6 @@ public static partial class InboundRendering
     }
     public static void ValidatePorts(JsonObject plan, JsonObject state, JsonObject model)
     {
-        var reserved = new HashSet<int>(WireGuardTunnels.Peers(plan).Select(p => p.Number("ListenPort"))) { plan.Number("Ports.SshPrimary"), plan.Number("Ports.SshRescue"), plan.Number("Server.BootstrapSshPort"), plan.Number("MayMonitorServer.Port"), plan.Number("WireGuardTunnel.ListenPort") };
-        foreach (var (role, fields) in new[] { ("RealityEntry", new[] { "Ports.XrayPrimary", "Ports.XrayBackup" }), ("AnyTlsEntry", new[] { "Ports.AnyTlsPrimary" }), ("ShadowsocksLanding", new[] { "Ports.LandingShadowsocks" }) }) if (plan.Flag("ProtocolInventory." + role + ".Installed", DeploymentPlans.Uses(plan, role))) foreach (var field in fields) reserved.Add(plan.Number(field));
-        foreach (var rule in TcpForwarding.Rules(plan["TcpForwarding"] as JsonObject).Concat(UdpForwarding.Rules(plan["UdpForwarding"] as JsonObject))) reserved.Add(rule.Number("ListenPort"));
-        if (plan.Text("Reality.TargetMode") == "LocalOwnedTls") reserved.Add(plan.Number("Reality.LocalHttpsPort"));
-        if (state.Flag("KomariController.Installed")) reserved.Add(plan.Number("KomariController.Port", 25774)); if (state.Flag("Cloudflared.Installed")) reserved.Add(plan.Number("Cloudflared.MetricsPort", 20241));
-        if (InboundCatalog.Items(model, "Inbounds").SelectMany(Hysteria2Ports.ListenerPorts).Any(reserved.Contains)) throw new OperationException("通用入站监听或跳跃端口与管理、现有协议、转发或监控组件端口冲突。");
+        InstancePorts.CheckConflicts(plan, state, "InboundModel", model);
     }
 }

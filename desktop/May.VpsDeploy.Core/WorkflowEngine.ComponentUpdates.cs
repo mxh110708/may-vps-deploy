@@ -11,7 +11,7 @@ public sealed partial class WorkflowEngine
         c.State.Put("ComponentUpgrades." + scope, new JsonObject
         {
             ["Component"] = component, ["Version"] = versions.Text(component + ".version"), ["Source"] = c.Request.Options.Text("Source", "Fixed"),
-            ["AssetName"] = versions.Text(component + ".assets.amd64.name"), ["Sha256"] = versions.Text(component + ".assets.amd64.sha256"), ["TaskId"] = c.Id, ["At"] = DateTimeOffset.UtcNow
+            ["AssetName"] = versions.Text(component + ".assets." + TargetPlatform.Asset(c.State, versions, component) + ".name"), ["Sha256"] = versions.Text(component + ".assets." + TargetPlatform.Asset(c.State, versions, component) + ".sha256"), ["TaskId"] = c.Id, ["At"] = DateTimeOffset.UtcNow
         });
     }
     private async Task CheckComponentUpdate(Context c)

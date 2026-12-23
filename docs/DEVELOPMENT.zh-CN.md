@@ -57,7 +57,7 @@ foreach ($group in $groups) {
 
 先构建测试项目。需要真实本机协议用例时设置 `MAY_TEST_PYTHON` 与固定 Xray 的 `MAY_TEST_XRAY`；SSH/SFTP 专项使用 `MAY_TEST_SSH_PYTHON`。后台运行器须给各组独立超时并关闭自己的子进程，不能将超时、缺失本机依赖或仅模型通过记为真实协议通过。原生 WinUI 使用已有后台测试接口，禁止弹出测试窗口。
 
-CI将 `server-stream` 组等价拆为 `--server-stream-only` 与 `--server-xhttp-only` 两步。Windows 分组准备固定 Xray 26.3.27，分别核对缓存归档和可执行文件摘要，再把 `MAY_TEST_XRAY` 交给同一 runner 的测试子进程；第44轮地址族模型和真实核心路径另列。其他主机保留各专项中明确声明的 Windows 核心限制。
+CI将 `server-stream` 组等价拆为 `--server-stream-only` 与 `--server-xhttp-only` 两步。需要 Xray 的 Windows 分组准备固定 Xray 26.3.27，分别核对缓存归档和可执行文件摘要，再把 `MAY_TEST_XRAY` 交给同一 runner 的测试子进程；地址族模型单独运行，真实核心路径由同一作业唯一一次核心准备命令执行。独立改动的归属见[第五阶段 CI 调度补充](CI-ROUND-45-2026-11-26.zh-CN.md)。其他主机保留各专项中明确声明的 Windows 核心限制。
 
 PowerShell 主入口的完整离线回归：
 

@@ -11,6 +11,7 @@ internal sealed partial class BoundaryTests
     public async Task RunInboundTests()
     {
         await InboundExperience();
+        await AccessExperience();
         Console.WriteLine($"PASS: {assertions} inbound identity, shared resource, rendered core, source, transaction and recovery assertions; no production connections.");
     }
     private static (JsonObject Model, JsonObject Credentials) InboundModel()

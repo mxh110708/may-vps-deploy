@@ -45,7 +45,9 @@ public sealed partial class MainWindow
             if(category=="Inbounds")
             {
                 var type=Choice("新建协议",addModel,"Protocol",InboundCatalog.Protocols.Select(p=>(p,InboundCatalog.Label(p))));type.Tag="Inbounds.NewProtocol";rows.Children.Add(type);
-                var add=Action("新增独立入站",()=>{Edit(()=>{if(items.Length>=InboundCatalog.MaximumInbounds)throw new OperationException("最多配置 16 个独立入站。");var item=InboundCatalog.AddInbound(model,credentials,selection.Text("Protocol"));selectedIds[category]=item.Text("Id");Refresh();});return Task.CompletedTask;});add.Tag="Inbounds.Add";rows.Children.Add(add);
+                var add=Action("新增独立入站",()=>{Edit(()=>{if(items.Length>=InboundCatalog.MaximumInbounds)throw new OperationException("最多配置 16 个独立入站。");var prototype = new JsonObject { ["Protocol"] = selection.Text("Protocol"), ["Listener"] = new JsonObject { ["Address"] = "0.0.0.0" } };
+                    var port = SuggestPort(relative, plan, "InboundModel", model, prototype);
+                    var item=InboundCatalog.AddInbound(model,credentials,selection.Text("Protocol"),port);selectedIds[category]=item.Text("Id");Refresh();});return Task.CompletedTask;});add.Tag="Inbounds.Add";rows.Children.Add(add);
             }
             else if(category=="Users")
             {
@@ -159,11 +161,19 @@ public sealed partial class MainWindow
             else
             {
                 rows.Children.Add(Text("引用此去向的入站（含分流例外）：" + string.Join("，", InboundCatalog.Items(model,"Inbounds").Where(i=>InboundRoutingPolicy.References(i).Contains(current.Text("Id"))).Select(i=>i.Text("Name"))),14,true));
-                var type=Choice("出站类型",current,"Kind",[("Direct","直连"),("Proxy","已保存代理节点")]);type.Tag="Inbounds.OutboundKind";type.SelectionChanged+=(_,_)=>{if(current.Text("Kind")=="Direct"){current["Source"]=new JsonObject();current.Remove("ConnectionFamily");}else if(!OutboundAddressPolicy.Strict(current.Text("Family")))current["Family"]="Auto";Refresh();};rows.Children.Add(type);rows.Children.Add(Choice("出口地址族",current,"Family",(current.Text("Kind")=="Direct" ? OutboundAddressPolicy.Values : new[] { "IPv4", "IPv6", "Auto" }).Select(v=>(v,OutboundAddressPolicy.Label(v)))));rows.Children.Add(Field("预期出口 IP（可留空，只观测地址族）",current,"ExpectedAddress"));
+                var type=Choice("出站类型",current,"Kind",[("Direct","直连"),("Proxy","已保存代理节点")]);type.Tag="Inbounds.OutboundKind";type.SelectionChanged+=(_,_)=>{if(current.Text("Kind")=="Direct"){current["Source"]=new JsonObject();current.Remove("ConnectionFamily");}else if(!OutboundAddressPolicy.Strict(current.Text("Family")))current["Family"]="Auto";Refresh();};rows.Children.Add(type);
+                if (current.Text("Kind") == "Direct")
+                {
+                    rows.Children.Add(Choice("出口地址族", current, "Family", OutboundAddressPolicy.Values.Select(v => (v, OutboundAddressPolicy.Label(v)))));
+                    rows.Children.Add(Text(OutboundAddressPolicy.DirectHint, 13, true));
+                }
+                else rows.Children.Add(Choice("预期网站出口地址族", current, "Family",
+                    [("IPv4","验证 IPv4"), ("IPv6","验证 IPv6"), ("Auto","自动（记录实际地址族）")]));
+                rows.Children.Add(Field("预期出口 IP（可留空，只观测地址族）",current,"ExpectedAddress"));
                 if(current.Text("Kind")=="Proxy")
                 {
                     rows.Children.Add(Text(ServerOutboundRouting.CapabilitySummary + "默认路径验收 HTTPS 与必要应用 UDP；分类例外逐去向验收 HTTPS，UDP 规则另检查实际数据报回程。来源变化需重新选择并审阅。",13,true));
-                    current["ConnectionFamily"] ??= "Auto"; var connectionFamily=Choice("连接下一跳地址族",current,"ConnectionFamily",OutboundAddressPolicy.Values.Select(v=>(v,OutboundAddressPolicy.Label(v)))); connectionFamily.Tag="Inbounds.ConnectionFamily"; rows.Children.Add(connectionFamily); rows.Children.Add(Text("该策略只控制连接所选代理端点；最终网站出口由落地决定。显式 IP 不会跨族替换。UDP 不因无响应重放数据报。",13,true));
+                    current["ConnectionFamily"] ??= "Auto"; var connectionFamily=Choice("连接下一跳地址族",current,"ConnectionFamily",OutboundAddressPolicy.Values.Select(v=>(v,OutboundAddressPolicy.Label(v)))); connectionFamily.Tag="Inbounds.ConnectionFamily"; rows.Children.Add(connectionFamily); rows.Children.Add(Text(OutboundAddressPolicy.NextHopHint,13,true));
                     var proxyModel=new JsonObject{["Source"]=current.Text("Source.SchemeId")+":"+current.Text("Source.NodeId")};var source=Choice("代理来源",proxyModel,"Source",sources.Select(s=>(s.Scheme.Text("Id")+":"+s.Node.Text("Id"),s.Scheme.Text("Name")+" / "+s.Node.Text("name")+" · "+ServerOutboundRouting.ConnectionLabel(s.Node["sing_box"]!.AsObject()))),true);source.Tag="Inbounds.ProxySource";
                     source.SelectionChanged+=(_,_)=>{var chosen=sources.FirstOrDefault(s=>s.Scheme.Text("Id")+":"+s.Node.Text("Id")==proxyModel.Text("Source"));if(chosen.Node!=null)current["Source"]=new JsonObject{["SchemeId"]=chosen.Scheme.Text("Id"),["NodeId"]=chosen.Node.Text("Id"),["Fingerprint"]=ArchiveStore.Fingerprint(chosen.Node)};};rows.Children.Add(source);
                 }

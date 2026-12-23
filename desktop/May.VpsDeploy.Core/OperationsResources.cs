@@ -8,7 +8,10 @@ namespace May.VpsDeploy.Core;
 public sealed record OperationsResource(string Key, string Instance, string Kind, string Name, string Status,
     string Evidence, DateTimeOffset? ObservedAt, DateTimeOffset? NotAfter, string Detail,
     string Maintenance, string Target, IReadOnlyList<string> References);
-public sealed record ResourceInstance(string RelativePath, JsonObject Plan, JsonObject State, bool CanMaintain);
+public sealed record ResourceInstance(string RelativePath, JsonObject Plan, JsonObject State, bool CanMaintain, JsonObject? Preferences = null)
+{
+    internal NetworkService[] Extensions { get; init; } = [];
+}
 public sealed record OperationsResourceOverview(IReadOnlyList<OperationsResource> Items, IReadOnlyList<string> Issues)
 {
     public IReadOnlySet<string> RelatedKeys(string instance)
@@ -51,8 +54,17 @@ public static partial class OperationsResources
         "Certificate" => "证书", "Inbound" => "独立入站", "User" => "入站用户", "Outbound" => "入站出站",
         "Core" => "代理核心", "Protocol" => "固定协议", "TcpForward" => "TCP 转发", "UdpForward" => "UDP 转发",
         "WireGuard" => "WireGuard", "Chain" => "跨实例线路", "ServerRoute" => "服务器分流", "Monitor" => "监控与访问",
-        "Authorization" => "监控授权", "ClientNode" => "客户端节点", "ClientGroup" => "复用节点组", "Recovery" => "恢复范围", _ => kind
+        "NetworkExtra" => "高级网络扩展", "Authorization" => "监控授权", "ClientNode" => "客户端节点", "ClientGroup" => "复用节点组", "Recovery" => "恢复范围", _ => kind
     };
+    public static bool Matches(OperationsResource item, string filter, DateTimeOffset now) => filter switch
+    {
+        "Problem" => item.Status is "Expired" or "NotYetValid" or "Drift" or "Missing" or "Unreadable"
+                     || item.Evidence is "Failed" or "Changed",
+        "Expiry" => item.Kind == "Certificate" && item.NotAfter > now && item.NotAfter <= now.AddDays(30),
+        "Pending" => item.Status == "Pending",
+        _ => true
+    };
+
     public static bool NeedsAttention(OperationsResource item) => item.Status is "Expired" or "Expiring" or "DueSoon" or "NotYetValid" or "Drift" or "Missing" or "Unreadable" or "Pending" or "Unknown" || item.Evidence is "Stale" or "Changed" or "Failed" or "Unverified";
     public static string EvidenceLabel(string evidence) => evidence switch
     {
@@ -140,6 +152,10 @@ public static partial class OperationsResources
             var source = proof ?? evidence;
             result.Add(new(K(kind, id), relative, kind, name, status, source, source is "Archive" or "Unverified" ? null : observed, end, detail, maintenance ? action : "Instance", target, (uses ?? []).Distinct(StringComparer.Ordinal).ToArray()));
         }
+        foreach (var service in instance.Extensions)
+            Add("NetworkExtra", service.Kind, service.Name, service.Pending ? "Pending" : "Recorded",
+                service.Detail + (service.Pending ? " · 上次操作待核对" : " · 请读取实况确认运行状态"),
+                "NetworkExtra", service.Kind, service.References, proof: "Archive");
         void Certificate(string id, string name, string expectedHash, string archivedEnd, IEnumerable<string> requestKeys, string action, string target)
         {
             var keys = requestKeys.ToArray(); var checks = keys.Select(Cert).ToArray();
@@ -153,8 +169,21 @@ public static partial class OperationsResources
             else if (current && !readable) status = "Unreadable";
             else if (readable && (checks.Any(c => !c!.Flag("HostnameMatches") || c.Text("Sha256") != sample!.Text("Sha256")) || expectedHash != "" && sample!.Text("Sha256") != expectedHash)) status = "Drift";
             var proof = keys.Length == 0 ? "Archive" : evidence == "Observed" && !current ? "Failed" : evidence == "Archive" ? "Unverified" : evidence;
+            var control = state.At("Certificates." + id);
+            var renewal = control.Text("Observation.ErrorCode");
+            var detail = "";
+            if (control != null)
+            {
+                if (renewal is "RenewalFailed" or "PendingRenewalRecovery" || control.Text("LastCheck") == "Failed")
+                {
+                    proof = "Failed";
+                    detail = renewal switch { "RenewalFailed" => "续期失败", "PendingRenewalRecovery" => "续期待恢复", _ => "最近证书检查失败" };
+                }
+                else detail = control.Flag("Observation.Enabled") ? "自动续期已启用" : "自动续期未启用";
+                detail += " · 最后证书核对 " + (Date(control.Text("At"))?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "未记录");
+            }
             Add("Certificate", id, name, status,
-                "到期 " + (end == "" ? "未记录" : end) + (expectedHash == "" ? "" : "\n归档 SHA-256 " + expectedHash) +
+                (detail == "" ? "" : detail + "\n") + "到期 " + (end == "" ? "未记录" : end) + (expectedHash == "" ? "" : "\n归档 SHA-256 " + expectedHash) +
                 (sample == null ? "" : "\n远端 SHA-256 " + sample.Text("Sha256")) +
                 (keys.Length == 0 ? "\n尚无引用；有效期来自导入归档。" : "\n核对使用者 " + keys.Length + " 项；停用入站仍计入。"), action, target, end: Date(end), proof: proof);
         }
@@ -184,7 +213,7 @@ public static partial class OperationsResources
             if (inbound.Text("CertificateId") != "") uses.Add(K("Certificate", inbound.Text("CertificateId")));
             uses.Add(K("Core", InboundCatalog.UsesXray(inbound) ? "independent-xray" : "independent-sing-box"));
             var drift = evidence == "Observed" && !snapshot.Flag("Inbounds.MatchesArchive");
-            Add("Inbound", inbound.Text("Id"), inbound.Text("Name"), drift ? "Drift" : inbound.Flag("Enabled") ? "Recorded" : "Disabled", InboundCatalog.Label(inbound.Text("Protocol")) + " · " + inbound.Text("Listener.Address") + ":" + inbound.Number("Listener.Port"), "Inbounds", inbound.Text("Id"), uses);
+            Add("Inbound", inbound.Text("Id"), inbound.Text("Name"), drift ? "Drift" : inbound.Flag("Enabled") ? "Recorded" : "Disabled", InboundCatalog.Label(inbound.Text("Protocol")) + " · " + ResourceEndpoints.Describe(p, inbound, instance.Preferences ?? new JsonObject()), "Inbounds", inbound.Text("Id"), uses);
         }
         foreach (var role in ServerOutboundRouting.Roles.Where(r => p.At("ServerOutbound." + r) is JsonObject))
         {
@@ -195,7 +224,7 @@ public static partial class OperationsResources
         }
         foreach (var (component, kind, action) in new[] { ("TcpForwarding", "TcpForward", "TcpForward"), ("UdpForwarding", "UdpForward", "UdpForward") })
             foreach (var rule in (p.At(component + ".Rules") as JsonArray ?? []).OfType<JsonObject>())
-                Add(kind, rule.Text("Id"), rule.Text("Name"), evidence == "Observed" && !snapshot.Flag(component + ".MatchesArchive") ? "Drift" : rule.Flag("Enabled") ? "Recorded" : "Disabled", "监听 " + rule.Number("ListenPort") + " → " + rule.Text("TargetAddress") + ":" + rule.Number("TargetPort") + (rule.Text("ProxyProtocol") == "" ? "" : " · PROXY " + rule.Text("ProxyProtocol")), action, rule.Text("Id"), rule.Text("Validation.SchemeId") != "" ? [NodeKey(rule.Text("Validation.SchemeId"), rule.Text("Validation.NodeId"))] : []);
+                Add(kind, rule.Text("Id"), rule.Text("Name"), evidence == "Observed" && !snapshot.Flag(component + ".MatchesArchive") ? "Drift" : rule.Flag("Enabled") ? "Recorded" : "Disabled", ResourceEndpoints.DescribeForward(p, rule) + (rule.Text("ProxyProtocol") == "" ? "" : " · PROXY " + rule.Text("ProxyProtocol")), action, rule.Text("Id"), rule.Text("Validation.SchemeId") != "" ? [NodeKey(rule.Text("Validation.SchemeId"), rule.Text("Validation.NodeId"))] : []);
         foreach (var component in WireGuardTunnels.Components.Where(c => p[c] is JsonObject))
         {
             var peer = p[component]!;

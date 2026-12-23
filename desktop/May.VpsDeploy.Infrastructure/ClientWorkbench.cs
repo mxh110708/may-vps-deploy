@@ -10,12 +10,23 @@ public sealed partial class ClientWorkbench(ArchiveStore store, IExternalToolRun
         var id = scheme.Text("Id"); if (!System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-f0-9]{32}$")) throw new OperationException("方案标识无效。");
         return store.Paths.Resolve("private/client-schemes/" + id + ".dotnet.private.json");
     }
-    public void Save(JsonObject scheme) { using var held=ClientSourceSync.LockFile(SchemeFile(scheme));ClientTemplates.GuardPending(store,"Scheme",scheme.Text("Id"));new ClientSourceSync(store).GuardPending("Scheme",scheme.Text("Id"));ClientSchemes.UpgradeLayout(scheme); store.WriteSecret(SchemeFile(scheme), scheme); }
+    public void Save(JsonObject scheme)
+    {
+        var file = SchemeFile(scheme);
+        using var held = ClientSourceSync.LockFile(file);
+        ClientTemplates.GuardPending(store, "Scheme", scheme.Text("Id"));
+        new ClientSourceSync(store).GuardPending("Scheme", scheme.Text("Id"));
+        ClientSchemes.UpgradeLayout(scheme);
+        store.WriteSecret(file, scheme);
+    }
     public void Delete(JsonObject scheme)
     {
         var file = SchemeFile(scheme);
         ClientTemplates.GuardPending(store,"Scheme",scheme.Text("Id"));
         using var held=ClientSourceSync.LockFile(file);new ClientSourceSync(store).GuardPending("Scheme",scheme.Text("Id"));
+        // Recheck after confirmation, since the directory may have changed while the dialog was open.
+        if (catalog.Browse().Issues.Length > 0)
+            throw new OperationException("存在无法读取的方案，已暂停删除。请先核对方案归档。");
         if (new CandidatePublisher(store.Paths).Pending().Any(p => ArchiveStore.ReadJson(p).Text("SchemeId") == scheme.Text("Id"))) throw new OperationException("此方案有未完成的导出事务，请先恢复。");
         var root = store.Paths.Resolve("private/client-candidates");
         if (Directory.Exists(root))
@@ -30,20 +41,19 @@ public sealed partial class ClientWorkbench(ArchiveStore store, IExternalToolRun
         SafePath.CheckLinks(file); File.Delete(file);
         // Completed export journals and their rollback copies belong to history, not to the editor.
     }
-    public IEnumerable<JsonObject> List()
-    {
-        var directory = store.Paths.Resolve("private/client-schemes"); if (!Directory.Exists(directory)) return [];
-        SafePath.CheckTree(directory);
-        return Directory.EnumerateFiles(directory, "*.dotnet.private.json").Select(file =>
-        {
-            var scheme = store.ReadSecret(file); if (ClientSchemes.UpgradeLayout(scheme)) Save(scheme); return scheme;
-        }).ToArray();
-    }
-    public async Task<JsonArray> ReadSourcesAsync(string clash, string sing, CancellationToken cancellationToken)
+    private readonly ClientSchemeCatalog catalog = new(store.Paths, store.ReadSecret);
+
+    public SchemeBrowseResult BrowseSchemes() => catalog.Browse();
+    public int CountArchives() => catalog.CountArchives();
+    public IEnumerable<JsonObject> List() => catalog.List();
+    public JsonObject LoadScheme(string id) => catalog.LoadScheme(id);
+
+    public async Task<JsonArray> ReadSourcesAsync(string clash, string sing, CancellationToken cancellationToken, IEnumerable<string>? regions = null)
     {
         var args = new List<string> { store.Paths.Resolve("scripts/inspect_client_sources.py") };
         foreach (var (format, file) in new[] { ("--clash", clash), ("--sing-box", sing) }.Where(p => p.Item2 != "")) { SafePath.CheckLinks(file); args.AddRange([format, file]); }
         if (args.Count == 1) throw new OperationException("请选择所需客户端的来源文件。");
+        foreach (var region in regions ?? []) args.Add("--region-group=" + region);
         var result = await tools.RunAsync(python, args, null, TimeSpan.FromSeconds(30), cancellationToken);
         result.RequireSuccess("来源配置无法提取受支持节点。"); var nodes=JsonNode.Parse(result.Output)!.AsArray();foreach(var n in nodes.OfType<JsonObject>())VlessXhttp.CompletePair(n);return nodes;
     }
@@ -100,7 +110,7 @@ public sealed partial class ClientWorkbench(ArchiveStore store, IExternalToolRun
         new ClientTemplateStore(store,tools,assets,python).Verify(scheme);
         ClientSourceBarrier.RequireAvailable(store,"Scheme",scheme.Text("Id"));
         new ClientNodeGroupStore(store).Verify(scheme);
-        if (candidate.Text("OutputClients", "Both") != scheme.Text("OutputClients", "Both") || candidate.Text("SpecFingerprint") != ArchiveStore.Fingerprint(ClientSchemes.Specification(scheme))) throw new OperationException("方案已变化，请重新生成候选。");
+        if (!ClientDraftState.Matches(scheme, candidate)) throw new OperationException("方案已变化，请重新生成候选。");
         foreach (var format in ClientSchemes.Formats(scheme)) if (ClientSchemes.SourceFingerprint(candidate.Text(format)) != candidate.Text(format + "Hash")) throw new OperationException("候选已被外部修改。");
         if (candidate["Sources"] != null) VerifySources(candidate);
     }

@@ -97,6 +97,8 @@ class HealthAuditTests(unittest.TestCase):
         audit,_=self.audit()
         self.assertEqual(audit['Listeners']['Udp'],[33456])
         self.assertEqual(audit['Listeners']['Tcp'],[25774,30123])
+        self.assertIn(dict(Network="Udp", Address="::", Port=33456), audit["SocketBindings"])
+        self.assertIn(dict(Network="Tcp", Address="127.0.0.1", Port=30123), audit["SocketBindings"])
         self.assertTrue(audit['Certificates']['Reality']['Present'])
         self.assertTrue(audit['Certificates']['AnyTls']['Present'])
         self.assertGreater(audit['Certificates']['Reality']['DaysRemaining'],50)

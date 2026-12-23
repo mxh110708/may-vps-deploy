@@ -35,9 +35,10 @@ class ReviewRepairs(unittest.TestCase):
         for old in ('', 'ssh-ed25519 synthetic-old'):
             with self.subTest(old=old), tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as folder:
                 root = Path(folder); file = root/'root/.ssh/authorized_keys'; file.parent.mkdir(parents=True); file.write_text(old)
-                source = (ROOT/'assets/remote/bootstrap-access.sh').read_text().replace('/root/.ssh', shell_path(root/'root/.ssh'))
+                source = (ROOT/'assets/remote/bootstrap-access.sh').read_text().replace('/root/.ssh', shell_path(root/'root/.ssh')).replace('/run/sshd', shell_path(root/'sshd'))
                 preamble = '''sshd(){ printf 'pubkeyauthentication yes\\nauthorizedkeysfile .ssh/authorized_keys\\nauthenticationmethods any\\n'; }\n'''
-                if os.name == 'nt': preamble += 'chmod(){ return 0; }\ninstall(){ mkdir -p "${@: -1}"; }\n'
+                preamble += 'install(){ mkdir -p "${@: -1}"; }\n'
+                if os.name == 'nt': preamble += 'chmod(){ return 0; }\n'
                 env = dict(os.environ, VPS_PARAM_PUBLIC_KEY='ssh-ed25519 synthetic-new')
                 result = subprocess.run([BASH, '--noprofile', '--norc', '-s'], input=preamble+source, env=env, text=True, encoding='utf-8', errors='replace', capture_output=True, timeout=10)
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -46,12 +47,13 @@ class ReviewRepairs(unittest.TestCase):
                 result = subprocess.run([BASH, '--noprofile', '--norc', '-s'], input=preamble+source, env=env, text=True, encoding='utf-8', errors='replace', capture_output=True, timeout=10)
                 self.assertEqual(result.returncode, 0, result.stderr); self.assertEqual(file.read_bytes(), original)
 
-    def test_generated_selector_replaces_matching_urltest_once(self):
+    def test_generated_groups_preserve_matching_urltest_once(self):
         custom = {'tag': 'Custom', 'type': 'urltest', 'outbounds': ['A'], 'url': 'https://example.com', 'interval': '10m'}
         document = {'outbounds': [{'tag': 'A', 'type': 'direct'}, {'tag': 'Region', 'type': 'urltest', 'outbounds': ['A'], 'tolerance': 50}, custom, {'tag': 'Unused', 'type': 'urltest', 'outbounds': ['A']}]}
-        apply_sing_groups(document, [{'name': 'Region', 'members': ['A']}], ['Region'], {'Unused'})
+        apply_sing_groups(document, [{'name': n, 'members': ['A']} for n in ('Region','New')], ['Region', 'New'], {'Unused'})
         self.assertEqual([item['tag'] for item in document['outbounds']].count('Region'), 1)
-        self.assertEqual(next(item for item in document['outbounds'] if item['tag'] == 'Region'), {'tag': 'Region', 'type': 'selector', 'outbounds': ['A'], 'default': 'A'})
+        self.assertEqual(next(item for item in document['outbounds'] if item['tag'] == 'Region'), {'tag': 'Region', 'type': 'urltest', 'outbounds': ['A'], 'tolerance': 50})
+        self.assertEqual(next(item for item in document['outbounds'] if item['tag'] == 'New'), {'tag': 'New', 'type': 'selector', 'outbounds': ['A'], 'default': 'A'})
         self.assertIn(custom, document['outbounds'])
         self.assertNotIn('Unused', [item['tag'] for item in document['outbounds']])
         validate_rendered_references({}, document)

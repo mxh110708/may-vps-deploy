@@ -101,7 +101,7 @@ public sealed partial class MainWindow
     }
     private void ReloadSyncedScheme()
     {
-        if(scheme!=null){var id=scheme.Text("Id");scheme=workbench.List().SingleOrDefault(s=>s.Text("Id")==id);RememberScheme();}
+        if (scheme != null) LoadSavedScheme(workbench.LoadScheme(scheme.Text("Id")));
         Navigate("clients");
     }
 }

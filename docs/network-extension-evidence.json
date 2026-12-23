@@ -1,0 +1,411 @@
+{
+  "bench12": {
+    "deploy": [
+      {
+        "ms": 0.137,
+        "p95": 0.237,
+        "burst_p95": 16.345,
+        "mbps": 18913.4,
+        "lost": 0,
+        "cpu_s": 0.04,
+        "rss_kib": 20840
+      },
+      {
+        "ms": 0.115,
+        "p95": 0.171,
+        "burst_p95": 15.875,
+        "mbps": 22638.1,
+        "lost": 0,
+        "cpu_s": 0.04,
+        "rss_kib": 22940
+      },
+      {
+        "ms": 0.153,
+        "p95": 0.486,
+        "burst_p95": 10.895,
+        "mbps": 16743.1,
+        "lost": 0,
+        "cpu_s": 0.05,
+        "rss_kib": 18860
+      }
+    ],
+    "realm": [
+      {
+        "ms": 0.157,
+        "p95": 0.294,
+        "burst_p95": 18.43,
+        "mbps": 6588.5,
+        "lost": 0,
+        "cpu_s": 0.03,
+        "rss_kib": 5084
+      },
+      {
+        "ms": 0.145,
+        "p95": 0.199,
+        "burst_p95": 10.171,
+        "mbps": 7938.3,
+        "lost": 0,
+        "cpu_s": 0.02,
+        "rss_kib": 4960
+      },
+      {
+        "ms": 0.148,
+        "p95": 0.23,
+        "burst_p95": 6.549,
+        "mbps": 17917.8,
+        "lost": 0,
+        "cpu_s": 0.03,
+        "rss_kib": 4800
+      }
+    ],
+    "gost": [
+      {
+        "ms": 0.255,
+        "p95": 1.338,
+        "burst_p95": 4.643,
+        "mbps": 16300.9,
+        "lost": 1,
+        "cpu_s": 0.12,
+        "rss_kib": 53344
+      },
+      {
+        "ms": 1.173,
+        "p95": 3.787,
+        "burst_p95": 100.217,
+        "mbps": 15717.4,
+        "lost": 1,
+        "cpu_s": 0.33,
+        "rss_kib": 53116
+      },
+      {
+        "ms": 0.222,
+        "p95": 0.412,
+        "burst_p95": 5.18,
+        "mbps": 15753.6,
+        "lost": 1,
+        "cpu_s": 0.11,
+        "rss_kib": 52512
+      }
+    ],
+    "nftables": [
+      {
+        "ms": 0.137,
+        "p95": 0.218,
+        "burst_p95": 3.238,
+        "mbps": 24447.5,
+        "lost": 0,
+        "cpu_s": null,
+        "rss_kib": null
+      },
+      {
+        "ms": 0.149,
+        "p95": 0.231,
+        "burst_p95": 3.156,
+        "mbps": 26609.8,
+        "lost": 0,
+        "cpu_s": null,
+        "rss_kib": null
+      },
+      {
+        "ms": 0.13,
+        "p95": 0.185,
+        "burst_p95": 4.217,
+        "mbps": 26598.4,
+        "lost": 0,
+        "cpu_s": null,
+        "rss_kib": null
+      }
+    ]
+  },
+  "bench13": {
+    "deploy": [
+      {
+        "ms": 0.136,
+        "p95": 0.287,
+        "burst_p95": 14.195,
+        "mbps": 23934.9,
+        "lost": 0,
+        "cpu_s": 0.03,
+        "rss_kib": 19936
+      },
+      {
+        "ms": 0.133,
+        "p95": 0.266,
+        "burst_p95": 11.732,
+        "mbps": 28441.7,
+        "lost": 0,
+        "cpu_s": 0.02,
+        "rss_kib": 19768
+      },
+      {
+        "ms": 0.118,
+        "p95": 0.175,
+        "burst_p95": 23.614,
+        "mbps": 21798.6,
+        "lost": 0,
+        "cpu_s": 0.04,
+        "rss_kib": 19796
+      }
+    ],
+    "realm": [
+      {
+        "ms": 0.119,
+        "p95": 0.24,
+        "burst_p95": 17.594,
+        "mbps": 9131.0,
+        "lost": 0,
+        "cpu_s": 0.02,
+        "rss_kib": 5988
+      },
+      {
+        "ms": 0.119,
+        "p95": 0.188,
+        "burst_p95": 16.088,
+        "mbps": 26358.3,
+        "lost": 0,
+        "cpu_s": 0.02,
+        "rss_kib": 6136
+      },
+      {
+        "ms": 0.115,
+        "p95": 0.178,
+        "burst_p95": 9.101,
+        "mbps": 28474.7,
+        "lost": 0,
+        "cpu_s": 0.02,
+        "rss_kib": 6064
+      }
+    ],
+    "gost": [
+      {
+        "ms": 0.246,
+        "p95": 0.377,
+        "burst_p95": 4.927,
+        "mbps": 20726.3,
+        "lost": 2,
+        "cpu_s": 0.11,
+        "rss_kib": 53076
+      },
+      {
+        "ms": 0.27,
+        "p95": 0.518,
+        "burst_p95": 4.247,
+        "mbps": 17868.2,
+        "lost": 0,
+        "cpu_s": 0.11,
+        "rss_kib": 56636
+      },
+      {
+        "ms": 0.258,
+        "p95": 0.492,
+        "burst_p95": 5.531,
+        "mbps": 17056.9,
+        "lost": 2,
+        "cpu_s": 0.11,
+        "rss_kib": 55096
+      }
+    ],
+    "nftables": [
+      {
+        "ms": 0.117,
+        "p95": 0.156,
+        "burst_p95": 3.112,
+        "mbps": 35252.1,
+        "lost": 0,
+        "cpu_s": null,
+        "rss_kib": null
+      },
+      {
+        "ms": 0.115,
+        "p95": 0.169,
+        "burst_p95": 3.789,
+        "mbps": 27521.2,
+        "lost": 0,
+        "cpu_s": null,
+        "rss_kib": null
+      },
+      {
+        "ms": 0.139,
+        "p95": 0.24,
+        "burst_p95": 2.738,
+        "mbps": 28324.6,
+        "lost": 0,
+        "cpu_s": null,
+        "rss_kib": null
+      }
+    ]
+  },
+  "extras12": {
+    "sni": "passed",
+    "wire": "passed",
+    "measured_25": 24.06,
+    "measured_100": 94.55,
+    "ingress_policed": true,
+    "shape": "passed"
+  },
+  "extras13": {
+    "sni": "passed",
+    "wire": "passed",
+    "measured_25": 23.96,
+    "measured_100": 95.57,
+    "ingress_policed": true,
+    "shape": "passed"
+  },
+  "arch-x86_64": {
+    "OS_ID": "ubuntu",
+    "OS_VERSION": "24.04",
+    "ARCH": "x86_64",
+    "xray": "Xray 26.3.27 (Xray, Penetrates Everything.) d2758a0 (go1.26.1 linux/amd64)",
+    "sing-box": "sing-box version 1.14.8"
+  },
+  "arch-aarch64": {
+    "OS_ID": "debian",
+    "OS_VERSION": "12",
+    "ARCH": "aarch64",
+    "xray": "Xray 26.3.27 (Xray, Penetrates Everything.) d2758a0 (go1.26.1 linux/arm64)",
+    "sing-box": "sing-box version 1.14.8"
+  },
+  "platform_lifecycle": {
+    "bookworm": {
+      "OS_ID": "debian",
+      "OS_VERSION": "12",
+      "ARCH": "aarch64",
+      "traffic": [
+        "1.14.4",
+        "1.14.8",
+        "1.14.4"
+      ],
+      "baseline_and_commit": true,
+      "ssh_both_ports_and_users": true,
+      "checksum_rejected": true,
+      "role": "ShadowsocksLanding",
+      "protocols": [
+        "TCP",
+        "UDP"
+      ],
+      "final_validation_count": 4,
+      "protected_files_matched": true,
+      "restored_binary_matched": true
+    },
+    "noble": {
+      "OS_ID": "ubuntu",
+      "OS_VERSION": "24.04",
+      "ARCH": "x86_64",
+      "traffic": [
+        "1.14.4",
+        "1.14.8",
+        "1.14.4"
+      ],
+      "baseline_and_commit": true,
+      "ssh_both_ports_and_users": true,
+      "checksum_rejected": true,
+      "role": "ShadowsocksLanding",
+      "protocols": [
+        "TCP",
+        "UDP"
+      ],
+      "final_validation_count": 4,
+      "protected_files_matched": true,
+      "restored_binary_matched": true
+    },
+    "trixie": {
+      "OS_ID": "debian",
+      "OS_VERSION": "13",
+      "ARCH": "aarch64",
+      "traffic": [
+        "1.14.4",
+        "1.14.8",
+        "1.14.4"
+      ],
+      "baseline_and_commit": true,
+      "ssh_both_ports_and_users": true,
+      "checksum_rejected": true,
+      "role": "ShadowsocksLanding",
+      "protocols": [
+        "TCP",
+        "UDP"
+      ],
+      "final_validation_count": 4,
+      "protected_files_matched": true,
+      "restored_binary_matched": true
+    }
+  },
+  "nft_relay": {
+    "concurrent12": {
+      "nft": "passed",
+      "tcp_gbps": {
+        "kernel": [
+          27.3,
+          25.32,
+          2.02,
+          1.47,
+          27.56
+        ],
+        "proxyd": [
+          25.12,
+          26.71,
+          5.28,
+          0.98,
+          24.79
+        ]
+      }
+    },
+    "concurrent13": {
+      "nft": "passed",
+      "tcp_gbps": {
+        "kernel": [
+          29.57,
+          24.24,
+          27.25,
+          29.63,
+          30.11
+        ],
+        "proxyd": [
+          25.07,
+          24.53,
+          19.54,
+          23.7,
+          22.56
+        ]
+      }
+    },
+    "serial12": {
+      "nft": "passed",
+      "tcp_gbps": {
+        "kernel": [
+          24.79,
+          21.7,
+          25.58,
+          31.54,
+          29.62
+        ],
+        "proxyd": [
+          21.68,
+          19.18,
+          19.86,
+          18.56,
+          20.72
+        ]
+      }
+    },
+    "serial13": {
+      "nft": "passed",
+      "tcp_gbps": {
+        "kernel": [
+          36.68,
+          29.75,
+          34.52,
+          29.5,
+          36.43
+        ],
+        "proxyd": [
+          31.62,
+          28.96,
+          27.82,
+          26.73,
+          27.56
+        ]
+      }
+    }
+  }
+}

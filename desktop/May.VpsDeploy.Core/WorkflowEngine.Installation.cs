@@ -20,7 +20,11 @@ public sealed partial class WorkflowEngine
         await c.TrackStep("installation-preflight", async () =>
         {
             var result = await c.Run("audit.sh");
-            Supported(new JsonObject { ["OsId"] = RemoteAssets.Marker(result.Output, "OS_ID"), ["OsVersion"] = RemoteAssets.Marker(result.Output, "OS_VERSION"), ["Architecture"] = RemoteAssets.Marker(result.Output, "ARCH") });
+            var observedPlatform = new JsonObject { ["OsId"] = RemoteAssets.Marker(result.Output, "OS_ID"), ["OsVersion"] = RemoteAssets.Marker(result.Output, "OS_VERSION"), ["Architecture"] = RemoteAssets.Marker(result.Output, "ARCH") };
+            Supported(observedPlatform);
+            if (TargetPlatform.Arm(c.State) != (TargetPlatform.Require(observedPlatform) == "arm64"))
+                throw new OperationException("实例架构已变化，请重新核对。");
+            if (TargetPlatform.Arm(c.State) && selected.Any(x => x is "KomariController" or "Cloudflared")) throw new OperationException("ARM64 暂不支持该监控组件。");
             await VerifyManagement(c);
             var inventoryResult = await c.Run("protocol-lifecycle-status.sh", marker: "PROTOCOL_STATUS_OK");
             var inventory = JsonNode.Parse(RemoteAssets.Marker(inventoryResult.Output, "PROTOCOL_INVENTORY"))!.AsObject();
@@ -65,8 +69,8 @@ public sealed partial class WorkflowEngine
                     var token = await user.SecretAsync("Komari Agent Token（从主控中创建节点后取得）", c.Cancellation) ?? throw new OperationCanceledException();
                     if (token == "" || token.Any(char.IsWhiteSpace)) throw new OperationException("Agent Token 不能为空或含空白。");
                     var v = versions;
-                    var parameters = new Dictionary<string, string> { ["ENDPOINT"] = c.Plan.Text("Komari.Endpoint"), ["TOKEN"] = token, ["NODE_NAME"] = c.Plan.Text("NodeName"), ["VERSION"] = v.Text("komari_agent.version"), ["ASSET_NAME"] = v.Text("komari_agent.assets.amd64.name"), ["SHA256"] = v.Text("komari_agent.assets.amd64.sha256"), ["INSTALL_COMPONENT"] = component };
-                    if (v.Text("komari_agent.assets.amd64.url") != "") parameters["DOWNLOAD_URL"] = v.Text("komari_agent.assets.amd64.url");
+                    var parameters = new Dictionary<string, string> { ["ENDPOINT"] = c.Plan.Text("Komari.Endpoint"), ["TOKEN"] = token, ["NODE_NAME"] = c.Plan.Text("NodeName"), ["VERSION"] = v.Text("komari_agent.version"), ["ASSET_NAME"] = v.Text("komari_agent.assets." + TargetPlatform.Asset(c.State, v, "komari_agent") + ".name"), ["SHA256"] = v.Text("komari_agent.assets." + TargetPlatform.Asset(c.State, v, "komari_agent") + ".sha256"), ["INSTALL_COMPONENT"] = component };
+                    if (v.Text("komari_agent.assets." + TargetPlatform.Asset(c.State, v, "komari_agent") + ".url") != "") parameters["DOWNLOAD_URL"] = v.Text("komari_agent.assets." + TargetPlatform.Asset(c.State, v, "komari_agent") + ".url");
                     await c.Run("komari-agent.sh", parameters, true, 1200);
                     RecordInstalledProgram(c, "komari_agent", versions);
                     c.Secrets["KomariAgent"] = new JsonObject { ["Token"] = token, ["Endpoint"] = c.Plan.Text("Komari.Endpoint") }; c.State["KomariInstalled"] = true;

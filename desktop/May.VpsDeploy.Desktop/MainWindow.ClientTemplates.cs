@@ -84,7 +84,7 @@ public sealed partial class MainWindow
         var dialog = OperationDialog("模板应用差异", DialogScroll(Column(Text(preview!.Summary, 14), Text("只更新Deploy私人归档；不写入正在运行的Route／Mihomo，也不会更改系统代理。", 13, true))), "应用此修订");
         if (await ShowDialog(dialog) != ContentDialogResult.Primary) return;
         string? application = null; await RunBackground("应用模板修订", async ct => application = await TemplateLibrary.ApplyAsync(preview, ct));
-        if (application != "") { scheme = store.ReadSecret(ServerOutboundRouting.SchemeFile(paths, scheme.Text("Id"))); RememberScheme(); }
+        if (application != "") { LoadSavedScheme(workbench.LoadScheme(scheme.Text("Id"))); }
         Navigate("clients"); Show(application == "" ? "模板版本和配置相同，保留现有候选，无需重复应用。" : "模板已应用；请重新生成、校验并审阅导出。可从模板库的应用记录恢复。", InfoBarSeverity.Success);
     }
     private async Task RestoreClientTemplate()
@@ -98,7 +98,7 @@ public sealed partial class MainWindow
         var preview = TemplateLibrary.PreviewRestore(state.Text("Id"));
         if (await ShowDialog(OperationDialog("恢复模板基础配置", Text(preview.Summary), "恢复")) != ContentDialogResult.Primary) return;
         TemplateLibrary.Restore(preview);
-        if (scheme != null) { scheme = store.ReadSecret(ServerOutboundRouting.SchemeFile(paths, scheme.Text("Id"))); RememberScheme(); Navigate("clients"); }
+        if (scheme != null) { LoadSavedScheme(workbench.LoadScheme(scheme.Text("Id"))); Navigate("clients"); }
         Show("模板基础配置已恢复，节点与已导出文件保留。", InfoBarSeverity.Success);
     }
 }

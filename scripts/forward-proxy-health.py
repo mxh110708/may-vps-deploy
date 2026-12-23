@@ -27,7 +27,7 @@ def proxy_digest(value):
 
 
 def proxy_core_spec(core):
-    if set(core) not in ({'Engine', 'Version', 'Artifact', 'Sha256'}, {'Engine', 'Version', 'Artifact', 'Sha256', 'BinarySha256'}) or core['Engine'] != 'sing-box' or not re.fullmatch(r'\d+\.\d+\.\d+', core['Version']) or core['Artifact'] != 'sing-box-' + core['Version'] + '-linux-amd64.tar.gz' or not re.fullmatch('[a-f0-9]{64}', core['Sha256']):
+    if set(core) not in ({'Engine', 'Version', 'Artifact', 'Sha256'}, {'Engine', 'Version', 'Artifact', 'Sha256', 'BinarySha256'}) or core['Engine'] != 'sing-box' or not re.fullmatch(r'\d+\.\d+\.\d+', core['Version']) or core['Artifact'] != 'sing-box-' + core['Version'] + ('-linux-arm64.tar.gz' if hasattr(os, 'uname') and os.uname().machine == 'aarch64' else '-linux-amd64.tar.gz') or not re.fullmatch('[a-f0-9]{64}', core['Sha256']):
         raise ValueError('Invalid fixed proxy probe core.')
     return core
 

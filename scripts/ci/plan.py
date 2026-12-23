@@ -13,10 +13,33 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[2]
 GROUPS = ("foundation", "clients", "xhttp", "chains", "quic", "udp",
           "server-stream", "operations", "outbound")
+# Small, independently testable changes run in the existing foundation job.
+# Each entry point is also exercised by its parent in full runs. Never add both.
+FOCUSED = {
+    "scheme-catalog": ("clients", "--scheme-catalog-only"),
+    "diagnostics": ("clients", "--diagnostics-only"),
+    "resources": ("operations", "--resources-only"),
+}
+WINDOWS_CHECKS = GROUPS + tuple(FOCUSED)
+# Match complete paths only. Storage, locks, publication, transport and recovery
+# implementations are deliberately absent. Review consumers before adding a path.
+LOCAL_CHECKS = {
+    "desktop/May.VpsDeploy.Infrastructure/ClientSchemeCatalog.cs": "scheme-catalog",
+    "desktop/May.VpsDeploy.Core/DiagnosticPathSelection.cs": "diagnostics",
+    "desktop/May.VpsDeploy.Core/InstanceReplacement.cs": "resources",
+    "desktop/May.VpsDeploy.Core/InstanceFeatureUsage.cs": "foundation",
+}
+FIXTURE_CHECKS = {
+    "desktop/May.VpsDeploy.Tests/ClientSchemeCatalogTests.cs": "scheme-catalog",
+    "desktop/May.VpsDeploy.Tests/InstanceReplacementTests.cs": "resources",
+    "desktop/May.VpsDeploy.Tests/OperationsResource31Tests.cs": "resources",
+    "desktop/May.VpsDeploy.Tests/RouteDiagnostic37Tests.cs": "diagnostics",
+    "desktop/May.VpsDeploy.Tests/MaintenanceExperienceTests.cs": "foundation",
+}
 RECEIPT = "Full validation receipt"
 SHARDS = {
     "clients-quic": ("clients", "quic"),
-    "foundation-forwarding": ("foundation", "chains", "operations"),
+    "foundation-forwarding": ("foundation", "chains", "operations") + tuple(FOCUSED),
     "streams-udp": ("xhttp", "udp", "server-stream", "outbound"),
 }
 RUNTIME_BOUNDARIES = [{"python": "3.9", "powershell": "7.4.20"},
@@ -25,6 +48,8 @@ RUNTIME_BOUNDARIES = [{"python": "3.9", "powershell": "7.4.20"},
 
 def test_groups(name):
     """A protocol fixture edit does not justify replaying unrelated protocols."""
+    if name == "AccessTests.cs":
+        return {"chains"}
     if name in ("Program.cs", "ProcessIdentityTests.cs"):
         return {"foundation"}
     if name in ("PrivateDirectoryTests.cs", "SshConfirmationTests.cs"):
@@ -91,6 +116,11 @@ def classify(paths, full=False, reason=None):
                 installer = True
         elif path.startswith("desktop/May.VpsDeploy.Windows.Tests/"):
             groups.add("foundation")
+        elif path in LOCAL_CHECKS:
+            groups.add(LOCAL_CHECKS[path])
+            desktop = linux = macos = True
+        elif path in FIXTURE_CHECKS:
+            groups.add(FIXTURE_CHECKS[path])
         elif path.startswith(("desktop/May.VpsDeploy.Core/", "desktop/May.VpsDeploy.Infrastructure/")):
             # These layers cross protocol, archive and recovery boundaries. Run every core
             # group, but don't repeat the minimum-runtime/installer matrix for an ordinary fix.
@@ -150,7 +180,10 @@ def classify(paths, full=False, reason=None):
         desktop = False
     if groups:
         groups.add("foundation")
-    selected = [g for g in GROUPS if g in groups]
+    for check, (parent, _) in FOCUSED.items():
+        if parent in groups:
+            groups.discard(check)
+    selected = [g for g in WINDOWS_CHECKS if g in groups]
     windows = [{"shard": name, "groups": [g for g in members if g in groups]}
                for name, members in SHARDS.items() if any(g in groups for g in members)]
     compatibility = [dict(r) for r in (RUNTIME_BOUNDARIES if full else RUNTIME_BOUNDARIES[-1:])]

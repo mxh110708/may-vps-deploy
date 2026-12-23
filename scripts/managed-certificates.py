@@ -1,4 +1,4 @@
-"""Scoped Cloudflare certificates; no global Certbot lineages or DNS routing edits.
+"""Scoped DNS-01 and HTTP-01 certificates; no global Certbot lineages or DNS routing edits.
 
 The SSH caller uses the existing transaction owner. A per-resource systemd
 timer only renews its fixed policy and deploys to current catalogue consumers.
@@ -39,7 +39,7 @@ def identity(value):
 
 
 def policy(value):
-    if not isinstance(value, dict) or set(value) != {'Provider', 'Zone', 'Email', 'Domains', 'PropagationSeconds'} or value['Provider'] != 'Cloudflare':
+    if not isinstance(value, dict) or set(value) != {'Provider', 'Zone', 'Email', 'Domains', 'PropagationSeconds'} or value['Provider'] not in ('Cloudflare', 'Http01'):
         raise ValueError('Invalid certificate policy.')
     domain = r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+'
     zone = value['Zone']
@@ -48,6 +48,8 @@ def policy(value):
     names = value['Domains']
     if not isinstance(names, list) or not 1 <= len(names) <= 8 or not all(isinstance(n, str) for n in names) or len(set(names)) != len(names):
         raise ValueError('Invalid certificate domains.')
+    if value['Provider'] == 'Http01' and any('*' in name for name in names):
+        raise ValueError('HTTP-01 requires exact names.')
     for name in names:
         host = name[2:] if name.startswith('*.') else name
         if len(name) > 253 or not re.fullmatch(domain, host) or host != zone and not host.endswith('.' + zone):
@@ -315,22 +317,24 @@ class Host:
         return {'Sha256': fingerprint, 'NotAfter': date('notAfter').isoformat()}
 
     def acquire(self, identifier, settings, token):
-        # The token is sent to curl on stdin, never as an argv or URL component.
-        source = None
-        for family in ('-4', '-6'):
-            request = 'header = "Authorization: Bearer ' + token + '"\n'
-            args = ['curl', family, '--config', '-', '--silent', '--fail', '--connect-timeout', '10', '--max-time', '30', '--get', '--data-urlencode', 'name=' + settings['Zone'], '--write-out', '\n%{local_ip}', 'https://api.cloudflare.com/client/v4/zones']
-            response = self.command(args, request.encode(), check=False)
-            try:
-                body, address = response.stdout.rsplit(b'\n', 1)
-                data = json.loads(body)
-                if response.returncode == 0 and data.get('success') is True and len(data['result']) == 1 and data['result'][0]['name'] == settings['Zone']:
-                    import ipaddress
-                    source = str(ipaddress.ip_address(address.decode())); break
-            except (ValueError, KeyError, TypeError):
-                pass
-        if source is None:
-            raise ValueError('Cloudflare zone authorization failed.')
+        http = settings['Provider'] == 'Http01'
+        if not http:
+            # The token is sent to curl on stdin, never as an argv or URL component.
+            source = None
+            for family in ('-4', '-6'):
+                request = 'header = "Authorization: Bearer ' + token + '"\n'
+                args = ['curl', family, '--config', '-', '--silent', '--fail', '--connect-timeout', '10', '--max-time', '30', '--get', '--data-urlencode', 'name=' + settings['Zone'], '--write-out', '\n%{local_ip}', 'https://api.cloudflare.com/client/v4/zones']
+                response = self.command(args, request.encode(), check=False)
+                try:
+                    body, address = response.stdout.rsplit(b'\n', 1)
+                    data = json.loads(body)
+                    if response.returncode == 0 and data.get('success') is True and len(data['result']) == 1 and data['result'][0]['name'] == settings['Zone']:
+                        import ipaddress
+                        source = str(ipaddress.ip_address(address.decode())); break
+                except (ValueError, KeyError, TypeError):
+                    pass
+            if source is None:
+                raise ValueError('Cloudflare zone authorization failed.')
         with tempfile.TemporaryDirectory(prefix='may-acme-') as temp:
             folder = Path(temp); os.chmod(folder, 0o700)
             configuration = folder / 'config'; configuration.mkdir()
@@ -340,12 +344,17 @@ class Host:
                     if not re.fullmatch(r'[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)+', name) or '..' in name.split('/') or not name.startswith('acme-v02.api.letsencrypt.org/directory/'):
                         raise ValueError('Invalid stored ACME account path.')
                     p = configuration / 'accounts' / name; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(base64.b64decode(data, validate=True)); os.chmod(p, 0o600)
-            credential = folder / 'cloudflare.ini'; credential.write_text('dns_cloudflare_api_token = ' + token + '\n'); os.chmod(credential, 0o600)
-            arguments = ['certonly', '--config', '/dev/null', '--non-interactive', '--agree-tos', '--email', settings['Email'], '--config-dir', str(configuration), '--work-dir', str(folder / 'work'), '--logs-dir', str(folder / 'logs'), '--server', 'https://acme-v02.api.letsencrypt.org/directory', '--cert-name', 'may-' + identifier, '--dns-cloudflare', '--dns-cloudflare-credentials', str(credential), '--dns-cloudflare-propagation-seconds', str(settings['PropagationSeconds'])]
+            arguments = ['certonly', '--config', '/dev/null', '--non-interactive', '--agree-tos', '--email', settings['Email'], '--config-dir', str(configuration), '--work-dir', str(folder / 'work'), '--logs-dir', str(folder / 'logs'), '--server', 'https://acme-v02.api.letsencrypt.org/directory', '--cert-name', 'may-' + identifier]
+            if http:
+                arguments.extend(['--standalone', '--preferred-challenges', 'http', '--http-01-port', '80'])
+            else:
+                credential = folder / 'cloudflare.ini'; credential.write_text('dns_cloudflare_api_token = ' + token + '\n'); os.chmod(credential, 0o600)
+                arguments.extend(['--dns-cloudflare', '--dns-cloudflare-credentials', str(credential), '--dns-cloudflare-propagation-seconds', str(settings['PropagationSeconds'])])
             for name in settings['Domains']:
                 arguments.extend(['-d', name])
             runner = ROOT + '/' + identifier + '/runner.py'
-            self.command(['/usr/bin/python3', str(self.path(runner)), 'certbot', source, *arguments], timeout=720)
+            cli = ['/usr/bin/certbot'] if http else ['/usr/bin/python3', str(self.path(runner)), 'certbot', source]
+            self.command([*cli, *arguments], timeout=720)
             # Certbot's live links must resolve inside this fresh private workspace.
             def read_live(name):
                 p = configuration / 'live' / ('may-' + identifier) / name
@@ -434,7 +443,10 @@ class Host:
             raise ValueError('Certificate operation does not match its installed identity.')
         change = lambda name, content: self.tracked(backup, name, content)
         token = request.get('Token', '')
-        if action in ('Issue', 'RotateToken') and not re.fullmatch(r'[a-zA-Z0-9_-]{20,512}', token):
+        if settings['Provider'] == 'Http01':
+            if action == 'RotateToken' or token:
+                raise ValueError('HTTP-01 cannot receive DNS credentials.')
+        elif action in ('Issue', 'RotateToken') and not re.fullmatch(r'[a-zA-Z0-9_-]{20,512}', token):
             raise ValueError('Invalid Cloudflare token.')
         if action == 'Issue':
             self.path(directory).mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -442,7 +454,8 @@ class Host:
             change(directory + '/policy.json', encoded({'Owner': 'MayCertificate.v1', 'Id': identifier, 'Policy': settings}).encode())
             source = os.environ['VPS_CERTIFICATE_PROGRAM'].encode()
             change(directory + '/runner.py', source)
-            change(directory + '/cloudflare.ini', ('dns_cloudflare_api_token = ' + token + '\n').encode())
+            if settings['Provider'] == 'Cloudflare':
+                change(directory + '/cloudflare.ini', ('dns_cloudflare_api_token = ' + token + '\n').encode())
             for name, content in self.timer_units(identifier).items():
                 change(name, content)
             certificate, key, accounts = self.acquire(identifier, settings, token)
@@ -488,11 +501,14 @@ class Host:
         state = self.observe(identifier)['State']
         if dt.datetime.fromisoformat(state['NotAfter']) > dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=30):
             return  # No forced reissue; avoid CA rate limits.
-        credential = self.read(directory + '/cloudflare.ini').decode()
-        match = re.fullmatch(r'dns_cloudflare_api_token = ([A-Za-z0-9_-]{20,512})\n', credential)
-        if not match:
-            raise ValueError('Invalid stored certificate credential.')
-        certificate, key, accounts = self.acquire(identifier, settings, match[1])
+        token = ''
+        if settings['Provider'] == 'Cloudflare':
+            credential = self.read(directory + '/cloudflare.ini').decode()
+            match = re.fullmatch(r'dns_cloudflare_api_token = ([A-Za-z0-9_-]{20,512})\n', credential)
+            if not match:
+                raise ValueError('Invalid stored certificate credential.')
+            token = match[1]
+        certificate, key, accounts = self.acquire(identifier, settings, token)
         self.deploy(identifier, certificate, key, accounts, settings, change)
 
     def scheduled(self, identifier):

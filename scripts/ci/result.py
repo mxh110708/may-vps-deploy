@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import re
 
-from plan import GROUPS, RUNTIME_BOUNDARIES, request_json
+from plan import FOCUSED, GROUPS, RUNTIME_BOUNDARIES, WINDOWS_CHECKS, request_json
 
 REQUIRED = {"contracts": "contracts", "legacy": "legacy", "core": "core",
             "desktop": "desktop", "installer": "installer", "shell": "shell"}
@@ -27,11 +27,15 @@ def check_gate(needs):
     for platform in ("linux", "macos"):
         if outputs[platform] == "true" and needs.get("core", {}).get("outputs", {}).get(platform + "_result") != "success":
             raise ValueError("Selected platform compatibility check did not succeed: " + platform)
+    if outputs.get("core") == "false" and (json.loads(outputs.get("core_groups", "[]")) or
+                                             outputs["linux"] == "true" or outputs["macos"] == "true"):
+        raise ValueError("Selected core checks cannot be skipped")
     if outputs.get("core") == "true":
         groups = json.loads(outputs.get("core_groups", "[]"))
         windows = json.loads(outputs.get("windows_matrix", "{}"))
         assigned = [g for row in windows.get("include", []) for g in row.get("groups", [])]
-        if (not groups or any(g not in GROUPS for g in groups) or len(groups) != len(set(groups))
+        if ("foundation" not in groups or any(g not in WINDOWS_CHECKS for g in groups) or len(groups) != len(set(groups))
+                or any(check in groups and parent in groups for check, (parent, _) in FOCUSED.items())
                 or len(assigned) != len(set(assigned)) or set(assigned) != set(groups)):
             raise ValueError("Core groups are missing or duplicated in the Windows matrix")
     if outputs["full"] == "true":

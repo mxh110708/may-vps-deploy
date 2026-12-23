@@ -26,8 +26,15 @@ def main():
     parser.add_argument('--project', required=True, type=Path)
     parser.add_argument('--debian', required=True, type=int, choices=(12, 13))
     parser.add_argument('--quic', action='store_true')
+    parser.add_argument('--access', action='store_true')
+    parser.add_argument('--s1-meter', action='store_true',
+                        help='Run the isolated S1 meter proof, reboot this guest and exit.')
     parser.add_argument('--offline-packages', type=Path)
     args = parser.parse_args()
+    if args.access:
+        args.s1_meter = True
+    if args.s1_meter and (args.quic or not args.offline_packages):
+        parser.error('--s1-meter requires offline dependencies and a standalone guest')
     root = args.output.resolve()
     if os.geteuid() != 0 or not Path('/dev/kvm').exists() or '/Pywork/.codex-tmp/' not in str(root):
         raise RuntimeError('Use the explicit WSL KVM fixture and a fresh workspace output directory.')
@@ -118,6 +125,42 @@ def main():
             binary_file=root/engine; binary_file.write_bytes(data)
             command(['scp','-q','-P',str(ssh_port),'-i',str(key),'-o','StrictHostKeyChecking=accept-new','-o','UserKnownHostsFile='+str(root/'known_hosts'),binary_file,'root@127.0.0.1:'+directory+'/'+engine],timeout=100)
             command(ssh+['chmod 0755 '+directory+'/'+engine+' && chmod 0644 '+directory+'/core.json'])
+        if args.s1_meter:
+            script = Path(__file__).with_name('s1-meter-guest.py').read_text(encoding='utf-8')
+
+            if args.access:
+                helpers = Path(__file__).with_name('budget-guest.py').read_text(encoding='utf-8')
+                source = (Path(args.project) / 'scripts/access-budget.py').read_text(encoding='utf-8').rstrip()
+                forward = (args.project / 'assets/remote/forward-meter.sh').read_text(encoding='utf-8')
+                script = 'FORWARD_SCRIPT = ' + repr(forward) + '\n' + 'BUDGET_SOURCE = ' + repr(source) + '\n' + helpers + '\n' + script
+                script = script.replace('print(json.dumps(test(phase, fixture)))',
+                                        "if phase == 'after': IDS['alpha'] = json.loads(Path('dedicated.json').read_text())['inbounds'][0]['users'][0]['password']\n    print(json.dumps(budget_test(phase)))")
+
+            def measure(stage):
+                result = command(ssh + ['python3 - ' + stage + ' ' + identity], input=script, timeout=120)
+                return json.loads(result.stdout)
+
+            before = measure('before')
+            # Reboot only the fresh identity-checked guest. Require the original SSH host key.
+            ssh[ssh.index('StrictHostKeyChecking=accept-new')] = 'StrictHostKeyChecking=yes'
+            subprocess.run(ssh + ['systemctl reboot'], capture_output=True, timeout=20)
+            time.sleep(4)
+            for _ in range(60):
+                probe = subprocess.run(ssh + ['cat /sys/class/dmi/id/product_uuid'],
+                                       capture_output=True, text=True, timeout=10)
+                if probe.returncode == 0 and probe.stdout.strip().lower() == identity:
+                    break
+                time.sleep(2)
+            else:
+                raise RuntimeError('Guest did not return after reboot.')
+            after = measure('after')
+            if not args.access and before['checkpoint'] != after['recovered_checkpoint']:
+                raise RuntimeError('Meter checkpoint changed across reboot.')
+            evidence = dict(debian=args.debian, xray=xray['version'], sing_box=core['version'],
+                            before=before, after=after)
+            (root/'meter-proof.json').write_text(json.dumps(evidence, indent=2))
+            print('PASS: isolated access' if args.access else 'PASS: isolated S1 loopback, revocation and restart checks', flush=True)
+            return
         manifest = {'Version':1,'SyntheticOnly':True,'Debian':args.debian,'FixtureId':identity,'Name':'Inbound','Address':'10.0.2.15','ManagementPort':ssh_port,'RescuePort':rescue,'Applications':applications,'UdpAddress':udp_address,'UdpApplications':udp_ports,'KeyFile':command(['wslpath','-w',key]).stdout.strip(),'Pid':process.pid}
         if args.quic:
             from quic_vm_tunnel import start

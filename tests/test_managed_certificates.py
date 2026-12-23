@@ -104,6 +104,30 @@ class Certificates(unittest.TestCase):
         registry['Bindings'].append({'Id': identifier, 'Sha256': M.digest(self.host.read(path))})
         self.host.write(registry_file, M.encoded(registry).encode()); return name
 
+    def test_http_uses_certbot_standalone(self):
+        with patch.object(self.host, "command", side_effect=RuntimeError("stop before public CA")) as command:
+            with self.assertRaises(RuntimeError):
+                M.Host.acquire(self.host, IDENTIFIER, dict(POLICY, Provider="Http01"), "")
+            command.assert_called_once()
+            args = command.call_args.args[0]
+            self.assertEqual(args[0], "/usr/bin/certbot")
+            self.assertIn("--standalone", args)
+            self.assertEqual(args[args.index("--http-01-port") + 1], "80")
+            self.assertFalse(any("cloudflare" in value for value in args))
+
+    def test_http_only_no_cloudflare(self):
+        request = self.request()
+        request["Policy"] = dict(POLICY, Provider="Http01")
+        self.host.snapshot(BACKUP, IDENTIFIER, "Absent")
+        with self.assertRaises(ValueError):
+            self.host.operate(BACKUP, request)
+        del request["Token"]
+        self.host.operate(BACKUP, request)
+        self.assertFalse(self.host.path(self.directory + "/cloudflare.ini").exists())
+        self.assertEqual(self.host.observe(IDENTIFIER)["Policy"]["Provider"], "Http01")
+        with self.assertRaises(ValueError):
+            M.policy(dict(request["Policy"], Domains=["*.example.test"]))
+
     def test_issue_and_independent_ownership(self):
         self.host.write('/etc/letsencrypt/unmanaged.txt', b'preserve')
         result = self.issue()

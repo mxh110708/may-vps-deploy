@@ -79,7 +79,7 @@ public sealed partial class MainWindow
             }
             if (add != null) add.IsEnabled = rules.Count < TcpForwarding.MaximumRules;
         }
-        add = Action("添加 UDP 转发", () => { rules.Add(UdpForwarding.NewRule()); Refresh(); return Task.CompletedTask; }); add.Tag = "UdpForward.Add"; Refresh();
+        add = Action("添加 UDP 转发", () => { var fresh = UdpForwarding.NewRule(); fresh["ListenPort"] = SuggestPort(relative, plan, "UdpForwarding", config, fresh); rules.Add(fresh); Refresh(); return Task.CompletedTask; }); add.Tag = "UdpForward.Add"; Refresh();
         var editor = Column(rows, add); operation.SelectionChanged += (_, _) => editor.Visibility = model.Text("Action") == "Apply" ? Visibility.Visible : Visibility.Collapsed;
         var dialog = OperationDialog("独立 UDP 端口转发", DialogScroll(Column(Text("验收支持目标的 DNS、原样回显或 Shadowsocks／SS2022 代理 UDP。允许来源须包含此电脑的公网地址／网段，双栈需同时放行两种来源。0.0.0.0/0、::/0 表示对应地址族的所有来源。保存会清空本组件旧会话。", 14, true), operation, editor, error)), "审阅");
         JsonObject? options = null;

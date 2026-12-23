@@ -16,7 +16,8 @@ public sealed partial class MainWindow
         void SuggestName() { nodeName.Text = deploymentNaming.Update(deploymentForm.Text("Provider"), deploymentForm.Text("Instance"), nodeName.Text); }
         provider.TextChanged += (_, _) => SuggestName(); instance.TextChanged += (_, _) => SuggestName();
         nodeName.LostFocus += (_, _) => { if (nodeName.Text.Trim() == "") SuggestName(); };
-        page.Children.Add(Row(Action("部署新 VPS", () => { deploymentForm["Existing"] = false; Navigate("deploy"); return Task.CompletedTask; }, !existing), Action("接入已有 VPS", () => { deploymentForm["Existing"] = true; Navigate("deploy"); return Task.CompletedTask; }, existing), Action("已有实例追加安装", ChooseExistingInstallation)));
+        page.Children.Add(Trailing(Row(DeploymentChoice(false, !existing), DeploymentChoice(true, existing)),
+            Action("已有实例追加安装", ChooseExistingInstallation)));
         page.Children.Add(Card(Column(SectionHeading("连接信息", Symbol.World, existing ? "读取已有配置，并建立本地受管归档。" : "填写实例信息，执行时再输入连接凭据。"),
             Fields(provider, instance, nodeName, Field("当前 root SSH 端口", deploymentForm, "SshPort", "22", true), Field("IPv4", deploymentForm, "IPv4"), Field("IPv6（可选）", deploymentForm, "IPv6")), Text("节点名根据服务商和实例生成；修改后保留你的命名。SSH 端口填写现在已能登录的端口。", 14, true), FileField("SSH 私钥（可选，留空使用密码）", deploymentForm, "KeyPath"))));
         if (!existing)
@@ -48,7 +49,7 @@ public sealed partial class MainWindow
                     Details("Reality 端口", Fields(Field("主入口端口", deploymentForm, "RealityPort", "443", true), Field("备用端口（空为自动，0 为关闭）", deploymentForm, "RealityBackupPort", numeric: true))))));
             }
             if (roles.Contains("AnyTlsEntry")) page.Children.Add(Card(Column(SectionHeading("AnyTLS / ECH 入口", Symbol.Link), Fields(Field("服务器名称", deploymentForm, "AnyTlsName"), Field("ECH public name", deploymentForm, "EchPublicName")), Field("入口端口", deploymentForm, "AnyTlsPort", "443", true))));
-            if (roles.Any(r => r is "RealityEntry" or "AnyTlsEntry")) { deploymentForm["EgressPolicy"] ??= "IPv4"; page.Children.Add(Card(Column(Text("直连网站出口", 16), Choice("地址族策略", deploymentForm, "EgressPolicy", OutboundAddressPolicy.Values.Select(v => (v, OutboundAddressPolicy.Label(v)))), Text("只控制入口直连网站；代理落地的最终出口由落地配置决定。", 13, true)))); }
+            if (roles.Any(r => r is "RealityEntry" or "AnyTlsEntry")) { deploymentForm["EgressPolicy"] ??= "IPv4"; page.Children.Add(Card(Column(Text("直连网站出口", 16), Choice("地址族策略", deploymentForm, "EgressPolicy", OutboundAddressPolicy.Values.Select(v => (v, OutboundAddressPolicy.Label(v)))), Text(OutboundAddressPolicy.DirectHint + " 仅作用于直连网站，代理落地的最终出口由落地决定。", 13, true)))); }
             if (roles.Contains("ShadowsocksLanding")) page.Children.Add(Card(Column(SectionHeading("Shadowsocks 落地", Symbol.Link), Field("可信入口地址（逗号分隔）", deploymentForm, "TrustedEntries"),
                 Fields(Field("落地 TCP / UDP 端口", deploymentForm, "LandingPort", "45001", true), Field("入口组", deploymentForm, "TransitGroup", "US-West-LA Entry")),
                 Fields(Field("IPv4 出口节点名（可选）", deploymentForm, "LandingPrimaryName"), Field("IPv6 出口节点名（可选）", deploymentForm, "LandingSecondaryName")),

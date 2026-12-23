@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 
-from plan import GROUPS
+from plan import FOCUSED, WINDOWS_CHECKS
 
 ROOT = Path(__file__).resolve().parents[2]
 TEST_PROJECT = "desktop/May.VpsDeploy.Tests/May.VpsDeploy.Tests.csproj"
@@ -20,7 +20,7 @@ TEST_DLL = "desktop/May.VpsDeploy.Tests/bin/Release/net10.0/May.VpsDeploy.Tests.
 def selected_groups(value):
     groups = json.loads(value)
     if (not isinstance(groups, list) or not groups or len(groups) != len(set(groups))
-            or any(g not in GROUPS for g in groups)):
+            or any(g not in WINDOWS_CHECKS for g in groups)):
         raise ValueError("Expected distinct known .NET test groups")
     return groups
 
@@ -80,18 +80,26 @@ def steps_for(suite, root, groups=None):
         if suite == "platform":
             return result + [("Platform filesystem, process and SSH contracts",
                               ["dotnet", TEST_DLL, str(root), "--platform-only"], 120)]
-        if platform.system() == "Windows" and any(g != "foundation" for g in groups):
-            result.append(("Verified fixed client cores", [pwsh, "-NoProfile", "-File",
-                           "scripts/ci/Initialize-ClientCores.ps1", "-ProjectRoot", str(root), "-Xray"], 180))
+        # The address runtime already prepares and verifies both client cores
+        # and Xray. Run it once per shard, after the fixture DLL has been built.
+        native = set(groups) - {"foundation", "scheme-catalog", "resources"}
+        if platform.system() == "Windows" and native:
+            command = [pwsh, "-NoProfile", "-File", "scripts/ci/Initialize-ClientCores.ps1", "-ProjectRoot", str(root)]
+            if "outbound" in native:
+                command.append("-AddressRuntime")
+                result.append(("Verified cores and address-family runtime", command, 300))
+            else:
+                if native - {"diagnostics", "quic"}:
+                    command.append("-Xray")
+                result.append(("Verified fixed client cores", command, 180))
         for group in groups:
-            if group == "server-stream":
+            if group in FOCUSED:
+                result.append((".NET " + group, ["dotnet", TEST_DLL, str(root), FOCUSED[group][1]], 180))
+            elif group == "server-stream":
                 result += [("Stream next hops", ["dotnet", TEST_DLL, str(root), "--server-stream-only"], 480),
                            ("XHTTP next hops", ["dotnet", TEST_DLL, str(root), "--server-xhttp-only"], 480)]
             elif group == "outbound":
                 result.append(("Address-family boundaries", ["dotnet", TEST_DLL, str(root), "--outbound-address-only"], 120))
-                if platform.system() == "Windows":
-                    result.append(("Address-family actual fixed-core paths", [pwsh, "-NoProfile", "-File",
-                                   "scripts/ci/Initialize-ClientCores.ps1", "-ProjectRoot", str(root), "-AddressRuntime"], 180))
             else:
                 result.append((".NET " + group, ["dotnet", TEST_DLL, str(root), "--group", group], 480 if group == "chains" else 360))
         if platform.system() == "Windows" and "foundation" in groups:

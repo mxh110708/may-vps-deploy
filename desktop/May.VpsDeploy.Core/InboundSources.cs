@@ -95,7 +95,9 @@ public static class InboundSources
             // choices must not repeat a full catalogue render for every user.
             foreach (var node in InboundRendering.Nodes(store, instance, plan, model, credentials))
             {
-                var id = node.Text("InboundOrigin.InboundId"); var user = node.Text("InboundOrigin.UserId"); var family = node.Text("InboundOrigin.Family"); var validation = state.At("Inbounds.ValidationById." + id);
+                var id = node.Text("InboundOrigin.InboundId"); var user = node.Text("InboundOrigin.UserId");
+                if (LocalAccess.Reserved(store, user)) continue;
+                var family = node.Text("InboundOrigin.Family"); var validation = state.At("Inbounds.ValidationById." + id);
                 var requireUdp = InboundRendering.RequiresApplicationUdp(store, instance, model, id);
                 var valid = state.Flag("Inbounds.Runtime." + id + ".Active") && state.Flag("Inbounds.Runtime." + id + ".Enabled") && validation.Text("Status") == "Passed" && (validation?["Items"] as JsonArray ?? []).Any(i => i!.Text("UserId") == user && i.Text("Family") == family && i.Text("ConnectionFingerprint") == ClientNodeImport.ConnectionFingerprint(node) && i.Text("Status") == "Passed" && Hysteria2Ports.ValidationMatches(node, i) && ProtocolMatches(node, i, requireUdp) && InboundRoutingPolicy.EvidenceMatches(store, plan, model, credentials, id, i));
                 var label = plan.Text("NodeName") + " / " + node.Text("name"); result.Add((instance, valid ? node : null, label, valid ? "独立入站 · 已完成用户与代理 HTTPS 验收" : "运行状态或当前用户验收不符，请先检查已保存入站。")); if (!valid) node.Clear();

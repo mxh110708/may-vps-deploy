@@ -29,6 +29,10 @@ internal sealed partial class BoundaryTests
         var request = new OperationRequest(OperationKind.UdpForward, relative, UdpForwarding.Options(state, "Apply", config));
         var coordinator = new TaskCoordinator(f.Store, new FakeWorkflow(_ => Task.FromResult(TaskOutcome.Completed))); var review = coordinator.Review(request);
         Check(review.Summary.Contains("198.51.100.0/24") && review.Summary.Contains("清空原会话") && OperationSteps.Create(request, plan).Count == 5 && OperationPolicy.TargetLabel(request).Contains("UDP"), "UDP review lost sources, reset impact or progress");
+        var ssh = plan.Number("Ports.SshPrimary");
+        var onlySsh = new InstancePorts(new JsonObject { ["Allowed"] = ssh.ToString() });
+        Refuses(() => onlySsh.Allocate(plan, state, "UdpForwarding", UdpForwarding.Empty(), config["Rules"]![0]!.AsObject()),
+            "UDP auto allocator selected a management port");
         var sameTcpPort = config.DeepClone().AsObject(); sameTcpPort["Rules"]![0]!["ListenPort"] = plan.Number("Ports.SshPrimary");
         Check(UdpForwarding.Prepare(f.Store, request with { Options = UdpForwarding.Options(state, "Apply", sameTcpPort) }).Configuration["Rules"]!.AsArray().Count == 1, "TCP listener incorrectly reserved UDP port");
         plan.Put("ProtocolInventory.ShadowsocksLanding.Installed", JsonValue.Create(true)); plan.Put("Ports.LandingShadowsocks", JsonValue.Create(55002)); ArchiveStore.WriteJson(SafePath.Resolve(directory, "deployment-plan.json"), plan);

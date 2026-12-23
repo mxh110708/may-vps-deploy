@@ -11,25 +11,38 @@ namespace May.VpsDeploy.Desktop;
 public sealed partial class MainWindow
 {
     private int designerStep;
-    private string schemeBaseline = "";
-    private bool SchemeChanged => scheme != null && ArchiveStore.Fingerprint(scheme) != schemeBaseline;
-    private void RememberScheme() { schemeBaseline = scheme == null ? "" : ArchiveStore.Fingerprint(scheme); }
-    private void SaveScheme() { if (scheme == null) return; workbench.Save(scheme); RememberScheme(); }
-    private void OpenScheme(JsonObject saved)
+    private ClientDraftState schemeBaseline;
+    private bool SchemeChanged => schemeBaseline.Changed(scheme);
+    private void RememberScheme() => schemeBaseline = scheme == null ? default : ClientDraftState.Saved(scheme);
+
+    private void SaveScheme()
     {
-        scheme = saved; designerStep = 0;
-        if (scheme["Candidate"] is JsonObject candidate) { candidate["ValidationStatus"] = "Pending"; candidate["Targets"] = new JsonObject(); }
-        RememberScheme(); Navigate("clients");
+        if (scheme == null) return;
+        workbench.Save(scheme);
+        RememberScheme();
+    }
+
+    private void LoadSavedScheme(JsonObject saved)
+    {
+        scheme = ClientDraftState.Open(saved);
+        RememberScheme();
+    }
+
+    private void OpenScheme(JsonObject saved, bool editNodes = false)
+    {
+        LoadSavedScheme(saved);
+        designerStep = editNodes && HasOutput(saved) ? 1 : 0;
+        Navigate("clients");
     }
     private async Task CreateScheme()
     {
         var draft = ClientSchemes.New(paths);
         var dialog = new ContentDialog { XamlRoot = shell.XamlRoot, Title = "创建配置方案", PrimaryButtonText = "开始设计", CloseButtonText = "取消" };
-        dialog.Content = Column(Field("方案名称", draft, "Name"), Text("生成目标", 16), OutputSelection(draft, () => dialog.IsPrimaryButtonEnabled = HasOutput(draft)), Text("点亮需要的目标，两个都点亮就分别生成两份配置。", 14, true));
+        dialog.Content = Column(Field("方案名称", draft, "Name"), Text("生成目标", 16), OutputSelection(draft, () => dialog.IsPrimaryButtonEnabled = HasOutput(draft)), Text("可同时选择两个目标。创建后先编辑草稿，保存或生成时才写入本地方案。", 14, true));
         if (await ShowDialog(dialog) != ContentDialogResult.Primary) return;
         if (!HasOutput(draft)) throw new OperationException("请至少选择一个生成目标。");
         if (draft.Text("Name").Length is < 1 or > 100 || draft.Text("Name").Any(char.IsControl)) throw new OperationException("方案名称应为 1–100 个可打印字符。");
-        scheme = draft; schemeBaseline = ""; designerStep = 1; Navigate("clients");
+        scheme = draft; schemeBaseline = default; designerStep = 1; Navigate("clients");
     }
     private async Task<bool> ExitScheme(bool navigate = true)
     {
@@ -38,45 +51,102 @@ public sealed partial class MainWindow
             var dialog = new ContentDialog { XamlRoot = shell.XamlRoot, Title = "保存方案修改？", Content = Text("此方案还有未保存的修改。"), PrimaryButtonText = "保存并退出", SecondaryButtonText = "放弃修改", CloseButtonText = "继续编辑" };
             var result = await ShowDialog(dialog); if (result == ContentDialogResult.None) return false; if (result == ContentDialogResult.Primary) SaveScheme();
         }
-        scheme = null; schemeBaseline = ""; designerStep = 0; if (navigate) Navigate("clients"); return true;
+        draftDiagnostic = null;
+        scheme = null; schemeBaseline = default; designerStep = 0; if (navigate) Navigate("clients"); return true;
     }
     private async Task DeleteScheme(JsonObject saved)
     {
         if (!await ConfirmAsync(new("删除配置方案", "删除“" + saved.Text("Name") + "”及其本地候选文件。已导出的配置文件和导出恢复记录保留。"), CancellationToken.None)) return;
         workbench.Delete(saved); Navigate("clients"); Show("方案已删除。", InfoBarSeverity.Success);
     }
-    private void DirtyScheme() { scheme!.Remove("Candidate"); Navigate("clients"); }
+    private void DirtyScheme() { ClientDraftState.Invalidate(scheme!); Navigate("clients"); }
+    private void GoToDesignerStep(int step)
+    {
+        designerStep = step;
+        Navigate("clients");
+        mainScroll?.ChangeView(null, 0, null, true);
+    }
+
+    private JsonObject[] BrowseSavedSchemes(out bool incomplete)
+    {
+        var result = workbench.BrowseSchemes();
+        incomplete = result.Issues.Length != 0;
+        if (incomplete)
+        {
+            page.Children.Add(Card(Column(
+                Text($"有 {result.Issues.Length} 份方案无法读取", 16),
+                Text("其余方案仍可查看。请先核对以下归档。依赖完整清单的操作和方案删除已暂停。", 13, true),
+                Details("查看归档与原因", Column(result.Issues.Select(issue =>
+                    (UIElement)Text(issue.Archive + " · " + issue.Reason, 13, true)).ToArray())))));
+        }
+        return result.Schemes;
+    }
+
     private void Clients()
     {
         if (scheme == null)
         {
-            page.Children.Add(Card(Trailing(SectionHeading("连接配置设计", Symbol.Link, "点亮需要的配置目标，设计节点、连接与分组。"), Row(Action("客户端模板库", ClientTemplateLibrary), Action("创建方案", CreateScheme, true)))));
-            var saved = workbench.List().ToArray();
-            if (saved.Length == 0) page.Children.Add(Card(Column(Text("从一个方案开始", 18), Text("选择生成目标，添加节点，再直观地组织入口与落地。", 14, true))));
+            var saved = BrowseSavedSchemes(out var incomplete);
+            var create = Action("创建方案", CreateScheme, true);
+            var library = Action("客户端模板库", ClientTemplateLibrary);
+            if (saved.Length == 0)
+            {
+                page.Children.Add(Card(Column(
+                    SectionHeading(incomplete ? "创建其他配置" : "创建第一份配置", Symbol.Link, "无需部署服务器。可以分别生成 sing-box 和 Clash 文件，也可以同时生成两份。"),
+                    Text("1. 添加一个入口。需要双跳时，再添加落地并指定入口组。"),
+                    Text("2. 在“连接与分组”检查节点顺序和默认出口。"),
+                    Text("3. 生成并校验后审阅文件差异。首次试用请选择新的输出文件。"),
+                    Text("生成和校验会保存本地方案。导出不会自动导入客户端或切换代理。", 13, true),
+                    create)));
+                page.Children.Add(SettingsGroup(SettingRow("自定义基础配置", "需要调整 DNS、规则或布局时，再选择模板修订。",
+                    Symbol.Library, library)));
+            }
             else
             {
+                page.Children.Add(Trailing(SectionHeading("连接配置设计", Symbol.Link),
+                    Row(library, create)));
                 page.Children.Add(GroupLabel("已保存的方案"));
-                page.Children.Add(SettingsGroup(saved.Select(s => (UIElement)SettingRow(s.Text("Name"), ClientSchemes.OutputLabel(s) + " · " + s["Nodes"]!.AsArray().Count + " 个节点", Symbol.Link, Row(Action("打开", () => { OpenScheme(s); return Task.CompletedTask; }), Action("删除", () => DeleteScheme(s))))).ToArray()));
+                page.Children.Add(SettingsGroup(saved.Select(s =>
+                {
+                    var delete = Action("删除", () => DeleteScheme(s));
+                    delete.IsEnabled = !incomplete;
+                    return (UIElement)SettingRow(s.Text("Name"), ClientSchemes.OutputLabel(s) + " · " + s["Nodes"]!.AsArray().Count + " 个节点",
+                        Symbol.Link, Row(Action("打开", () => { OpenScheme(s); return Task.CompletedTask; }), delete));
+                }).ToArray()));
             }
             return;
         }
         var name = Field("方案名称", scheme, "Name"); name.MaxWidth = 450; name.HorizontalAlignment = HorizontalAlignment.Left;
-        page.Children.Add(Trailing(Column(name, Text(ClientSchemes.OutputLabel(scheme) + (SchemeChanged ? " · 有未保存的修改" : " · 已保存"), 14, true)), Row(Action("保存方案", () => { SaveScheme(); Navigate("clients"); Show("方案已保存。", InfoBarSeverity.Success); return Task.CompletedTask; }), Action("退出编辑", async () => { await ExitScheme(); }))));
+        var status = Text("", 14, true);
+        var editing = scheme;
+        void UpdateStatus() => status.Text = ClientSchemes.OutputLabel(editing) +
+            (SchemeChanged ? " · 有未保存的修改" : " · 已保存");
+        UpdateStatus();
+        name.TextChanged += (_, _) => UpdateStatus();
+        page.Children.Add(Trailing(Column(name, status), Row(
+            Action("保存方案", () => { SaveScheme(); UpdateStatus(); Show("方案已保存。", InfoBarSeverity.Success); return Task.CompletedTask; }),
+            Action("退出编辑", async () => { await ExitScheme(); }))));
         var steps = new Grid { ColumnSpacing = 8, RowSpacing = 8 };
         foreach (var _ in Enumerable.Range(0, 4)) steps.ColumnDefinitions.Add(new());
         foreach (var (label, index) in new[] { "目标", "节点", "连接与分组", "生成与导出" }.Select((label, index) => (label, index)))
         {
-            var button = Action((index + 1) + " · " + label, () => { designerStep = index; Navigate("clients"); return Task.CompletedTask; });
+            var button = Action((index + 1) + " · " + label, () => { GoToDesignerStep(index); return Task.CompletedTask; });
             button.Content = Text((index + 1) + " · " + label); button.Tag = "DesignerStep." + index; button.HorizontalAlignment = HorizontalAlignment.Stretch; button.Padding = new Thickness(8, 12, 8, 12);
             button.IsEnabled = index == 0 || HasOutput(scheme);
             if (designerStep == index) { button.Background = Brush(Paint.Info); button.BorderBrush = Brush(Paint.Accent); button.Foreground = Brush(Paint.Text); }
             Grid.SetColumn(button, index); steps.Children.Add(button);
         }
         page.Children.Add(steps);
-        switch (designerStep) { case 0: DesignerTargets(); break; case 1: DesignerNodes(); break; case 2: DesignerConnections(); break; default: DesignerExport(); break; }
-        if (designerStep < 3) { var next = Action("下一步：" + new[] { "添加节点", "连接与分组", "生成与导出" }[designerStep], () => { designerStep++; Navigate("clients"); return Task.CompletedTask; }, true); next.IsEnabled = HasOutput(scheme); pageAction.Content = next; }
+        switch (designerStep) { case 0: DesignerTargets(); break; case 1: DesignerNodes(); break; case 2: DesignerConnections(); break; default: DesignerExport(UpdateStatus); break; }
+        if (designerStep < 3)
+        {
+            var next = Action("下一步：" + new[] { "添加节点", "连接与分组", "生成与导出" }[designerStep],
+                () => { GoToDesignerStep(designerStep + 1); return Task.CompletedTask; }, true);
+            next.IsEnabled = HasOutput(scheme) && (designerStep == 0 || scheme["Nodes"]!.AsArray().Count > 0);
+            pageAction.Content = next;
+        }
     }
-    private static bool HasOutput(JsonObject model) => model.Text("OutputClients", "Both") is "SingBox" or "Clash" or "Both";
+    private static bool HasOutput(JsonObject model) => ClientDraftState.HasOutput(model);
     private static Grid OutputSelection(JsonObject model, System.Action? changed = null)
     {
         var grid = new Grid { ColumnSpacing = 12, RowSpacing = 12 };
@@ -105,8 +175,8 @@ public sealed partial class MainWindow
     private void DesignerTargets()
     {
         var selected = scheme!;
-        page.Children.Add(SectionHeading("生成哪些配置", Symbol.Document, "点亮 sing-box 或 Clash；两个都点亮就分别生成两份配置。")); page.Children.Add(OutputSelection(selected, DirtyScheme));
-        if (!HasOutput(selected)) page.Children.Add(Text("请至少点亮一个生成目标。", 14, true));
+        page.Children.Add(SectionHeading("生成哪些配置", Symbol.Document, "可单独生成一种格式，也可以同时选择两种格式。")); page.Children.Add(OutputSelection(selected, DirtyScheme));
+        if (!HasOutput(selected)) page.Children.Add(Text("请至少选择一个客户端。", 14, true));
         var read = Action("读取现有配置", ReadClientSources); read.IsEnabled = HasOutput(selected);
         page.Children.Add(Card(Column(SectionHeading("基础配置", Symbol.Library, selected.Text("SourceMode") == "ExistingAuthority" ? "沿用读取来源中的规则、DNS 及未编辑的高级配置。" : "使用内置基础模板，自动生成节点和业务分组。"), Row(read, Action("恢复内置模板", () => { var template = ClientSchemes.New(paths); selected["Clash"] = template["Clash"]!.DeepClone(); selected["SingBox"] = template["SingBox"]!.DeepClone(); selected["SourceMode"] = "GenericTemplate"; selected.Remove("SourceFingerprints"); selected.Remove("TemplateReference"); DirtyScheme(); return Task.CompletedTask; })), Text("sing-box 配置可用于兼容的下游客户端，包括 May Route。", 14, true))));
         var templates = Action("客户端模板库", ClientTemplateLibrary); templates.Tag = "ClientTemplates.Open";
@@ -115,15 +185,16 @@ public sealed partial class MainWindow
     private void DesignerNodes()
     {
         var nodes = scheme!["Nodes"]!.AsArray();
-        page.Children.Add(SectionHeading("添加连接节点", Symbol.Link, "拖动左侧手柄调整顺序；也可使用上下按钮。保存方案和导出的配置沿用此顺序。"));
-        var import = Action("导入分享链接", ImportClientLinks); import.Tag = "ClientLinks.Import";
-        page.Children.Add(Row(Action("添加受管节点", AddManagedNodes), Action("手动添加", () => EditNode(null)), import));
-        var forwarded = Action("添加转发节点", AddForwardedClientNodes); forwarded.Tag = "ClientForwarded.Add"; page.Children.Add(forwarded);
-        var inboundNodes = Action("添加独立入站节点", AddInboundClientNodes); inboundNodes.Tag = "ClientInbounds.Add"; page.Children.Add(inboundNodes);
-        var subscription = Action("添加订阅来源", AddClientSubscription); subscription.Tag = "ClientSources.Add"; var sourceCenter=Action("来源中心 · 定时与批量同步",ClientSourceCenter);sourceCenter.Tag="SourceSync.Center";page.Children.Add(Row(subscription,sourceCenter)); DesignerClientSources();
-        DesignerNodeGroups();
-        if (nodes.Count == 0) { page.Children.Add(Card(Column(Text("还没有节点", 18), Text("先添加至少一个入口节点。使用落地时，再添加落地节点并选择它连接的入口组。", 14, true)))); return; }
-        var batch = Action("批量管理节点", BatchClientNodes); batch.Tag = "ClientBatch.Open"; page.Children.Add(batch);
+        page.Children.Add(SectionHeading("添加连接节点", Symbol.Link, nodes.Count == 0
+            ? "先添加入口。没有受管实例时，可手动添加或导入分享链接。需要双跳时，再添加落地并选择入口组。"
+            : "拖动左侧手柄调整顺序，也可使用上下按钮。保存方案和导出的配置沿用此顺序。"));
+        NodeSourceActions();
+        if (nodes.Count == 0) { DesignerClientSources(); DesignerNodeGroups(); return; }
+        var batch = Action("批量管理节点", BatchClientNodes);
+        batch.Tag = "ClientBatch.Open";
+        var save = Action("保存节点组", SaveClientNodeGroup);
+        save.Tag = "ClientGroups.Save";
+        page.Children.Add(Trailing(Text($"方案节点 · {nodes.Count}", 16), Row(batch, save)));
         var rows = new List<UIElement>();
         CancelNodeReorder(); nodeDropRows.Clear(); nodeDragSession = Guid.NewGuid().ToString("N");
         for (var i = 0; i < nodes.Count; i++)
@@ -136,16 +207,56 @@ public sealed partial class MainWindow
             rows.Add(ReorderableNodeRow(scheme!, nodes, index, actions));
         }
         page.Children.Add(SettingsGroup(rows.ToArray()));
+        DesignerClientSources();
+        DesignerNodeGroups();
     }
+
+    private void NodeSourceActions()
+    {
+        Button Tagged(string label, string tag, Func<Task> run)
+        {
+            var button = Action(label, run);
+            button.Tag = tag;
+            return button;
+        }
+
+        var resources = SettingsGroup(
+            SettingRow("实例与组件", "使用已部署的入口或落地。", Symbol.World, Action("添加受管节点", AddManagedNodes)),
+            SettingRow("独立入站", "从已验收的入站中选择用户。", Symbol.Library, Tagged("添加独立入站节点", "ClientInbounds.Add", AddInboundClientNodes)),
+            SettingRow("转发与线路", "使用已有转发或跨实例线路。", Symbol.Link, Tagged("添加转发节点", "ClientForwarded.Add", AddForwardedClientNodes)),
+            SettingRow("节点组", "连同入口依赖一起复用。", Symbol.List, Tagged("复用节点组", "ClientGroups.Reuse", ReuseClientNodeGroup)));
+        var external = SettingsGroup(
+            SettingRow("现有配置", "沿用文件中的规则和 DNS，保留方案中的同名节点。", Symbol.Document, Action("读取现有配置", ReadClientSources)),
+            SettingRow("分享链接", "预览并选择要添加的节点。", Symbol.Link, Tagged("导入分享链接", "ClientLinks.Import", ImportClientLinks)),
+            SettingRow("订阅", "获取节点并预览差异，默认手动刷新。", Symbol.Sync, Tagged("添加订阅来源", "ClientSources.Add", AddClientSubscription)));
+        resources.Visibility = external.Visibility = Visibility.Collapsed;
+        Task Toggle(FrameworkElement target, FrameworkElement other)
+        {
+            other.Visibility = Visibility.Collapsed;
+            target.Visibility = target.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+            return Task.CompletedTask;
+        }
+        page.Children.Add(Row(Action("已有资源 ▾", () => Toggle(resources, external)),
+            Action("文件或链接 ▾", () => Toggle(external, resources)), Action("手动添加", () => EditNode(null))));
+        page.Children.Add(resources);
+        page.Children.Add(external);
+    }
+
     private void DesignerConnections()
     {
         var nodes = scheme!["Nodes"]!.AsArray(); var regions = scheme["Layout"]!.Strings("region_groups").Where(r => nodes.Any(n => n!.Text("kind") == "entry" && n.Text("region_group") == r)).ToArray();
         page.Children.Add(SectionHeading("连接关系", Symbol.Link, "以下为方案中的候选路径；客户端决定实际选择。连接地址族与网站出口地址族分别标注。"));
         if (scheme.Flag("OutputRules.Enabled")) page.Children.Add(Text("此处展示源节点关系；导出时另应用筛选、命名和排序，最终节点及顺序请查看生成预览。", 14, true));
-        if (regions.Length == 0) page.Children.Add(Card(Column(Text("先添加入口节点", 18), Action("返回节点", () => { designerStep = 1; Navigate("clients"); return Task.CompletedTask; }, true))));
-        DesignerTopology();
-        var unconnected = nodes.OfType<JsonObject>().Where(n => n.Text("kind") == "landing" && !regions.Contains(n.Text("transit_group"))).Select(n => n.Text("name")).ToArray();
-        if (unconnected.Length != 0) page.Children.Add(Card(Column(Text("需要补全连接", 18), Text(string.Join("、", unconnected) + " 尚未连接到有效入口组，请在下方调整连接。", 14, true))));
+        if (nodes.Count == 0)
+        {
+            page.Children.Add(Card(Column(Text("先添加入口节点", 18),
+                Action("返回节点", () => { GoToDesignerStep(1); return Task.CompletedTask; }, true))));
+            return;
+        }
+        var unresolved = ClientTopology.Unassigned(scheme);
+        if (unresolved.Count != 0)
+            page.Children.Add(Text("需要确认入口组：" + string.Join("、", unresolved) +
+                "。请先为入口选择地区，再为落地指定入口组。", 14));
         var connections = new List<UIElement>();
         foreach (var node in nodes.OfType<JsonObject>())
         {
@@ -155,35 +266,12 @@ public sealed partial class MainWindow
             var choice = Choice("", node, key, choices.Select(r => (r, r)), preserveMissing: true); choice.MinWidth = 180; choice.Tag = "NodeGroup." + node.Text("name");
             choice.SelectionChanged += (_, _) => DirtyScheme(); connections.Add(SettingRow(node.Text("name"), node.Text("kind") == "landing" ? "选择连接的入口组" : "选择归属的入口地区", Symbol.Link, choice));
         }
-        if (connections.Count != 0) page.Children.Add(Details("调整连接", SettingsGroup(connections.ToArray())));
-        page.Children.Add(SettingsGroup(SettingRow("业务分组", "选择各业务的默认出口", Symbol.List, Action("设置", EditBusinessGroups)), SettingRow("默认出口顺序", "选择优先使用的地区组或落地", Symbol.Sort, Action("调整", EditExitOrder))));
-    }
-    private void DesignerExport()
-    {
-        var selected = scheme!; var validated = selected.Text("Candidate.ValidationStatus") == "Passed"; var targets = selected["Targets"]!.AsObject();
-        if (!HasOutput(selected)) { page.Children.Add(Text("请先在目标页点亮需要生成的配置。", 14, true)); return; }
-        page.Children.Add(Card(SectionHeading("生成与校验", Symbol.Document, ClientSchemes.OutputLabel(selected) + " · " + selected["Nodes"]!.AsArray().Count + " 个节点 · " + (validated ? "已通过核心校验" : selected["Candidate"] == null ? "尚未生成" : selected.Text("Candidate.ValidationStatus") == "Failed" ? "校验未通过" : "待校验"))));
-        page.Children.Add(Text("操作顺序：生成配置 → 校验配置 → 通过后审阅并导出。", 16));
-        var rules = Action("筛选与命名", EditClientOutputRules); rules.Tag = "ClientOutput.Rules";
-        var previewButton = Action("预览与能力报告", PreviewClientOutput); previewButton.Tag = "ClientOutput.Preview";
-        var share = Action("分享节点链接", () => ShareClientLinks(selected)); share.Tag = "ClientShare.Open";
-        var fragments = Action("导出原生节点片段", () => ExportClientFragments(selected)); fragments.Tag = "ClientFragment.Open";
-        var output = ClientOutputRules.Preview(selected);
-        page.Children.Add(Card(Column(Text("输出处理 · " + (selected.Flag("OutputRules.Enabled") ? "已启用" : "沿用源节点"), 17), Row(rules, previewButton, share), fragments)));
-        foreach (var issue in output.Issues.Where(i => i.Severity == "Error")) page.Children.Add(Text(issue.Message, 14));
-        var generate = Action("生成配置", async () => { try { await RunBackground("正在生成配置", async token => await workbench.BuildAsync(selected, token)); RememberScheme(); } finally { Navigate("clients"); } Show("配置已生成，方案已保存。", InfoBarSeverity.Success); }, selected["Candidate"] == null); generate.IsEnabled = selected["Nodes"]!.AsArray().Count > 0 && output.Ready;
-        var validate = Action("校验配置", async () => { try { await RunBackground("正在校验配置", async token => await workbench.ValidateAsync(selected, token)); RememberScheme(); } finally { Navigate("clients"); } Show("所选客户端的核心校验通过。", InfoBarSeverity.Success); }, selected["Candidate"] != null && !validated); validate.IsEnabled = selected["Candidate"] != null;
-        page.Children.Add(Row(generate, validate)); page.Children.Add(GroupLabel("导出位置"));
-        var hint = Text(ClientSchemes.ExportHint(selected), 14); hint.Tag = "ExportPrerequisiteHint";
-        var export = Action("审阅并导出", PublishClients, true); export.IsEnabled = ClientSchemes.CanExport(selected);
-        foreach (var format in ClientSchemes.Formats(selected))
+        if (connections.Count != 0)
         {
-            var fileField = (Grid)FileField(format == "Clash" ? "Clash YAML 文件" : "sing-box JSON 文件", targets, format, true);
-            ((TextBox)fileField.Children[0]).TextChanged += (_, _) => { hint.Text = ClientSchemes.ExportHint(selected); export.IsEnabled = ClientSchemes.CanExport(selected); };
-            page.Children.Add(Card(fileField));
+            var editor = SettingsGroup(connections.ToArray());
+            page.Children.Add(unresolved.Count == 0 ? Details("调整连接", editor) : editor);
         }
-        page.Children.Add(Card(hint));
-        page.Children.Add(Text("可新建配置文件，或选择已有的独立权威文件。替换前审阅并保留恢复副本，导出后由你自行导入客户端。", 14, true));
-        pageAction.Content = export;
+        page.Children.Add(SettingsGroup(SettingRow("业务分组", "选择各业务的默认出口", Symbol.List, Action("设置", EditBusinessGroups)), SettingRow("默认出口顺序", "选择优先使用的地区组或落地", Symbol.Sort, Action("调整", EditExitOrder))));
+        if (regions.Length > 0) DesignerTopology();
     }
 }

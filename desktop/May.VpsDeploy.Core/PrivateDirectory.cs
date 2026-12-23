@@ -51,7 +51,8 @@ public sealed class PrivateDirectory(ArchiveStore store)
         if (Directory.Exists(source)) SafePath.CheckTree(source);
         if (source.Equals(target, Comparison) || Inside(source, target) || Inside(target, source)) throw new OperationException("请选择与当前目录相互独立的新文件夹。");
         if (File.Exists(target) || Directory.Exists(target) && Directory.EnumerateFileSystemEntries(target).Any()) throw new OperationException("目标目录已有文件，请选择空文件夹；不会合并或覆盖现有数据。");
-        if (new CandidatePublisher(store.Paths).Pending().Any() || store.ListInstances().Any(i => InstanceLifecycle.Read(store, i.RelativePath, i.Plan).NeedsRecovery)) throw new OperationException("存在待恢复事务，请处理完成后再迁移归档目录。");
+        InstanceLifecycle.RequirePortable(store);
+        if (new CandidatePublisher(store.Paths).Pending().Any()) throw new OperationException("存在待恢复事务，请处理完成后再迁移归档目录。");
         if (Directory.Exists(source) && Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories).Any(p => (File.GetAttributes(p) & FileAttributes.ReadOnly) != 0)) throw new OperationException("归档中有只读文件，请先核对访问权限。");
     }
     public PrivateDirectoryReview Review(string destination)

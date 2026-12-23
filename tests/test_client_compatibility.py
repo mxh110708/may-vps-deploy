@@ -18,6 +18,17 @@ class ClientCompatibilityTests(unittest.TestCase):
         self.clash = YAML(typ="safe").load((ROOT / "templates/client/clash-general.template.yaml").read_text(encoding="utf-8"))
         self.sing = json.loads((ROOT / "templates/client/sing-box-general.template.json").read_text(encoding="utf-8"))
 
+    def test_preserve_latency_group_semantics(self):
+        from build_client_authority import apply_clash_groups, apply_sing_groups
+        for fn, key, label, kind, members in (
+                (apply_clash_groups, "proxy-groups", "name", "url-test", "proxies"),
+                (apply_sing_groups, "outbounds", "tag", "urltest", "outbounds")):
+            old = {label: "Fast", "type": kind, members: ["A"], "url": "https://example.com/", "tolerance": 30}
+            doc = {key: [copy.deepcopy(old)]}
+            fn(doc, [{"name": "Fast", "members": ["B", "A"]}], ["Fast"], set())
+            old[members] = ["B", "A"]
+            self.assertEqual(doc[key], [old])
+
     def test_public_templates_and_references(self):
         validate_rendered_references(self.clash, self.sing)
         self.assertEqual(self.clash["tun"]["dns-hijack"], ["any:53", "tcp://any:53"])

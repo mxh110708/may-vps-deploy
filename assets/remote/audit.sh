@@ -27,8 +27,12 @@ disk_kib="$(df -Pk / | awk 'NR==2 {print $2}')"
 
 service_candidates=(xray sing-box docker containerd podman nginx apache2 caddy x-ui 3x-ui s-ui)
 existing_services=()
+# A busy first boot can time out D-Bus. Retry once, never interpret failure as an empty host.
+list_units() {
+  systemctl list-unit-files --no-legend | awk '{print $1}'
+}
+unit_names="$(list_units)" || unit_names="$(list_units)"
 for service in "${service_candidates[@]}"; do
-  unit_names="$(systemctl list-unit-files --no-legend 2>/dev/null | awk '{print $1}')"
   if grep -Eq "^${service}(\.service)?$" <<< "$unit_names"; then
     existing_services+=("$service")
   fi

@@ -26,7 +26,7 @@ public static class ForwardProxyHealth
             if (expected != "" && (!IPAddress.TryParse(expected, out var ip) || ip.ToString() != expected || ip.IsIPv4MappedToIPv6 || IPAddress.IsLoopback(ip) || (ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6) != (h.Text("EgressFamily") == "IPv6") || ip.Equals(IPAddress.Any) || ip.Equals(IPAddress.IPv6Any) || ip.IsIPv6Multicast || ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && ip.GetAddressBytes()[0] >= 224)) throw new OperationException("预期出口须为所选地址族的规范单播 IP；留空仍核对实际出口地址族。");
         }
     }
-    public static JsonObject Document(ArchiveStore store, JsonObject configuration)
+    public static JsonObject Document(ArchiveStore store, JsonObject configuration, JsonObject? state = null)
     {
         var rules = TcpForwarding.Rules(configuration).Where(Selected).ToArray();
         if (rules.Length > 4) throw new OperationException("每个转发组件最多 4 个协议健康组；每组使用一个受限核心进程。");
@@ -46,7 +46,7 @@ public static class ForwardProxyHealth
             }
             finally { node.Clear(); }
         }
-        var core = InboundRendering.Core(store.Paths).DeepClone().AsObject(); core.Remove("Reality");
+        var core = InboundRendering.Core(store.Paths, state).DeepClone().AsObject(); core.Remove("Reality");
         return new JsonObject { ["Version"] = 1, ["Core"] = core, ["Rules"] = entries };
     }
 }

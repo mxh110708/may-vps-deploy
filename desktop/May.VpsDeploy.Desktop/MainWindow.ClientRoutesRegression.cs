@@ -70,9 +70,16 @@ public sealed partial class MainWindow
             Require(Find<FrameworkElement>(shell).Any(e => e.Tag as string == "ClientTopology.US-West-LA Entry") && Find<TextBlock>(shell).Count(t => t.Text.StartsWith("↳ ")) >= 5, "连接图未逐项展示入口、落地和出口。");
             Require(Find<TextBlock>(shell).Any(t => t.Text.Contains("连接：IPv6")) && Find<TextBlock>(shell).Any(t => t.Text.Contains("网站出口地址族未标注")), "连接 IPv6 被误当成出口 IPv6。");
             await Capture(SafePath.Resolve(output, "client-topology.png")); proof["vertical_topology_and_address_families"] = true;
-            stage = "诊断路径选择"; var diagnose = DiagnoseClientRoute(); var picker = await WaitDialog();
-            Require(Find<ComboBox>(picker).Single(c => c.Header as string == "出口路径").Items.Count == 3, "诊断未提供具体入口和同组落地选择。");
-            Press(picker, "CloseButton"); await diagnose; Require(taskCancellation == null, "取消诊断选择仍启动了网络任务。"); proof["diagnostic_selection_cancel"] = true;
+            stage = "诊断路径选择";
+            diagnosticSelection["Entry"] = id;
+            diagnosticSelection["Landing"] = "";
+            Navigate("clients");
+            var path = DiagnosticPathSelection.Bind(scheme, diagnosticSelection);
+            Require(Find<ComboBox>(page).Single(c => c.Tag as string == "Diagnostics.Landing").Items.Count == 3, "诊断未提供具体入口和同组落地选择。");
+            var fingerprint = ArchiveStore.Fingerprint(scheme);
+            var diagnose = DiagnoseClientRoute(scheme, path); var picker = await WaitDialog();
+            Require(Find<TextBlock>(picker).Any(t => t.Text == path.Description), "审阅路径与所选入口不一致。");
+            Press(picker, "CloseButton"); await diagnose; Require(taskCancellation == null && fingerprint == ArchiveStore.Fingerprint(scheme), "取消诊断启动任务或改动方案。"); proof["diagnostic_selection_cancel"] = true;
             stage = "失效诊断提示"; var route = ClientTopology.DiagnosticRoute(scheme, "Renamed Entry", "LandingA");
             scheme["Diagnostics"] = new JsonArray(new JsonObject { ["Fingerprint"] = route.Fingerprint, ["EntryId"] = id, ["EntryName"] = "Renamed Entry", ["LandingId"] = scheme["Nodes"]![3]!.Text("Id"), ["LandingName"] = "LandingA", ["Path"] = route.Label,
                 ["Status"] = "Reachable", ["At"] = DateTimeOffset.UtcNow.ToString("O"), ["Scope"] = "合成历史结果，不发起网络请求。", ["Stages"] = new JsonArray(new JsonObject { ["Label"] = "合成阶段", ["Status"] = "Passed", ["Milliseconds"] = 12 }) });

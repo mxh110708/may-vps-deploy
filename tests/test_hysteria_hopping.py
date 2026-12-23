@@ -22,6 +22,41 @@ def functions(mappings):
     return namespace
 
 
+class KernelRelayFirewall(unittest.TestCase):
+    def setUp(self):
+        self.ns = functions([])
+        self.rule = dict(Protocol='tcp', Port=443, Target='192.0.2.10', Destination=8443, Source='198.51.100.0/24')
+        self.config = dict(Address='192.0.2.1', Rules=[self.rule])
+        self.table = ('table inet filter {\n  chain forward {\n    type filter hook forward priority 0;\n'
+                      '    policy drop;\n  }\n  chain output {\n  }\n}\n')
+
+    def test_scope_and_round_trip(self):
+        rendered = self.ns['relay_insert'](self.table, self.config)
+        self.assertEqual(self.ns['relay_spec'](rendered), self.config)
+        self.assertIn('ip saddr 198.51.100.0/24 ip daddr 192.0.2.1 tcp dport 443 counter dnat ip to 192.0.2.10:8443', rendered)
+        self.assertIn('ct original proto-dst 443 ct state established counter accept', rendered)
+        self.assertIn('policy drop;', rendered)
+        with self.assertRaises(SystemExit):
+            self.ns['relay_spec'](rendered.replace('dnat ip to 192.0.2.10', 'dnat ip to 192.0.2.11'))
+        for block in self.ns['relay_parts'](self.config):
+            rendered = rendered.replace(block, '')
+        self.assertEqual(rendered, self.table)
+
+    def test_untrusted_fields_and_overlaps(self):
+        for field, value in [('Source','0.0.0.0/0\naccept'), ('Source','10.1.2.3/8'), ('Port',True),
+                             ('Destination',0), ('Target','169.254.169.254'), ('Target','192.0.2.1'),
+                             ('Protocol','udp;accept'), ('Target','example.com')]:
+            with self.subTest(field=field, value=value), self.assertRaises((SystemExit,ValueError)):
+                self.ns['relay_parts'](dict(self.config, Rules=[dict(self.rule, **{field:value})]))
+        with self.assertRaises(SystemExit):
+            self.ns['relay_parts'](dict(self.config, Rules=[self.rule, self.rule]))
+        with mock.patch.dict(os.environ, {'VPS_PARAM_TCP_PORTS':'22,443'}), self.assertRaises(SystemExit):
+            self.ns['relay_insert'](self.table, self.config)
+        self.rule['Protocol'] = 'udp'
+        with mock.patch.dict(os.environ, {'VPS_PARAM_HYSTERIA_REDIRECTS':'[{"Ports":[443,444]}]'}), self.assertRaises(SystemExit):
+            self.ns['relay_insert'](self.table, self.config)
+
+
 class HysteriaHoppingFirewall(unittest.TestCase):
     def render(self,value):
         namespace=functions(value)

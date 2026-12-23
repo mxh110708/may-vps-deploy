@@ -5,10 +5,16 @@ namespace May.VpsDeploy.Core;
 
 public static partial class OperationsResources
 {
-    public static OperationsResourceOverview Load(ArchiveStore store, DateTimeOffset now)
+    public static OperationsResourceOverview Load(ArchiveStore store, DateTimeOffset now) =>
+        ReadSnapshot(store, now).Overview;
+
+    internal sealed record Snapshot(OperationsResourceOverview Overview, IReadOnlyList<ResourceInstance> Instances,
+        IReadOnlyList<JsonObject> Chains, IReadOnlyList<JsonObject> Tunnels, IReadOnlyList<JsonObject> Clients);
+
+    internal static Snapshot ReadSnapshot(ArchiveStore store, DateTimeOffset now, string? matchInstance = null)
     {
         var issues = new List<string>(); var instances = new List<ResourceInstance>();
-        foreach (var archived in store.ListInstances())
+        foreach (var archived in store.ScanInstances(issues.Add))
         {
             try
             {
@@ -16,10 +22,15 @@ public static partial class OperationsResources
                 var stateFile = SafePath.Resolve(root, "deployment-state.json"); var pendingFile = SafePath.Resolve(root, "operation-pending.dotnet.json");
                 var state = File.Exists(stateFile) ? ArchiveStore.ReadJson(stateFile) : new();
                 var status = InstanceLifecycle.Describe(archived.Plan, state, File.Exists(pendingFile) ? ArchiveStore.ReadJson(pendingFile) : null);
-                instances.Add(new(archived.RelativePath, archived.Plan, state, status.Managed && !status.NeedsRecovery));
+                instances.Add(new(archived.RelativePath, archived.Plan, state, status.Managed && !status.NeedsRecovery, InstancePreferences.Read(store, archived.RelativePath))
+                {
+                    Extensions = NetworkExtras.Inventory(store, archived.RelativePath, archived.Plan).ToArray()
+                });
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or OperationException) { issues.Add(archived.RelativePath + " 的状态无法安全读取；未开放维护。" ); instances.Add(new(archived.RelativePath, archived.Plan, new(), false)); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or OperationException or FormatException or System.Security.Cryptography.CryptographicException) { issues.Add(archived.RelativePath + " 的状态无法安全读取；未开放维护。" ); instances.Add(new(archived.RelativePath, archived.Plan, new(), false)); }
         }
+        var source = instances.SingleOrDefault(i => i.RelativePath == matchInstance);
+        var addresses = source == null ? null : InstanceReplacement.Addresses(source.Plan);
         List<JsonObject> Records(string directory, bool encrypted = false, string category = "")
         {
             var result = new List<JsonObject>(); var path = store.Paths.Resolve("private/" + directory);
@@ -35,9 +46,13 @@ public static partial class OperationsResources
                     var id = encrypted ? value.Text("Id") : value.Text("Configuration.Id");
                     _ = InboundCatalog.Id(id);
                     if (Path.GetFileName(file) != id + (encrypted ? ".dotnet.private.json" : ".json") || !encrypted && value.Number("Version") != 1) throw new OperationException("资源归档身份不符。");
-                    result.Add(encrypted ? ClientMetadata(value, category) : value.DeepClone().AsObject());
+                    if (category == "Scheme") ClientSchemes.CheckArchive(value, file);
+                    var metadata = encrypted ? ClientMetadata(value, category) : value.DeepClone().AsObject();
+                    if (encrypted && addresses != null)
+                        InstanceReplacement.MarkClientReferences(metadata, value, addresses);
+                    result.Add(metadata);
                 }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or OperationException or System.Security.Cryptography.CryptographicException or FormatException) { issues.Add(directory + " 有归档无法安全读取；影响清单可能不完整，请先核对。"); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or OperationException or System.Security.Cryptography.CryptographicException or FormatException) { issues.Add(directory + "/" + Path.GetFileName(file) + " 无法安全读取，影响清单可能不完整，请先核对。"); }
                 finally { value?.Clear(); }
             }
             return result;
@@ -47,10 +62,9 @@ public static partial class OperationsResources
             .Concat(tunnels.Where(WireGuardTunnels.Pending).SelectMany(r => WireGuardTunnels.Instances(r["Configuration"]!.AsObject()))).ToHashSet(StringComparer.OrdinalIgnoreCase);
         instances = instances.Select(i => pendingHosts.Contains(i.RelativePath) ? i with { CanMaintain = false } : i).ToList();
         var clients = Records("client-schemes", true, "Scheme").Concat(Records("client-node-groups", true, "Group")).ToArray();
-        return Build(instances, now, chains, tunnels, clients, issues);
+        return new(Build(instances, now, chains, tunnels, clients, issues), instances, chains, tunnels, clients);
     }
-    // Read protected documents directly. The overview must not call workbench
-    // List(), which can upgrade and save older layouts as a side effect.
+    // Project only the metadata needed by the resource index. Never return raw client documents.
     public static JsonObject ClientMetadata(JsonObject source, string category)
     {
         _ = InboundCatalog.Id(source.Text("Id"));

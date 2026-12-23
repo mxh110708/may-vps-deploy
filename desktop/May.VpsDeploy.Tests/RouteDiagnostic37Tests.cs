@@ -27,8 +27,57 @@ internal sealed partial class BoundaryTests
         ["Status"] = "Reachable", ["Profile"] = new string('a', 64), ["EntryEgress"] = new JsonObject { ["Address"] = "192.0.2.123", ["Family"] = "IPv4", ["Verified"] = false },
         ["Stages"] = new JsonArray(new JsonObject { ["Id"] = "Tcp", ["Status"] = "Passed", ["Milliseconds"] = ms }, new JsonObject { ["Id"] = "EntryHttps", ["Status"] = "Passed", ["Milliseconds"] = ms * 2 }, new JsonObject { ["Id"] = "RemoteLeg", ["Status"] = "NotMeasured", ["Detail"] = "synthetic-private-should-not-leak" })
     };
+    private void DiagnosticSelectionExperience(Fixture f)
+    {
+        var scheme = Diagnostic37Scheme(f.Paths);
+        var nodes = scheme["Nodes"]!.AsArray();
+        var selection = new JsonObject { ["Monitor"] = true };
+        var single = DiagnosticPathSelection.Bind(scheme, selection);
+        Check(single.Entry?.Name == "Entry" && single.Landing == null && single.Issue == null, "single entry unavailable");
+        ClientNodeImport.Apply(scheme, ClientNodeImport.Preview(
+            "anytls://synthetic@alternate.example:443?sni=alternate.example#EntryB", scheme, "US-West-LA Entry", "entry"));
+        ClientNodeImport.Apply(scheme, ClientNodeImport.Preview(
+            "anytls://synthetic@other.example:443?sni=other.example#Europe", scheme, "Europe Entry", "entry"));
+        var before = ArchiveStore.Fingerprint(scheme);
+        var empty = DiagnosticPathSelection.Bind(scheme, new JsonObject());
+        Check(empty.Entry == null && empty.Issue != null && empty.Landings.Count == 0, "multiple entries silently picked the first");
+        selection["Entry"] = nodes[2]!.Text("Id");
+        selection["Landing"] = nodes[1]!.Text("Id");
+        var editor = DiagnosticPathSelection.Bind(scheme, selection);
+        var workbench = DiagnosticPathSelection.Bind(scheme.DeepClone().AsObject(), selection);
+        Check(editor.Description == workbench.Description && workbench.Entry?.Name == "EntryB" &&
+            workbench.Landing?.Name == "Landing" && workbench.Issue == null, "handoff lost selected route");
+        var report = new JsonObject { ["EntryId"] = nodes[2]!.Text("Id"), ["LandingId"] = nodes[1]!.Text("Id") };
+        Check(workbench.Includes(report) && !workbench.Includes(new JsonObject { ["EntryId"] = nodes[2]!.Text("Id") }),
+            "entry-only and chained histories mixed");
+        selection["Entry"] = nodes[0]!.Text("Id");
+        var sameRegion = DiagnosticPathSelection.Bind(scheme, selection);
+        Check(sameRegion.Landing?.Name == "Landing" && !sameRegion.Includes(report), "same-group switch lost landing or reused other entry history");
+        selection["Entry"] = nodes[3]!.Text("Id");
+        var other = DiagnosticPathSelection.Bind(scheme, selection);
+        Check(other.Issue != null && other.Landings.Count == 0 && selection.Text("Landing") != "", "cross-region switch silently changed egress");
+        selection["Landing"] = "";
+        Check(DiagnosticPathSelection.Bind(scheme, selection).Issue == null, "explicit entry-only choice blocked");
+        Check(before == ArchiveStore.Fingerprint(scheme), "choosing a diagnostic route changed the draft");
+        nodes[3]!["name"] = "Europe renamed";
+        Check(DiagnosticPathSelection.Bind(scheme, selection).Entry?.Name == "Europe renamed", "rename lost selection");
+        nodes.RemoveAt(3);
+        Check(DiagnosticPathSelection.Bind(scheme, selection).Issue != null, "missing entry silently replaced");
+        selection["Entry"] = nodes[0]!.Text("Id");
+        selection["Landing"] = nodes[1]!.Text("Id");
+        nodes.RemoveAt(1);
+        Check(DiagnosticPathSelection.Bind(scheme, selection).Issue != null, "missing landing silently bypassed");
+        selection["History"] = "previous";
+        var fresh = DiagnosticPathSelection.Bind(Diagnostic37Scheme(f.Paths), selection);
+        Check(fresh.Entry?.Name == "Entry" && fresh.Landing == null && selection.Text("History") == "" && selection.Flag("Monitor"),
+            "scheme switch retained stale identities or cleared preferences");
+        nodes[1]!["Id"] = nodes[0]!.Text("Id");
+        Refuses(() => DiagnosticPathSelection.Bind(scheme, selection), "duplicate IDs silently selected a route");
+    }
+
     private async Task RouteDiagnostic37Model(Fixture f)
     {
+        DiagnosticSelectionExperience(f);
         var scheme = Diagnostic37Scheme(f.Paths); var before = ArchiveStore.Fingerprint(scheme);
         var plan = RouteDiagnostics.Plan(f.Store, scheme, "Entry", "Landing");
         Check(plan.Segments.Count == 0 && plan.Instances.Count == 0 && ArchiveStore.Fingerprint(scheme) == before, "external path gained guessed remote segments or mutated scheme");
@@ -39,10 +88,15 @@ internal sealed partial class BoundaryTests
         Check(!report.ToJsonString().Contains("synthetic-private") && !report.ToJsonString().Contains("synthetic-diagnostic-only") && report.Text("Protocol") != "", "report persisted raw errors or node credentials");
         Check(report["Stages"]!.AsArray().Last()!.Text("Kind") == "NotMeasured" && report["Stages"]!.AsArray().Last()!["Milliseconds"] == null, "unmeasured remote leg got fabricated milliseconds");
         Check(RouteDiagnostics.Current(f.Store, scheme, report), "same path was incorrectly stale");
+        Check(RouteDiagnostics.Current(f.Store, scheme, plan), "unchanged reviewed plan refused");
+        var otherScheme = scheme.DeepClone().AsObject();
+        otherScheme["Id"] = Guid.NewGuid().ToString("N");
+        Check(!RouteDiagnostics.Current(f.Store, otherScheme, plan), "review carried across schemes");
         var renamed = scheme.DeepClone().AsObject(); renamed["Nodes"]![0]!["name"] = "Renamed";
         Check(RouteDiagnostics.Current(f.Store, renamed, report), "display rename invalidated measured connection identity");
         renamed["Nodes"]![1]!["sing_box"]!["password"] = "changed";
         Check(!RouteDiagnostics.Current(f.Store, renamed, report), "changed authentication reused historical health");
+        Check(!RouteDiagnostics.Current(f.Store, renamed, plan), "changed route accepted after review");
         renamed["Nodes"]!.AsArray().RemoveAt(1); Check(!RouteDiagnostics.Current(f.Store, renamed, report), "removed landing kept current report");
         var history = new RouteDiagnosticHistory(f.Store); history.Append(plan.SchemeId, report);
         Check(history.Read(plan.SchemeId).Count == 1 && !File.ReadAllText(history.FileName(plan.SchemeId)).Contains("192.0.2.123"), "history was lost or not protected");

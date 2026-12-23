@@ -18,6 +18,22 @@ public static class ClientSchemes
         foreach (var group in layout["business_groups"]!.AsArray().OfType<JsonObject>())
         { var old = group.Text("default"); group["default"] = names.GetValueOrDefault(old, removed?.Contains(old) == true ? "" : old); Replace(group, "order"); }
     }
+    // Validate references without upgrading a persisted document during impact checks.
+    public static void CheckArchive(JsonObject scheme, string file, bool normalizeInMemory = false)
+    {
+        var id = scheme.Text("Id");
+        if (!Guid.TryParseExact(id, "N", out var parsed) || id != parsed.ToString("N") ||
+            Path.GetFileName(file) != id + ".dotnet.private.json")
+            throw new OperationException("方案身份与归档不符，请核对方案文件。");
+        if (scheme["Nodes"] is not JsonArray nodes || nodes.Any(n => n is not JsonObject) ||
+            scheme["Layout"] is not JsonObject layout || layout["business_groups"] is not JsonArray groups ||
+            groups.Any(g => g is not JsonObject))
+            throw new OperationException("方案节点或业务组布局损坏。");
+        _ = OutputLabel(scheme);
+        if (layout.Text("business_policy") != "GoogleServices.v1")
+            UpgradeLayout(normalizeInMemory ? scheme : new JsonObject { ["Layout"] = layout.DeepClone() });
+    }
+
     public static bool UpgradeLayout(JsonObject scheme)
     {
         if (scheme["Layout"] is not JsonObject layout || layout["business_groups"] is not JsonArray groups) throw new OperationException("方案缺少业务组布局。");
@@ -33,7 +49,7 @@ public static class ClientSchemes
         var microsoft = groups.Select((g, i) => (Name: g.Text("name"), Index: i)).FirstOrDefault(g => g.Name == "Microsoft Services", (Name: "", Index: -1)).Index;
         groups.Insert(academic >= 0 ? academic + 1 : microsoft >= 0 ? microsoft : groups.Count, google);
         layout["business_policy"] = "GoogleServices.v1";
-        scheme.Remove("Candidate"); return true;
+        ClientDraftState.Invalidate(scheme); return true;
     }
     public static bool MoveNode(JsonObject scheme, int sourceIndex, int insertionIndex)
     {
@@ -41,17 +57,10 @@ public static class ClientSchemes
         if (sourceIndex < 0 || sourceIndex >= nodes.Count || insertionIndex < 0 || insertionIndex > nodes.Count) throw new OperationException("节点排序位置无效。");
         var target = insertionIndex > sourceIndex ? insertionIndex - 1 : insertionIndex;
         if (sourceIndex == target) return false;
-        var node = nodes[sourceIndex]!; nodes.RemoveAt(sourceIndex); nodes.Insert(target, node); scheme.Remove("Candidate"); return true;
+        var node = nodes[sourceIndex]!; nodes.RemoveAt(sourceIndex); nodes.Insert(target, node); ClientDraftState.Invalidate(scheme); return true;
     }
-    public static string ExportHint(JsonObject scheme)
-    {
-        if (scheme["Nodes"] is not JsonArray nodes || nodes.Count == 0) return "先添加节点，再生成配置 → 校验配置 → 审阅并导出。";
-        if (scheme["Candidate"] == null) return "下一步：点击“生成配置”，再点击“校验配置”；通过校验后才能审阅并导出。";
-        if (scheme.Text("Candidate.ValidationStatus") != "Passed") return scheme.Text("Candidate.ValidationStatus") == "Failed" ? "校验未通过：" + scheme.Text("Candidate.ValidationError", "请查看失败原因，修正后重新生成并校验。") : "下一步：点击“校验配置”；所有所选目标通过校验后才能审阅并导出。";
-        if (Formats(scheme).Any(format => scheme.Text("Targets." + format) == "")) return "校验已通过。请填写每个所选目标的导出位置，然后审阅并导出。";
-        return "所选目标已通过校验，导出位置已填写，可以审阅并导出。修改节点或连接后需要重新生成并校验。";
-    }
-    public static bool CanExport(JsonObject scheme) => scheme.Text("Candidate.ValidationStatus") == "Passed" && Formats(scheme).All(format => scheme.Text("Targets." + format) != "");
+    public static string ExportHint(JsonObject scheme) => ClientDraftState.Export(scheme).Hint;
+    public static bool CanExport(JsonObject scheme) => ClientDraftState.Export(scheme).CanReview;
     public static JsonObject New(AppPaths paths) => new()
     {
         ["Id"] = Guid.NewGuid().ToString("N"), ["Name"] = "新方案", ["OutputClients"] = "Both", ["Nodes"] = new JsonArray(), ["SourceMode"] = "GenericTemplate",
@@ -84,9 +93,10 @@ public static class ClientSchemes
             foreach (var format in formats)
                 if (node![format == "Clash" ? "clash" : "sing_box"] is not JsonObject config || config.Text(format == "Clash" ? "name" : "tag") != node.Text("name"))
                     throw new OperationException("节点缺少所选客户端的配置，请补充节点或重新读取来源。");
-        var regions = layout.Strings("region_groups").Where(region => nodes.Any(n => n!.Text("kind") == "entry" && n.Text("region_group") == region)).ToArray();
+        var regions = ClientTopology.Regions(scheme).Select(r => r.Name).ToArray();
         if (regions.Length == 0) throw new OperationException("至少需要一个入口节点及地区组。");
-        foreach (var node in nodes.Where(n => n!.Text("kind") == "landing")) if (!regions.Contains(node!.Text("transit_group"))) throw new OperationException("落地节点需要连接到有可用节点的入口组。");
+        if (ClientTopology.Unassigned(scheme).Count != 0)
+            throw new OperationException("存在未分配入口组的节点，请在连接与分组中确认归属。");
         var groups = new JsonArray();
         void Group(string name, IEnumerable<string> members) => groups.Add(new JsonObject { ["name"] = name, ["members"] = new JsonArray(members.Distinct().Select(x => (JsonNode?)JsonValue.Create(x)).ToArray()) });
         foreach (var region in regions) Group(region, nodes.Where(n => n!.Text("kind") == "entry" && n.Text("region_group") == region).Select(n => n!.Text("name")));

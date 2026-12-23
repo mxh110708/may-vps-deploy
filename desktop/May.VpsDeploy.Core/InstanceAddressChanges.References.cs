@@ -152,7 +152,7 @@ public static partial class InstanceAddressChanges
                     if (instance.Plan[component] != null && !JsonNode.DeepEquals(instance.Plan[component], after[component]))
                     {
                         Add(component, instance.Plan[component]!, after[component]!, state.Text(component + ".RemoteHash"));
-                        if (component is "TcpForwarding" or "UdpForwarding" && TcpForwarding.Rules(after[component]!.AsObject()).Any(ForwardProxyHealth.Selected)) resources[^1]!["AfterProbeHealth"] = ForwardProxyHealth.Document(stage, after[component]!.AsObject());
+                        if (component is "TcpForwarding" or "UdpForwarding" && TcpForwarding.Rules(after[component]!.AsObject()).Any(ForwardProxyHealth.Selected)) resources[^1]!["AfterProbeHealth"] = ForwardProxyHealth.Document(stage, after[component]!.AsObject(), state);
                     }
                 foreach (var (role, name) in ProtocolFiles)
                 {

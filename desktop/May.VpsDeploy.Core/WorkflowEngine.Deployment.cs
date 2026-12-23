@@ -7,7 +7,7 @@ public sealed partial class WorkflowEngine
 {
     private static void Supported(JsonObject audit)
     {
-        if (audit.Text("OsId") != "debian" || audit.Text("OsVersion") is not ("12" or "13") || audit.Text("Architecture") != "x86_64") throw new OperationException("目前只支持 Debian 12/13 amd64 目标。");
+        _ = TargetPlatform.Require(audit);
     }
     private async Task Import(Context c)
     {
@@ -60,6 +60,8 @@ public sealed partial class WorkflowEngine
             InstallationVersions.ApplyPlan(c.Plan, versions, components, selection.Text("Source"));
             c.State["InstallationVersionPin"] = ArchiveStore.Fingerprint(selection);
         }
+        if (TargetPlatform.Arm(c.State) && selection.Text("Source") == "Latest")
+            throw new OperationException("ARM64 不接受 amd64 的在线版本选择。");
         if (c.Request.Kind == OperationKind.Resume && c.State.Text("Engine") != "dotnet-v1") throw new OperationException("旧驱动的未完成计划需由维护者核对转换，不能直接重放。");
         if (c.Request.Kind == OperationKind.Resume && InstanceLifecycle.Describe(c.Plan, c.State, c.Pending).Managed) throw new OperationException("该实例已完成部署或接入，不能作为草稿重放。", code: "DeploymentAlreadyComplete", nextAction: "在实例页选择具体维护操作。");
         if (c.Request.Kind == OperationKind.Resume && c.State.Text("DeploymentTransaction.Status") == "RolledBack")
@@ -90,6 +92,8 @@ public sealed partial class WorkflowEngine
             var r = await c.Run("audit.sh", bootstrap: true);
             var audit = new JsonObject { ["OsId"] = RemoteAssets.Marker(r.Output, "OS_ID"), ["OsVersion"] = RemoteAssets.Marker(r.Output, "OS_VERSION"), ["Architecture"] = RemoteAssets.Marker(r.Output, "ARCH"), ["MemoryKiB"] = long.Parse(RemoteAssets.Marker(r.Output, "MEMORY_KIB")), ["ExistingServices"] = RemoteAssets.Marker(r.Output, "EXISTING_SERVICES", false), ["NftRuleLines"] = int.Parse(RemoteAssets.Marker(r.Output, "NFT_LINES")) };
             Supported(audit);
+            if (TargetPlatform.Require(audit) == "arm64" && selection.Text("Source") == "Latest")
+                throw new OperationException("ARM64 仅支持固定版本。");
             if (audit.Text("ExistingServices") != "" || audit.Number("NftRuleLines") != 0) throw new OperationException("检测到已有服务或防火墙，新机流程已停止，未覆盖。");
             c.State["Audit"] = audit; ArchiveStore.WriteJson(c.File("initial-audit.json"), audit);
         });
@@ -148,8 +152,9 @@ public sealed partial class WorkflowEngine
         {
             var token = await user.SecretAsync("Komari Agent Token", c.Cancellation) ?? throw new OperationCanceledException();
             var version = versions;
-            var parameters = new Dictionary<string, string> { ["ENDPOINT"] = c.Plan.Text("Komari.Endpoint"), ["TOKEN"] = token, ["NODE_NAME"] = c.Plan.Text("NodeName"), ["VERSION"] = version.Text("komari_agent.version"), ["ASSET_NAME"] = version.Text("komari_agent.assets.amd64.name"), ["SHA256"] = version.Text("komari_agent.assets.amd64.sha256") };
-            if (version.Text("komari_agent.assets.amd64.url") != "") parameters["DOWNLOAD_URL"] = version.Text("komari_agent.assets.amd64.url");
+            var asset = "komari_agent.assets." + TargetPlatform.Asset(c.State, versions, "komari_agent");
+            var parameters = new Dictionary<string, string> { ["ENDPOINT"] = c.Plan.Text("Komari.Endpoint"), ["TOKEN"] = token, ["NODE_NAME"] = c.Plan.Text("NodeName"), ["VERSION"] = version.Text("komari_agent.version"), ["ASSET_NAME"] = version.Text(asset + ".name"), ["SHA256"] = version.Text(asset + ".sha256") };
+            if (version.Text(asset + ".url") != "") parameters["DOWNLOAD_URL"] = version.Text(asset + ".url");
             await c.Run("komari-agent.sh", parameters, true, 900, "KOMARI_OK");
             RecordInstalledProgram(c, "komari_agent", versions);
             c.Secrets["KomariAgent"] = new JsonObject { ["Token"] = token }; c.State["KomariInstalled"] = true;

@@ -39,7 +39,7 @@ public sealed partial class MainWindow
             await RegressionFill(Input(form, "TcpForward.GroupFailures.0"), "3"); groupToggle.IsChecked = false; groupToggle.IsChecked = true;
             Require(Input(form, "TcpForward.BackupAddress.0").Text == "2001:db8::21" && Input(form, "TcpForward.GroupHold.0").Text == "30", "主备开关丢失备用或恢复草稿。");
             await RegressionSelect(Find<ComboBox>(form).Single(c => c.Tag as string == "TcpForward.ProxyProtocol.0"), 2);
-            await Invoke(form, "TcpForward.Copy.0"); await Task.Delay(50); Require(Input(form,"TcpForward.Target.1").Text == "192.0.2.20" && Input(form,"TcpForward.Port.1").Text == "0" && Find<ComboBox>(form).Single(c => c.Tag as string == "TcpForward.ProxyProtocol.1").SelectedIndex == 2, "复制映射丢失目标／PROXY或复用了冲突端口。");
+            await Invoke(form, "TcpForward.Copy.0"); await Task.Delay(50); Require(Input(form,"TcpForward.Target.1").Text == "192.0.2.20" && Input(form,"TcpForward.Port.1").Text == "22000" && Find<ComboBox>(form).Single(c => c.Tag as string == "TcpForward.ProxyProtocol.1").SelectedIndex == 2, "复制映射丢失目标／PROXY或复用了冲突端口。");
             Require(Input(form,"TcpForward.BackupAddress.1").Text == "2001:db8::21", "复制规则丢失备用目标。");
             Require(Find<Button>(form).Count(b => (b.Tag as string)?.StartsWith("TcpForward.Remove.") == true) == 2, "规则没有竖向增加。");
             await Invoke(form, "TcpForward.Remove.1"); await Task.Delay(50); Require(Input(form, "TcpForward.Port.0").Text == "55001", "移除另一规则丢失已有草稿。");

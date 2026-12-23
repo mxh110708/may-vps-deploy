@@ -191,6 +191,20 @@ try {
     Check (($ui.elements.name -join ' ').Contains($kernelCatalog.Prebuilt.Sha256) -and ($ui.elements.name -join ' ') -match '应用内置预编译包' -and ($ui.elements.name -join ' ') -match '不安装编译依赖') 'native review shows embedded package digest and no VPS compilation'
     Send 'ui.capture' @{name='native-google-kernel-review.png'} | Out-Null
     Click '返回'; $null=Wait-Ui {param($ui) -not $ui.dialog}; Choose 'BBR 版本' 'Current'
+    Click 'access'; Click '新建使用者'; $null=Wait-Ui {param($ui) $ui.dialog -eq '使用者资料'}
+    Set-Text '别名' 'native-recipient'; Set-Text '分组' 'example-group'; Click '保存'
+    $null=Wait-Ui {param($ui) -not $ui.dialog -and ($ui.elements.name -join ' ') -match 'native-recipient'}
+    Click 'resources'; Choose '实例与关联资源' 'Example/Managed-Demo/May-VPS-Deploy'
+    Click '更多筛选、批量维护与高级网络扩展'; Click '所选实例 · 高级网络扩展（试验）'
+    foreach ($feature in @('SNI 端口复用','WireGuard 客户端','整机与端口带宽管理','nftables 高性能转发')) {
+        Click $feature; $ui=Wait-Ui {param($ui) $ui.dialog -eq $feature}
+        $operation=Control '操作' 'ComboBox'
+        Check ($operation.value -eq 'inspect' -and 'apply' -in $operation.choices.value -and ($ui.elements.name -join ' ') -match 'Managed-Demo') "$feature opens on selected host in read-only mode"
+        Click '返回'; $null=Wait-Ui {param($ui) -not $ui.dialog}
+    }
+    Click 'access'; Click '编辑资料'; $null=Wait-Ui {param($ui) $ui.dialog -eq '使用者资料'}
+    Check ((Control '别名' 'TextBox').value -eq 'native-recipient' -and (Control '分组' 'TextBox').value -eq 'example-group') 'local recipient survives page changes'
+    Click '返回'; $null=Wait-Ui {param($ui) -not $ui.dialog}
     Send 'suite.run' | Out-Null
     # The aggregate now includes the policy, resource and native-output suites.
     # Keep a finite three-minute budget and report the active phase on failure.

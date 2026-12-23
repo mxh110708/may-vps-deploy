@@ -11,9 +11,6 @@ public sealed partial class MainWindow
 {
     private void DesignerNodeGroups()
     {
-        var save = Action("保存节点组", SaveClientNodeGroup); save.Tag = "ClientGroups.Save";
-        var reuse = Action("复用节点组", ReuseClientNodeGroup); reuse.Tag = "ClientGroups.Reuse";
-        page.Children.Add(Card(Column(Text("可复用节点组", 17), Text("节点和入口依赖一起保存，供多个方案使用；各方案手动同步更新。", 14, true), Row(save, reuse))));
         if (scheme!["GroupReferences"] is not JsonArray refs || refs.Count == 0) return;
         page.Children.Add(SettingsGroup(refs.OfType<JsonObject>().Select(reference => (UIElement)SettingRow(reference.Text("Name"), "已关联 · 导出前核对组版本与节点来源", Symbol.Library,
             Row(Action("同步预览", () => ReviewClientNodeGroup(reference.Text("Id"))), Action("解除关联", async () =>

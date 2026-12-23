@@ -181,7 +181,8 @@ def apply_clash_groups(document: dict[str, Any], groups: list[dict[str, Any]], o
     for definition in groups:
         name = str(definition["name"])
         item = by_name.get(name, {"name": name, "type": "select"})
-        item["type"] = "select"
+        if item.get("type") not in {"select", "url-test"}:
+            fail("ClientGroupTypeConflict: cannot convert a custom Clash group to select")
         item["proxies"] = normalize_members(list(definition.get("members") or []), "clash")
         by_name[name] = item
     ordered: list[dict[str, Any]] = []
@@ -204,16 +205,20 @@ def apply_sing_groups(document: dict[str, Any], groups: list[dict[str, Any]], or
     generated = {str(item['name']) for item in groups}
     outbounds = [item for item in list(document.get("outbounds") or [])
                  if not (item.get("type") in {"selector", "urltest"} and str(item.get("tag")) in remove)]
-    selectors = {str(item.get("tag")): item for item in outbounds if item.get("type") == "selector"}
-    non_selectors = [item for item in outbounds if item.get("type") != "selector"
-                     and not (item.get("type") == "urltest" and str(item.get("tag")) in generated)]
+    def managed(item):
+        return item.get("type") == "selector" or (item.get("type") == "urltest" and str(item.get("tag")) in generated)
+
+    if any(str(item.get("tag")) in generated and not managed(item) for item in outbounds):
+        fail("ClientGroupTypeConflict: generated group collides with a non-selector outbound")
+    selectors = {str(item.get("tag")): item for item in outbounds if managed(item)}
+    non_selectors = [item for item in outbounds if not managed(item)]
     for definition in groups:
         name = str(definition["name"])
         item = selectors.get(name, {"type": "selector", "tag": name})
-        item["type"] = "selector"
         item["tag"] = name
         item["outbounds"] = normalize_members(list(definition.get("members") or []), "sing_box")
-        item["default"] = item["outbounds"][0]
+        if item["type"] == "selector":
+            item["default"] = item["outbounds"][0]
         selectors[name] = item
     ordered: list[dict[str, Any]] = []
     emitted: set[str] = set()
@@ -221,7 +226,7 @@ def apply_sing_groups(document: dict[str, Any], groups: list[dict[str, Any]], or
         if name in selectors and name not in emitted:
             ordered.append(selectors[name]); emitted.add(name)
     for item in outbounds:
-        if item.get("type") == "selector":
+        if managed(item):
             name = str(item.get("tag"))
             if name not in emitted:
                 ordered.append(selectors[name]); emitted.add(name)

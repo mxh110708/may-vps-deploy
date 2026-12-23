@@ -70,8 +70,16 @@ internal sealed partial class BoundaryTests
         var node = new JsonObject { ["Id"] = Guid.NewGuid().ToString("N"), ["name"] = "My own name", ["clash"] = pair.Clash.DeepClone(), ["sing_box"] = pair.SingBox.DeepClone(), ["ManagedOrigin"] = ManagedNodeSources.Origin(sources.Relative(sourcePlan), pair) };
         var external = node.DeepClone().AsObject(); external.Remove("ManagedOrigin"); external["Id"] = Guid.NewGuid().ToString("N"); external["name"] = "External";
         var scheme = new JsonObject { ["Id"] = sourceId, ["Name"] = "AddressScheme", ["Nodes"] = new JsonArray(node, external), ["Candidate"] = new JsonObject { ["ValidationStatus"] = "Passed" }, ["ExportTargets"] = new JsonObject { ["Clash"] = "external.yaml" } };
+        scheme["Layout"] = ClientSchemes.New(sources.Paths)["Layout"]!.DeepClone();
         var path = sources.Paths.Resolve("private/client-schemes/" + sourceId + ".dotnet.private.json"); sources.Store.WriteSecret(path, scheme);
         var options = InstanceAddressChanges.Options(sourcePlan); options["IPv4"] = "192.0.2.31";
+        var futureLayout = scheme.DeepClone().AsObject();
+        futureLayout["Layout"]!["business_policy"] = "FuturePolicy.v2";
+        sources.Store.WriteSecret(path, futureLayout);
+        Refuses(() => InstanceAddressChanges.Prepare(sources.Store, new(OperationKind.InstanceAddress, sources.Relative(sourcePlan), options)),
+            "address change ignored a future client layout");
+        Check(JsonNode.DeepEquals(sources.Store.ReadSecret(path), futureLayout), "address preparation changed unknown layout");
+        sources.Store.WriteSecret(path, scheme);
         var prepared = InstanceAddressChanges.Prepare(sources.Store, new(OperationKind.InstanceAddress, sources.Relative(sourcePlan), options));
         var change = prepared.Document["Files"]!.AsArray().Single(p => p!.Text("Path").StartsWith("client-schemes/"))!["After"]!;
         var managed = change["Nodes"]!.AsArray()[0]!;

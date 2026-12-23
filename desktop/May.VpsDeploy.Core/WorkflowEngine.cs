@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 
 namespace May.VpsDeploy.Core;
 
-public sealed partial class WorkflowEngine(ArchiveStore store, IRemoteSessionFactory connections, IManagedKeyStore keys, IUserInteraction user, IProtocolValidation validation, INetworkMeasurement? network = null, ITcpForwardValidation? tcpForwarding = null, IUdpForwardValidation? udpForwarding = null, IMonitorReadProbe? monitorRead = null, ITcpChainValidation? tcpChains = null, IInboundValidation? inboundValidation = null) : IOperationWorkflow
+public sealed partial class WorkflowEngine(ArchiveStore store, IRemoteSessionFactory connections, IManagedKeyStore keys, IUserInteraction user, IProtocolValidation validation, INetworkMeasurement? network = null, ITcpForwardValidation? tcpForwarding = null, IUdpForwardValidation? udpForwarding = null, IMonitorReadProbe? monitorRead = null, ITcpChainValidation? tcpChains = null, IInboundValidation? inboundValidation = null) : IOperationWorkflow, IBudgetChannel
 {
     private readonly RemoteAssets assets = new(store.Paths);
     private ArchiveStore Store => store;
@@ -29,6 +29,7 @@ public sealed partial class WorkflowEngine(ArchiveStore store, IRemoteSessionFac
         if (initial) DeploymentPlans.Validate(plan, request.Kind == OperationKind.ConnectExisting);
         var stateFile = SafePath.Resolve(directory, "deployment-state.json");
         var state = File.Exists(stateFile) ? ArchiveStore.ReadJson(stateFile) : new JsonObject { ["SchemaVersion"] = 1, ["CurrentManagementPort"] = plan.Number("Server.BootstrapSshPort"), ["Modules"] = new JsonObject(), ["BackupDirectories"] = new JsonObject() };
+        TargetPlatform.Guard(state, request);
         var secretsFile = SafePath.Resolve(directory, "secrets.dotnet.private.json");
         var secrets = File.Exists(secretsFile) ? store.ReadSecret(secretsFile) : File.Exists(SafePath.Resolve(directory, "deployment-secrets.private.json")) ? ArchiveStore.ReadJson(SafePath.Resolve(directory, "deployment-secrets.private.json")) : new JsonObject();
         await using var context = new Context(this, request, taskId, directory, plan, state, secrets, progress, cancellationToken);

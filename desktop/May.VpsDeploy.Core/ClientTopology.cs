@@ -15,6 +15,14 @@ public sealed record ClientDiagnosticRoute(JsonObject Entry, JsonObject? Landing
 
 public static class ClientTopology
 {
+    public static IReadOnlyList<string> Unassigned(JsonObject scheme)
+    {
+        var active = Regions(scheme).Select(r => r.Name).ToHashSet(StringComparer.Ordinal);
+        return scheme["Nodes"]!.AsArray().OfType<JsonObject>()
+            .Where(n => !active.Contains(n.Text(n.Text("kind") == "landing" ? "transit_group" : "region_group")))
+            .Select(n => n.Text("name")).ToArray();
+    }
+
     public static IReadOnlyList<ClientRegion> Regions(JsonObject scheme)
     {
         var nodes = scheme["Nodes"]!.AsArray().OfType<JsonObject>().ToArray();

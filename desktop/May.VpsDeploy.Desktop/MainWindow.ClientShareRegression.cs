@@ -39,9 +39,12 @@ public sealed partial class MainWindow
                 var until = DateTimeOffset.UtcNow.AddSeconds(5); while (!predicate() && DateTimeOffset.UtcNow < until) { shell.UpdateLayout(); await Task.Delay(30); } Require(predicate(), "分享操作未完成。");
             }
             var checks = Find<CheckBox>(dialog).Where(c => (c.Tag as string)?.StartsWith("ClientShare.Node.") == true).ToArray();
-            Require(checks.Length == 3 && checks.Count(c => c.IsEnabled && c.IsChecked == true) == 1 && Find<TextBlock>(dialog).Any(t => t.Text.Contains("不能完整保留 ECH")) && Find<TextBlock>(dialog).Any(t => t.Text.Contains("依赖客户端入口")), "不支持节点未逐项禁用或解释。");
+            Require(checks.Length == 3 && checks.Count(c => c.IsEnabled) == 1 && Find<TextBlock>(dialog).Any(t => t.Text.Contains("不能完整保留 ECH")) && Find<TextBlock>(dialog).Any(t => t.Text.Contains("依赖客户端入口")), "不支持节点未逐项禁用或解释。");
             Require(!string.Join('\n', Find<TextBlock>(dialog).Select(t => t.Text)).Contains("synthetic-share-"), "分享预览包含鉴权内容。");
-            Click("ClientShare.None"); Require(!Find<Button>(dialog).Single(b => b.Tag as string == "ClientShare.Copy").IsEnabled && !Find<Button>(dialog).Single(b => b.Tag as string == "ClientShare.Save").IsEnabled, "空选择仍允许复制或保存。");
+            Require(checks.All(c => c.IsChecked == false) &&
+                !Find<Button>(dialog).Single(b => b.Tag as string == "ClientShare.Copy").IsEnabled &&
+                !Find<Button>(dialog).Single(b => b.Tag as string == "ClientShare.Save").IsEnabled, "分享窗口默认选中节点或允许空导出。");
+            Click("ClientShare.All"); Click("ClientShare.None"); Require(!Find<Button>(dialog).Single(b => b.Tag as string == "ClientShare.Copy").IsEnabled && !Find<Button>(dialog).Single(b => b.Tag as string == "ClientShare.Save").IsEnabled, "空选择仍允许复制或保存。");
             Click("ClientShare.All"); Click("ClientShare.Copy"); await Until(() => copies == 1); Require(copied!.Contains("#Share-ShareEntry") && !copied.Contains("synthetic-share-b") && !copied.Contains("synthetic-share-c"), "复制未遵循筛选命名或包含被阻止节点。");
             Find<ComboBox>(dialog).Single(c => c.Tag as string == "ClientShare.Format").SelectedIndex = 1; Click("ClientShare.Copy"); await Until(() => copies == 2); Require(ClientSubscriptions.Decode(copied!).StartsWith("anytls://"), "Base64 分享无法还原。");
             Find<TextBox>(dialog).Single(t => t.Tag as string == "ClientShare.FileName").Text = "../foreign.txt"; Click("ClientShare.Save"); await Until(() => Find<TextBlock>(dialog).Any(t => t.Tag as string == "ClientShare.Status" && t.Text.Contains("不含路径"))); Require(!File.Exists(paths.Resolve("foreign.txt")), "分享文件名逃逸目录。");

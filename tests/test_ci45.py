@@ -53,6 +53,79 @@ class Selection(unittest.TestCase):
         self.assertTrue(p["macos"])
         self.assertTrue(p["linux"])
 
+    def test_read_only_edits_get_only_their_existing_behavior_checks(self):
+        cases = {
+            "Infrastructure/ClientSchemeCatalog.cs": ["foundation", "scheme-catalog"],
+            "Core/DiagnosticPathSelection.cs": ["foundation", "diagnostics"],
+            "Core/InstanceReplacement.cs": ["foundation", "resources"],
+            "Core/InstanceFeatureUsage.cs": ["foundation"],
+        }
+        for suffix, expected in cases.items():
+            with self.subTest(suffix=suffix):
+                p = plan.classify(["desktop/May.VpsDeploy." + suffix])
+                self.assertEqual(p["core_groups"], expected)
+                self.assertTrue(p["desktop"] and p["linux"] and p["macos"])
+                self.assertFalse(p["contracts"] or p["legacy"] or p["installer"] or p["full"])
+                self.assertEqual(len(p["windows_matrix"]["include"]), 1)
+                result.check_gate(needs_for(p))
+
+    def test_focused_fixture_mapping_is_exact_and_union_is_order_independent(self):
+        sources = list(plan.LOCAL_CHECKS)
+        fixtures = list(plan.FIXTURE_CHECKS)
+        for path in sources + fixtures:
+            self.assertTrue((ROOT / path).is_file(), path)
+        checks = plan.classify(fixtures)
+        self.assertFalse(checks["desktop"] or checks["macos"] or checks["linux"])
+        expected = ["foundation", "scheme-catalog", "diagnostics", "resources"]
+        self.assertEqual(checks["core_groups"], expected)
+        for paths in (sources + fixtures, fixtures + sources, sources * 2):
+            p = plan.classify(paths)
+            self.assertEqual(p["windows_matrix"]["include"],
+                             [{"shard": "foundation-forwarding", "groups": expected}])
+            result.check_gate(needs_for(p))
+        # A newly introduced client fixture still selects its parent family.
+        self.assertIn("clients", plan.classify(["desktop/May.VpsDeploy.Tests/ClientSchemeCatalogMoreTests.cs"])["core_groups"])
+
+    def test_writes_recovery_and_unrecognised_implementation_paths_stay_broad(self):
+        for suffix in ("Infrastructure/ClientWorkbench.cs", "Infrastructure/ClientWorkbench.OutputReview.cs",
+                       "Core/Storage.cs", "Core/ClientSourceBarrier.cs", "Core/InstanceLifecycle.cs",
+                       "Core/WorkflowEngine.Maintenance.cs", "Core/DiagnosticPathSelection.More.cs",
+                       "Infrastructure/nested/ClientSchemeCatalog.cs"):
+            with self.subTest(suffix=suffix):
+                p = plan.classify(list(plan.LOCAL_CHECKS) + ["desktop/May.VpsDeploy." + suffix])
+                self.assertEqual(p["core_groups"], list(plan.GROUPS))
+                self.assertTrue(p["contracts"] and p["linux"] and p["macos"] and p["desktop"])
+                result.check_gate(needs_for(p))
+
+    def test_parent_absorbs_focused_checks_and_full_plan_keeps_original_groups(self):
+        partial = plan.classify(list(plan.LOCAL_CHECKS) + ["desktop/May.VpsDeploy.Tests/ClientRouteTests.cs"])
+        self.assertEqual(partial["core_groups"], ["foundation", "clients", "resources"])
+        result.check_gate(needs_for(partial))
+        for paths, forced in ((list(plan.LOCAL_CHECKS), True), (list(plan.LOCAL_CHECKS) + ["unknown"], False)):
+            p = plan.classify(paths, full=forced)
+            self.assertTrue(p["full"])
+            self.assertEqual(p["core_groups"], list(plan.GROUPS))
+            self.assertEqual(len(p["windows_matrix"]["include"]), 3)
+            result.check_gate(needs_for(p))
+
+    def test_gate_rejects_missing_or_duplicated_targeted_checks(self):
+        for groups in (["foundation"], ["foundation", "resources", "resources"], ["resources"],
+                       ["foundation", "resources", "operations"]):
+            needs = needs_for(plan.classify(["desktop/May.VpsDeploy.Core/InstanceReplacement.cs"]))
+            outputs = needs["plan"]["outputs"]
+            if groups != ["foundation"]:
+                outputs["core_groups"] = json.dumps(groups)
+            outputs["windows_matrix"] = json.dumps({"include": [{"groups": groups}]})
+            with self.assertRaises(ValueError):
+                result.check_gate(needs)
+
+    def test_gate_rejects_switching_off_a_selected_core_job(self):
+        needs = needs_for(plan.classify(["desktop/May.VpsDeploy.Tests/InstanceReplacementTests.cs"]))
+        needs["plan"]["outputs"]["core"] = "false"
+        needs["core"]["result"] = "skipped"
+        with self.assertRaises(ValueError):
+            result.check_gate(needs)
+
     def test_installer_and_update_changes_select_lifecycle(self):
         for path in ("assets/installer/Desktop.iss", "src/VpsDeploy.Update.psm1",
                      "desktop/May.VpsDeploy.Windows/WindowsUpdates.cs", "scripts/New-VpsReleasePackage.ps1"):
@@ -281,6 +354,39 @@ class GatesAndRunner(unittest.TestCase):
             env = run.runtime_environment(ROOT, "Windows")
             self.assertEqual(env["MAY_TEST_PYTHON"], sys.executable)
             self.assertTrue(env["MAY_TEST_XRAY"].endswith("xray.exe"))
+
+    def test_focused_steps_are_real_entry_points_and_dont_download_unused_cores(self):
+        program = (ROOT / "desktop/May.VpsDeploy.Tests/Program.cs").read_text(encoding="utf-8")
+        with mock.patch.object(run.platform, "system", return_value="Windows"):
+            for name, (_, flag) in plan.FOCUSED.items():
+                with self.subTest(name=name):
+                    self.assertIn('args.Contains("' + flag + '")', program)
+                    groups = run.selected_groups(json.dumps(["foundation", name]))
+                    commands = [command for _, command, _ in run.steps_for("dotnet", ROOT, groups)]
+                    self.assertEqual(sum(cmd[-1] == flag for cmd in commands), 1)
+                    self.assertFalse(any("-Xray" in cmd for cmd in commands))
+                    self.assertEqual(any("scripts/ci/Initialize-ClientCores.ps1" in cmd for cmd in commands),
+                                     name == "diagnostics")
+                    self.assertFalse(any("--group" in cmd and cmd[-1] != "foundation" for cmd in commands))
+            for name in ("clients", "xhttp", "chains", "udp", "server-stream"):
+                commands = [cmd for _, cmd, _ in run.steps_for("dotnet", ROOT, [name])]
+                self.assertTrue(any("-Xray" in cmd for cmd in commands), name)
+            commands = [cmd for _, cmd, _ in run.steps_for("dotnet", ROOT, ["outbound"])]
+            self.assertEqual(sum("scripts/ci/Initialize-ClientCores.ps1" in cmd for cmd in commands), 1)
+            self.assertTrue(any("-AddressRuntime" in cmd for cmd in commands))
+
+    def test_full_windows_shard_prepares_cores_once_and_still_runs_address_and_stream_checks(self):
+        with mock.patch.object(run.platform, "system", return_value="Windows"):
+            commands = [cmd for _, cmd, _ in run.steps_for("dotnet", ROOT, plan.SHARDS["streams-udp"])]
+        init = [cmd for cmd in commands if "scripts/ci/Initialize-ClientCores.ps1" in cmd]
+        self.assertEqual(len(init), 1)
+        self.assertIn("-AddressRuntime", init[0])
+        self.assertLess(next(i for i, cmd in enumerate(commands) if cmd[:2] == ["dotnet", "build"]),
+                        commands.index(init[0]))
+        for flag in ("--outbound-address-only", "--server-stream-only", "--server-xhttp-only"):
+            self.assertEqual(sum(flag in cmd for cmd in commands), 1)
+        for group in ("xhttp", "udp"):
+            self.assertEqual(sum(cmd[-2:] == ["--group", group] for cmd in commands), 1)
 
     def test_chains_no_longer_spawn_eight_phase_processes(self):
         steps = run.steps_for("dotnet", ROOT, ["chains"])

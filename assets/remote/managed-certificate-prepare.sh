@@ -2,10 +2,16 @@
 set -euo pipefail
 : "${VPS_PARAM_EXPECTED_TRANSACTION:?}"
 export DEBIAN_FRONTEND=noninteractive
-if ! /usr/bin/python3 -c 'import certbot.main, certbot_dns_cloudflare'; then
+packages=(certbot ca-certificates openssl)
+check='import certbot.main'
+if [[ ${VPS_PARAM_CERT_PROVIDER:-Cloudflare} != Http01 ]]; then
+  packages+=(python3-certbot-dns-cloudflare)
+  check+=', certbot_dns_cloudflare'
+fi
+if ! /usr/bin/python3 -c "$check"; then
   apt-get -o DPkg::Lock::Timeout=60 update -qq >/dev/null
   vps_transaction_check
-  apt-get -o DPkg::Lock::Timeout=60 install -y -qq certbot python3-certbot-dns-cloudflare ca-certificates openssl >/dev/null
+  apt-get -o DPkg::Lock::Timeout=60 install -y -qq "${packages[@]}" >/dev/null
 fi
-/usr/bin/python3 -c 'import certbot.main, certbot_dns_cloudflare'
+/usr/bin/python3 -c "$check"
 printf '%s\n' VPSDEPLOY_CERTIFICATE_PREPARED

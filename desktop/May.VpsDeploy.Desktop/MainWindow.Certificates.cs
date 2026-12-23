@@ -20,7 +20,12 @@ public sealed partial class MainWindow
             rows.Children.Clear(); error.Text = "";
             if (selection.Text("Action") == "Issue")
             {
-                foreach (var (field, title) in new[] { ("Name", "证书名称"), ("Zone", "Cloudflare 区域域名"), ("Email", "ACME 联系邮箱"), ("Domains", "证书域名（逗号或换行分隔，最多8个）") }) { var input = Field(title, draft, field); input.Tag = "Certificates." + field; rows.Children.Add(input); }
+                var provider = Choice("域名验证方式", draft, "Provider", [("Cloudflare", "DNS-01 · Cloudflare"), ("Http01", "HTTP-01 · 临时监听 TCP 80")]);
+                provider.SelectionChanged += (_, _) => Refresh();
+                rows.Children.Add(provider);
+                if (draft.Text("Provider") == "Http01") rows.Children.Add(Text("须将所有域名指向本机，保持公网 TCP 80 可达、空闲。禁止通配符，不需要 DNS 令牌。", 13, true));
+                foreach (var (field, title) in new[] { ("Name", "证书名称"), ("Zone", "根域名（DNS 验证填区域名）"), ("Email", "ACME 联系邮箱"), ("Domains", "证书域名（逗号或换行分隔，最多8个）") }) { var input = Field(title, draft, field); input.Tag = "Certificates." + field; rows.Children.Add(input); }
+                if (draft.Text("Provider") == "Http01") return;
                 var propagation = Field("DNS 等待时间（10–300秒）", draft, "Propagation", numeric: true); propagation.Tag = "Certificates.Propagation"; rows.Children.Add(propagation);
             }
             else
@@ -37,7 +42,7 @@ public sealed partial class MainWindow
             if (selection.Text("Action") is "Issue" or "RotateToken") { var token = Field("Cloudflare Token 私密文件路径", draft, "TokenFile"); token.Tag = "Certificates.TokenFile"; rows.Children.Add(token); }
         }
         action.SelectionChanged += (_, _) => Refresh(); Refresh();
-        var panel = Column(Text("Cloudflare DNS-01 通过现有 Certbot 插件申请；同一区域最多8个域名，可使用单层通配符。首次申请后在「管理入站」选择该证书。VPS 独立定时检查续期，关闭 Deploy 后仍可运行；续期重启当前启用的引用入站，已有连接可能短暂重连。停用续期保留现有证书。", 14, true), action, rows, error);
+        var panel = Column(Text("支持 Cloudflare DNS-01 和 HTTP-01。同一根域名最多 8 个名称，仅 DNS-01 支持单层通配符。首次申请后在「管理入站」选择该证书。VPS 独立定时检查续期，关闭 Deploy 后仍可运行；续期重启当前启用的引用入站，已有连接可能短暂重连。停用续期保留现有证书。", 14, true), action, rows, error);
         var dialog = OperationDialog("托管证书与自动续期", DialogScroll(panel), "审阅"); JsonObject? options = null;
         dialog.PrimaryButtonClick += (_, args) =>
         {
@@ -45,8 +50,8 @@ public sealed partial class MainWindow
             {
                 var issuing = selection.Text("Action") == "Issue"; var certificate = certificates.SingleOrDefault(c => c.Text("Id") == selection.Text("Id"));
                 if (!issuing && certificate == null) throw new OperationException("请选择已保存的托管证书。");
-                var policy = issuing ? ManagedCertificates.Policy(draft.Text("Zone"), draft.Text("Email"), draft.Text("Domains").Split([',', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), draft.Number("Propagation")) : certificate!["Managed"]!.AsObject();
-                options = ManagedCertificates.Options(InstanceState(relative), selection.Text("Action"), issuing ? freshId : certificate!.Text("Id"), issuing ? draft.Text("Name") : certificate!.Text("Name"), policy, selection.Text("Action") is "Issue" or "RotateToken" ? draft.Text("TokenFile") : "");
+                var policy = issuing ? ManagedCertificates.Policy(draft.Text("Zone"), draft.Text("Email"), draft.Text("Domains").Split([',', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), draft.Text("Provider") == "Http01" ? 30 : draft.Number("Propagation"), draft.Text("Provider")) : certificate!["Managed"]!.AsObject();
+                options = ManagedCertificates.Options(InstanceState(relative), selection.Text("Action"), issuing ? freshId : certificate!.Text("Id"), issuing ? draft.Text("Name") : certificate!.Text("Name"), policy, policy.Text("Provider") == "Cloudflare" && selection.Text("Action") is ("Issue" or "RotateToken") ? draft.Text("TokenFile") : "");
                 ManagedCertificates.Prepare(store, new(OperationKind.ManagedCertificate, relative, options));
             }
             catch (OperationException e) { error.Text = e.Message; args.Cancel = true; }

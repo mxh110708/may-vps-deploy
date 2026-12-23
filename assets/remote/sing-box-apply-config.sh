@@ -22,13 +22,18 @@ install -o root -g sing-box -m 0640 "$temporary" "$config"
 systemctl enable sing-box.service
 systemctl restart sing-box.service
 systemctl is-active --quiet sing-box.service
-sleep 1
-grep -q sing-box <<< "$(ss -H -lntp "sport = :${VPS_PARAM_LANDING_PORT}")" || {
-  echo 'sing-box TCP listener is missing.' >&2
-  exit 1
-}
-grep -q sing-box <<< "$(ss -H -lnup "sport = :${VPS_PARAM_LANDING_PORT}")" || {
-  echo 'sing-box UDP listener is missing.' >&2
-  exit 1
-}
+# Type=simple reports active before the sockets are ready on slower hosts.
+deadline=$((SECONDS + 20))
+while true; do
+  systemctl is-active --quiet sing-box.service
+  if grep -q sing-box <<< "$(ss -H -lntp "sport = :${VPS_PARAM_LANDING_PORT}")" &&
+     grep -q sing-box <<< "$(ss -H -lnup "sport = :${VPS_PARAM_LANDING_PORT}")"; then
+    break
+  fi
+  if (( SECONDS >= deadline )); then
+    echo 'sing-box TCP/UDP listeners did not become ready.' >&2
+    exit 1
+  fi
+  sleep 0.25
+done
 printf 'VPSDEPLOY_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"

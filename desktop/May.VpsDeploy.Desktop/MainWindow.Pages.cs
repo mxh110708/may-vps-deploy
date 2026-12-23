@@ -85,23 +85,18 @@ public sealed partial class MainWindow
         var dialog = new ContentDialog { XamlRoot = shell.XamlRoot, RequestedTheme = ElementTheme.Dark, Title = "读取现有配置", Content = panel, PrimaryButtonText = "读取", CloseButtonText = "取消" };
         if (await ShowDialog(dialog) != ContentDialogResult.Primary) return;
         var fingerprints = new JsonObject(); foreach (var format in ClientSchemes.Formats(selected)) { if (!File.Exists(sources.Text(format))) throw new OperationException("请选择存在的来源文件。"); fingerprints[format] = ClientSchemes.SourceFingerprint(sources.Text(format)); }
-        JsonArray nodes = new(); await RunBackground("读取来源配置", async token => nodes = await workbench.ReadSourcesAsync(sources.Text("Clash"), sources.Text("SingBox"), token));
-        if (nodes.Count == 0) throw new OperationException("来源中未找到受支持的 Reality、AnyTLS 或 Shadowsocks 节点。");
-        foreach (var format in ClientSchemes.Formats(selected)) { if (fingerprints.Text(format) != ClientSchemes.SourceFingerprint(sources.Text(format))) throw new OperationException("读取期间来源发生变化。"); selected[format] = sources.Text(format); }
-        selected["SourceMode"] = "ExistingAuthority"; selected["SourceFingerprints"] = fingerprints; selected["Sources"] = new JsonObject(); selected.Remove("TemplateReference");
-        selected["AuthorityNodes"] = new JsonArray(nodes.Select(n => (JsonNode?)JsonValue.Create(n!.Text("name"))).ToArray());
-        var names = selected["Nodes"]!.AsArray().Select(n => n!.Text("name")).ToHashSet();
-        foreach (var node in nodes)
-        {
-            if (!names.Add(node!.Text("name")))
-            {
-                var retained = selected["Nodes"]!.AsArray().Single(n => n!.Text("name") == node.Text("name"))!; retained["AuthorityName"] = node.Text("name"); continue;
-            }
-            var copy = node!.DeepClone(); copy["region_group"] = "US-West-LA Entry"; copy["AuthorityName"] = copy.Text("name");
-            if (!selected["Layout"]!.Strings("region_groups").Contains(copy.Text("transit_group"))) copy["transit_group"] = "US-West-LA Entry";
-            selected["Nodes"]!.AsArray().Add(copy);
-        }
-        DirtyScheme();
+        JsonArray nodes = new();
+        await RunBackground("读取来源配置", async token =>
+            nodes = await workbench.ReadSourcesAsync(sources.Text("Clash"), sources.Text("SingBox"), token,
+                selected["Layout"]!.Strings("region_groups")));
+        var draft = ClientDraftState.WithSources(selected, sources, fingerprints, nodes);
+        var added = draft["Nodes"]!.AsArray().Count - selected["Nodes"]!.AsArray().Count;
+        var unresolved = ClientTopology.Unassigned(draft).Count;
+        scheme = draft;
+        GoToDesignerStep(unresolved > 0 ? 2 : 1);
+        var summary = $"已添加 {added} 个节点，保留 {nodes.Count - added} 个同名节点的原设置。";
+        if (unresolved > 0) summary += $"有 {unresolved} 个节点的入口组无法确认，请手动分配。";
+        Show(summary, unresolved > 0 ? InfoBarSeverity.Warning : InfoBarSeverity.Success);
     }
     private async Task EditNode(int? index)
     {

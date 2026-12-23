@@ -59,13 +59,13 @@ public sealed partial class MainWindow
                 var proxyModel = new JsonObject { ["Mode"] = rule.Text("ProxyProtocol", "None") };
                 var proxy = Choice("PROXY 输出（目标须支持，并用 TLS 证书握手验收）", proxyModel, "Mode", [("None", "关闭 · 普通 TCP 转发"), ("v1", "发送 PROXY v1"), ("v2", "发送 PROXY v2 · TCP 地址，无 TLV")]); proxy.Tag = "TcpForward.ProxyProtocol." + i;
                 proxy.SelectionChanged += (_, _) => { if (proxyModel.Text("Mode") == "None") rule.Remove("ProxyProtocol"); else rule["ProxyProtocol"] = proxyModel.Text("Mode"); };
-                var copy = Action("复制为另一入口／目标", () => { var duplicate = ForwardTargetGroups.CopyRule(rule); duplicate["Name"] = "TCP 转发副本"; duplicate["ListenPort"] = 0; rules.Add(duplicate); Refresh(); return Task.CompletedTask; }); copy.Tag = "TcpForward.Copy." + i; copy.IsEnabled = rules.Count < TcpForwarding.MaximumRules;
+                var copy = Action("复制为另一入口／目标", () => { var duplicate = ForwardTargetGroups.CopyRule(rule); duplicate["Name"] = "TCP 转发副本"; duplicate["ListenPort"] = SuggestPort(relative, plan, "TcpForwarding", configuration, duplicate); rules.Add(duplicate); Refresh(); return Task.CompletedTask; }); copy.Tag = "TcpForward.Copy." + i; copy.IsEnabled = rules.Count < TcpForwarding.MaximumRules;
                 var remove = Action("移除此规则", () => { rules.RemoveAt(index); Refresh(); return Task.CompletedTask; }); remove.Tag = "TcpForward.Remove." + i;
                 rows.Children.Add(Card(Column(Text("转发 " + (i + 1), 17), name, enabled, Fields(family, port), Fields(target, targetPort), sources, proxy, ForwardProxyReceiveEditor(rule, i, receiveDrafts, plan), checkType, checks, ForwardGroupEditor(rule, "TcpForward", i, InstanceState(relative)["TcpForwarding"] as JsonObject), copy, remove)));
             }
             if (add != null) add.IsEnabled = rules.Count < TcpForwarding.MaximumRules;
         }
-        add = Action("添加 TCP 转发", () => { rules.Add(TcpForwarding.NewRule()); Refresh(); return Task.CompletedTask; }); add.Tag = "TcpForward.Add";
+        add = Action("添加 TCP 转发", () => { var fresh = TcpForwarding.NewRule(); fresh["ListenPort"] = SuggestPort(relative, plan, "TcpForwarding", configuration, fresh); rules.Add(fresh); Refresh(); return Task.CompletedTask; }); add.Tag = "TcpForward.Add";
         Refresh();
         var editor = Column(rows, add); operation.SelectionChanged += (_, _) => editor.Visibility = model.Text("Action") == "Apply" ? Visibility.Visible : Visibility.Collapsed;
         var dialog = OperationDialog("独立 TCP 端口转发", DialogScroll(Column(Text("每条监听映射一个明确目标，最多16条；仅 TCP。默认 PROXY 输出取 socket 来源，输入头仍是普通数据；显式启用接收后，只采信可信中转及允许客户端网段内的完整头部。目标须支持 PROXY 且只信任本转发端，TLS 证书验收保留。实际连接白名单应放行此电脑，启用接收还须将其列入可信中转。普通来源白名单的 0.0.0.0/0、::/0 表示全网，但可信中转禁止全网。确认前不连接或修改 VPS。", 14, true), operation, editor, error)), "审阅");

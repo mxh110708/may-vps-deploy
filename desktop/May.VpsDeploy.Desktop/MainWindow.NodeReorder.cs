@@ -62,7 +62,13 @@ public sealed partial class MainWindow
             KeyDown += (_, args) => { if (args.Key is VirtualKey.Escape or VirtualKey.Up or VirtualKey.Down) { Key?.Invoke(args.Key); args.Handled = true; } };
         }
     }
-    private static StackPanel NodeDescription(JsonNode node) => Column(Text(node.Text("name")), Text(node.Text("kind") == "landing" ? "落地 · 连接 " + node.Text("transit_group") : "入口 · " + node.Text("region_group"), 13, true));
+    private static StackPanel NodeDescription(JsonNode node)
+    {
+        var landing = node.Text("kind") == "landing";
+        var group = node.Text(landing ? "transit_group" : "region_group");
+        var label = group == "" ? "待分配入口组" : landing ? "连接 " + group : group;
+        return Column(Text(node.Text("name")), Text((landing ? "落地 · " : "入口 · ") + label, 13, true));
+    }
     private UIElement ReorderableNodeRow(JsonObject selected, JsonArray nodes, int index, FrameworkElement actions)
     {
         var session = nodeDragSession; var node = nodes[index]!;

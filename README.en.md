@@ -1,4 +1,4 @@
-> Current version: **v0.9.44** pins official sing-box to **1.14.8** and May Core/Route to **1.14.8-may.1**, retaining rounds 39–44, immutable HTTPS template/rule caches and separate direct/next-hop address-family policies. See the [synchronization record](docs/UPSTREAM-SING-BOX-1.14.8-2026-12-10.zh-CN.md). Updating Deploy does not install or reload proxy applications or upgrade VPS services.
+> Current version: **v0.9.45** pins official sing-box to **1.14.8** and May Core/Route to **1.14.8-may.1**, retaining rounds 39–44, immutable HTTPS template/rule caches and separate direct/next-hop address-family policies. See the [synchronization record](docs/UPSTREAM-SING-BOX-1.14.8-2026-12-10.zh-CN.md). Updating Deploy does not install or reload proxy applications or upgrade VPS services.
 
 # May VPS Deploy
 
@@ -12,7 +12,7 @@ A Windows desktop tool for deploying and maintaining Debian VPS instances, proxy
 
 ## Scope
 
-The supported desktop target is Windows 10 2004 or later / Windows 11 amd64. Remote lifecycle acceptance targets Debian 12/13 amd64. The packaged application bundles .NET, WinUI and its configuration helper; PowerShell, Python and a development SDK are not required for normal desktop use.
+The supported desktop target is Windows 10 2004 or later / Windows 11 amd64. Remote targets include Debian 12/13 amd64, pinned components on Debian 12/13 ARM64 and Ubuntu 24.04 LTS amd64. See [platform limits and network extensions](docs/NETWORK-EXTENSIONS.zh-CN.md) and [local grants and offline delivery](docs/LOCAL-ACCESS.zh-CN.md). The packaged application bundles .NET, WinUI and its configuration helper; PowerShell, Python and a development SDK are not required for normal desktop use.
 
 This documentation baseline is **v0.9.42**. A repository branch is not proof of the version installed on your computer.
 

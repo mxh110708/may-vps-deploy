@@ -61,7 +61,7 @@ public static partial class InstanceAddressChanges
             var recoveredDocument = r["Document"]!.DeepClone().AsObject();
             return new(recoveredDocument, ClientSchemes.SourceFingerprint(RecordFile(store.Paths, request.Options.Text("Id"))), "恢复换址 · " + recoveredDocument["Hosts"]!.AsArray().Count + " 台参与实例\n只恢复原事务记录的资源；主机身份、远端或本地内容不符时停止，不重新执行换址。");
         }
-        var instances = store.ListInstances().ToArray();
+        var instances = store.RequireCompleteInstances();
         var target = instances.SingleOrDefault(i => i.RelativePath == request.InstanceRelativePath);
         if (target.Plan == null || !InstanceLifecycle.Read(store, target.RelativePath, target.Plan).Managed) throw new OperationException("请先完成实例接入。");
         if (request.Options.Text("IPv6") == "" && target.Plan.Text("Server.IPv6") != "") throw new OperationException("本轮不删除已有 IPv6；保留当前值或填写替换地址。");
@@ -75,6 +75,10 @@ public static partial class InstanceAddressChanges
             map[old] = next;
         }
         if (map.Count == 0) throw new OperationException("地址没有变化。");
+        if (map.ContainsKey(target.Plan.Text("Server.IPv4")))
+            NetworkExtras.GuardReferences(store, target.RelativePath, target.Plan);
+        if (InstancePreferences.Read(store, request.InstanceRelativePath)["Mappings"] is JsonObject { Count: > 0 })
+            throw new OperationException("本机有外部交付映射。请先核对并清除映射，换址后再确认新地址与端口。");
         var hosts = new JsonArray(); var files = new JsonArray(); var notices = new JsonArray();
         void FileChange(string path, JsonObject before, JsonObject after, bool secret)
         {
@@ -121,7 +125,9 @@ public static partial class InstanceAddressChanges
             var dir = store.Paths.Resolve("private/" + group); if (!Directory.Exists(dir)) continue; SafePath.CheckTree(dir);
             foreach (var path in Directory.EnumerateFiles(dir, "*.json"))
             {
-                var before = store.ReadSecret(path); var next = before.DeepClone().AsObject();
+                var before = store.ReadSecret(path);
+                if (group == "client-schemes") ClientSchemes.CheckArchive(before, path);
+                var next = before.DeepClone().AsObject();
                 foreach (var node in (next["Nodes"] as JsonArray ?? []).OfType<JsonObject>())
                 {
                     var origin = (node["ManagedOrigin"] ?? node["InboundOrigin"] ?? node["ForwardedOrigin"]) as JsonObject;

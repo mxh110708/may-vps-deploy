@@ -79,17 +79,25 @@ public static class RouteDiagnostics
         ManagedNodeSources.Verify(store, new JsonArray(nodes.Where(n => n["ManagedOrigin"] != null).Select(n => n["ManagedOrigin"]!.DeepClone()).ToArray()));
         ForwardedNodeSources.VerifyNodes(store, nodes);
     }
-    public static bool Current(ArchiveStore store, JsonObject scheme, JsonObject report)
+    public static bool Current(ArchiveStore store, JsonObject scheme, JsonObject report) =>
+        report.Text("Status") != "SourceChanged" &&
+        MatchesRoute(store, scheme, report.Text("EntryId"), report.Text("LandingId"), report.Text("SourceFingerprint"));
+
+    public static bool Current(ArchiveStore store, JsonObject scheme, RouteDiagnosticPlan reviewed) =>
+        scheme.Text("Id") == reviewed.SchemeId && MatchesRoute(store, scheme, reviewed.Route.Entry.Text("Id"),
+            reviewed.Route.Landing?.Text("Id") ?? "", reviewed.SourceFingerprint);
+
+    private static bool MatchesRoute(ArchiveStore store, JsonObject scheme, string entryId, string landingId, string fingerprint)
     {
         RouteDiagnosticPlan? plan = null;
         try
         {
             var nodes = scheme["Nodes"]!.AsArray().OfType<JsonObject>().ToArray();
-            var entry = nodes.SingleOrDefault(n => n.Text("Id") == report.Text("EntryId"));
-            var landing = report.Text("LandingId") == "" ? null : nodes.SingleOrDefault(n => n.Text("Id") == report.Text("LandingId"));
-            if (entry == null || report.Text("LandingId") != "" && landing == null) return false;
+            var entry = nodes.SingleOrDefault(n => n.Text("Id") == entryId);
+            var landing = landingId == "" ? null : nodes.SingleOrDefault(n => n.Text("Id") == landingId);
+            if (entry == null || landingId != "" && landing == null) return false;
             plan = Plan(store, scheme, entry.Text("name"), landing?.Text("name"));
-            return report.Text("Status") != "SourceChanged" && plan.SourceFingerprint == report.Text("SourceFingerprint");
+            return plan.SourceFingerprint == fingerprint;
         }
         catch (Exception e) when (e is OperationException or IOException or UnauthorizedAccessException or InvalidOperationException) { return false; }
         finally { plan?.Clear(); }
@@ -105,11 +113,38 @@ public static class RouteDiagnostics
     {
         "Dns" => "本机 DNS", "Tcp" => "本机 → 入口 TCP", "Core" => "隔离核心准备", "TransportTls" => "入口 TLS／协商",
         "EntryHttps" => "入口协议与 HTTPS 出口（合并阶段）", "EntryUdp" => "入口应用 UDP DNS 回程", "ChainHttps" => "经客户端落地的协议与 HTTPS 出口（合并阶段）",
+        "EntryAddress" => "入口出口地址核对", "ChainAddress" => "落地出口地址核对",
+        "EntryFamily" => "入口出口地址族核对", "ChainFamily" => "落地出口地址族核对",
         "Preparation" => "诊断准备", "Source" => "来源复核", "NetworkContext" => "观测网络变化", "Monitor" => "监测旁证读取",
         "RemoteLeg" => "入口 → 客户端落地的纯远端 RTT", "Udp" => "QUIC 单独端口检查",
         _ when id.StartsWith("Entry.", StringComparison.Ordinal) || id.StartsWith("Landing.", StringComparison.Ordinal) => "受管远端分段",
         _ => "未独立测量"
     };
+    public static string FailureHint(string id) => id switch
+    {
+        "Dns" => "先核对入口主机名和本机解析结果。",
+        "Tcp" => "先核对入口地址、监听和网络可达性。此时尚未验证代理协议。",
+        "TransportTls" => "请核对入口域名、证书与传输协商。",
+        "Core" => "请核对隔离核心版本、配置和本机监听状态。",
+        "EntryHttps" => "入口协议与出口请求未通过。请核对入口配置、凭据和检测网站可达性。",
+        "ChainHttps" => "请核对入口到落地的连接、落地协议和检测网站可达性。无法单独判定鉴权失败。",
+        "EntryUdp" => "入口的 UDP DNS 回程未通过，请核对协议支持和目标可达性。",
+        "EntryAddress" or "ChainAddress" => "已收到有效地址，但与预期出口不符。请核对所选路径和节点的预期地址。",
+        "EntryFamily" or "ChainFamily" => "实际出口地址族与标注不符，请核对网站出口的 IPv4／IPv6 设置。",
+        "Source" or "NetworkContext" => "检查期间来源或网络发生变化，请核对后重测。",
+        _ => "请结合分段结果核对，不能仅凭失败阶段确定原因。"
+    };
+
+    public static string ExitLabel(JsonObject report, string key)
+    {
+        if (report[key] is not JsonObject exit) return "未取得出口地址";
+        var prefix = key == "EntryEgress" ? "Entry" : "Chain";
+        var mismatch = (report["Stages"] as JsonArray ?? []).OfType<JsonObject>().Any(s =>
+            s.Text("Status") == "Failed" && (s.Text("Id") == prefix + "Address" || s.Text("Id") == prefix + "Family"));
+        var status = mismatch ? "与预期不符" : exit.Flag("Verified") ? "与预期一致" : "仅观测，未核验预期身份";
+        return exit.Text("Address") + " / " + exit.Text("Family") + " · " + status;
+    }
+
     public static string EvidenceStatus(string status) => status switch { "Connected" => "连接通过", "RouteAvailable" => "路由可选", "Passed" => "通过", "Failed" => "未通过", "Cancelled" => "已取消", _ => "未测量" };
     public static JsonArray MonitorEvidence(RouteDiagnosticPlan plan, MonitorReadConnection? connection, MonitorReadSnapshot? snapshot, DateTimeOffset now, bool failed)
     {

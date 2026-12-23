@@ -150,6 +150,8 @@ public static class TcpForwarding
         if (request.Options.Text("Action") == "Check" && ArchiveStore.Fingerprint(config) != ArchiveStore.Fingerprint(plan["TcpForwarding"] ?? Empty())) throw new OperationException("只读检查只能核对已保存的转发配置。");
         if (Rules(config).Any(r => r.Text("Validation.Type") == "TcpChain")) throw new OperationException("跨实例规则只能由跨实例编排统一管理。");
         ValidateCandidate(plan, config, state);
+        if (request.Options.Text("Action") == "Apply")
+            new InstancePorts(InstancePreferences.Read(store, request.InstanceRelativePath)).CheckPolicy(plan, "TcpForwarding", config);
         foreach (var rule in Rules(config).Where(r => r.Flag("Enabled") && r.Text("Validation.Type") == "Proxy")) _ = ProxyNode(store, rule);
         _ = ForwardProxyHealth.Document(store, config);
         var action = request.Options.Text("Action");
@@ -163,18 +165,10 @@ public static class TcpForwarding
     {
         ForwardTargetGroups.ValidateLoops(plan, config);
         state ??= new JsonObject();
-        var reserved = new HashSet<int> { plan.Number("Ports.SshPrimary"), plan.Number("Ports.SshRescue"), plan.Number("Server.BootstrapSshPort") };
-        foreach (var port in InboundCatalog.Items(plan["InboundModel"] as JsonObject ?? InboundCatalog.Empty(), "Inbounds").SelectMany(Hysteria2Ports.ListenerPorts)) reserved.Add(port);
-        foreach (var (role, fields) in new[] { ("RealityEntry", new[] { "Ports.XrayPrimary", "Ports.XrayBackup" }), ("AnyTlsEntry", new[] { "Ports.AnyTlsPrimary" }), ("ShadowsocksLanding", new[] { "Ports.LandingShadowsocks" }) })
-            if (plan.Flag("ProtocolInventory." + role + ".Installed", DeploymentPlans.Uses(plan, role))) foreach (var field in fields) reserved.Add(plan.Number(field));
-        if (plan.Text("Reality.TargetMode") == "LocalOwnedTls") reserved.Add(plan.Number("Reality.LocalHttpsPort"));
-        if (state.Flag("KomariController.Installed")) reserved.Add(plan.Number("KomariController.Port", 25774));
-        if (state.Flag("Cloudflared.Installed")) reserved.Add(plan.Number("Cloudflared.MetricsPort", 20241));
-        if (plan.Number("MayMonitorServer.Port") > 0) reserved.Add(plan.Number("MayMonitorServer.Port"));
+        InstancePorts.CheckConflicts(plan, state, "TcpForwarding", config);
         var ports = Rules(config).Select(r => r.Number("ListenPort")).ToHashSet();
         foreach (var rule in Rules(config))
         {
-            if (reserved.Contains(rule.Number("ListenPort"))) throw new OperationException("转发监听与管理或已安装组件的端口冲突。");
             _ = ProbeAddresses(plan, rule);
             if (rule["ProxyReceive"] != null) _ = ForwardProxyReceive.ProbeDestination(rule);
             var target = IPAddress.Parse(rule.Text("TargetAddress"));

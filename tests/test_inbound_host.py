@@ -122,6 +122,17 @@ class InboundOwnership(unittest.TestCase):
     def test_snapshot_scope_and_archive_are_bound(self):
         value=payload();self.apply(value,[A,B]);edited=copy.deepcopy(value);edited['Bindings'][0]['ClientSha256']='f'*64;backup,_=self.apply(edited,[A]);journal=self.host.journal(backup);journal['Applied']['/etc/shadow']='f'*64;self.host.save_journal(backup,journal)
         with self.assertRaises(ValueError):self.host.rollback_check(backup)
+    def test_port_claimed_between_review_and_apply(self):
+        candidate = payload((A,))
+        backup, before = self.snapshot(candidate, [A])
+        with socket.socket() as busy:
+            busy.bind(('127.0.0.1', candidate['Bindings'][0]['Port']))
+            busy.listen()
+            with self.assertRaises(OSError):
+                self.host.apply(backup, candidate, before['Hash'], [A])
+            self.assertEqual(self.host.read()['Hash'], before['Hash'])
+            self.assertTrue(busy.getsockopt(socket.SOL_SOCKET, socket.SO_ACCEPTCONN))
+
     def test_live_listener_conflict_is_detected(self):
         value=payload((A,));port_number=value['Bindings'][0]['Port']
         with socket.socket() as listener:

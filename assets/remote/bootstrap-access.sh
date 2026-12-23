@@ -13,6 +13,8 @@ if ! grep -qxF "$VPS_PARAM_PUBLIC_KEY" /root/.ssh/authorized_keys; then
 fi
 
 managed=/etc/ssh/sshd_config.d/00-00-mxh-bootstrap-access.conf
+# Ubuntu may use socket activation before the service has created its runtime directory.
+if [[ ! -e /run/sshd ]]; then install -d -o root -g root -m 0755 /run/sshd; fi
 effective="$(sshd -T)"
 needs_update=0
 grep -qx 'pubkeyauthentication yes' <<<"$effective" || needs_update=1

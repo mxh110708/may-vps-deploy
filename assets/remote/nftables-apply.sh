@@ -100,6 +100,9 @@ ${hysteria_rules}
 }
 EOF
 
+if [[ -f /etc/nftables.conf ]] && grep -qE "may-relay-v1|may_relay_" /etc/nftables.conf; then
+  mxh_firewall relay-preserve "$temporary"
+fi
 nft -c -f "$temporary"
 if [[ "$check_only" == 'true' ]]; then
   printf 'VPSDEPLOY_NFT_CHECK_OK\n'

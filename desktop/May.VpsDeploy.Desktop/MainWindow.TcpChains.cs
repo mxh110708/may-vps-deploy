@@ -11,12 +11,22 @@ public sealed partial class MainWindow
     {
         var records = TcpChains.List(store).Where(r => TcpChains.Instances(r["Configuration"]!.AsObject()).Contains(relative))
             .OrderBy(r => TcpChains.Pending(r) ? 0 : r.Text("Phase") == "Active" ? 1 : 2).ThenByDescending(r => r.Text("UpdatedAt"), StringComparer.Ordinal).ToArray();
-        var instances = store.ListInstances().Where(i => InstanceLifecycle.Read(store, i.RelativePath, i.Plan).Managed).ToArray();
-        var sources = workbench.List().SelectMany(s => (s["Nodes"] as JsonArray)?.OfType<JsonObject>().Where(n => TcpChains.SourceOrigin(n) != null && n["TcpChainOrigin"] == null && n["ForwardedOrigin"] == null).Select(n => (Scheme: s, Node: n)) ?? []).ToArray();
+        // A scoped recovery uses its own journal, even if an unrelated client draft is unreadable.
+        var recovering = initialId != "" && records.Any(r => r.Text("Configuration.Id") == initialId && TcpChains.Pending(r));
+        var instances = recovering ? [] : store.ListInstances().Where(i => InstanceLifecycle.Read(store, i.RelativePath, i.Plan).Managed).ToArray();
+        var sources = recovering ? [] : workbench.List().SelectMany(s =>
+            (s["Nodes"] as JsonArray)?.OfType<JsonObject>()
+                .Where(n => TcpChains.SourceOrigin(n) != null && n["TcpChainOrigin"] == null && n["ForwardedOrigin"] == null)
+                .Select(n => (Scheme: s, Node: n)) ?? []).ToArray();
         var fresh = TcpChains.New(relative); fresh["FrontSourceAddress"] = plan.Text("Server.IPv4");
         if (initialId != "" && !records.Any(r => r.Text("Configuration.Id") == initialId)) throw new OperationException("线路引用已变化，请刷新总览。");
         var model = new JsonObject { ["Selected"] = initialId != "" ? initialId : records.FirstOrDefault(r => TcpChains.Pending(r) || r.Text("Phase") == "Active")?.Text("Configuration.Id") ?? "New", ["Action"] = "Apply" };
-        var selected = Choice("线路", model, "Selected", new[] { ("New", "新建线路（以此实例为前置）") }.Concat(records.Select(r => (r.Text("Configuration.Id"), r.Text("Configuration.Name") + " · " + TcpChains.Transport(r["Configuration"]!.AsObject()) + " · " + TcpChains.PhaseLabel(r))))); selected.Tag = "TcpChain.Selection";
+        var choices = records.Where(r => !recovering || r.Text("Configuration.Id") == initialId)
+            .Select(r => (r.Text("Configuration.Id"), r.Text("Configuration.Name") + " · " +
+                TcpChains.Transport(r["Configuration"]!.AsObject()) + " · " + TcpChains.PhaseLabel(r)));
+        if (!recovering) choices = choices.Prepend(("New", "新建线路（以此实例为前置）"));
+        var selected = Choice("线路", model, "Selected", choices);
+        selected.Tag = "TcpChain.Selection";
         var content = new StackPanel { Spacing = 16 }; var error = Text("", 14, true); error.Tag = "TcpChain.Error";
         JsonObject current = fresh; JsonObject? options = null;
         void Refresh()

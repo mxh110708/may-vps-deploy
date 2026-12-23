@@ -11,11 +11,20 @@ public sealed class TaskCoordinator(ArchiveStore store, IOperationWorkflow workf
 {
     private readonly SemaphoreSlim active = new(1, 1);
     public TaskRecord? Current { get; private set; }
+    // Run the same checks at preview and again with all affected archives locked.
+    private void CheckParticipants(OperationRequest request)
+    {
+        LocalAccess.Guard(store, request);
+        InstanceAddressChanges.GuardOperation(store, request);
+        if (request.Kind == OperationKind.InstanceAddress) return;
+        WireGuardTunnels.GuardOperation(store, request);
+        TcpChains.GuardOperation(store, request);
+    }
+
     public ReviewedOperation Review(OperationRequest request)
     {
         var snapshot = request.Snapshot(); OperationPolicy.Validate(snapshot);
-        InstanceAddressChanges.GuardOperation(store, snapshot);
-        if (snapshot.Kind != OperationKind.InstanceAddress) { WireGuardTunnels.GuardOperation(store, snapshot); TcpChains.GuardOperation(store, snapshot); }
+        CheckParticipants(snapshot);
         var planHash = ArchiveFingerprint(snapshot);
         JsonObject? kernelCatalog = null;
         if (snapshot.Kind == OperationKind.BbrKernel && snapshot.Options.Text("Action") == "Install")
@@ -38,22 +47,25 @@ public sealed class TaskCoordinator(ArchiveStore store, IOperationWorkflow workf
     {
         ["kind"] = request.Kind.ToString(), ["instance"] = request.InstanceRelativePath, ["options"] = request.Options.DeepClone()
     });
-    private string ArchiveFingerprint(OperationRequest request)
+    // Pin the tools and external sources across a host's consecutive component commits.
+    internal string BatchInputs(OperationRequest request) => ArchiveFingerprint(request, externalOnly: true);
+    private string ArchiveFingerprint(OperationRequest request, bool externalOnly = false)
     {
-        if (request.Kind == OperationKind.InstanceAddress) return InstanceAddressChanges.Prepare(store, request).Fingerprint;
         var directory = store.Paths.Instance(request.InstanceRelativePath); var files = new JsonObject();
-        var pendingForward = SafePath.Resolve(directory, "operation-pending.dotnet.json");
-        var forwardRecovery = request.Kind == OperationKind.Recover && File.Exists(pendingForward) && ArchiveStore.ReadJson(pendingForward).Strings("Components").Any(c => c is "TcpForwarding" or "UdpForwarding");
-        if (request.Kind is OperationKind.TcpForward or OperationKind.TcpChain or OperationKind.UdpForward || forwardRecovery)
-            foreach (var name in new[] { "scripts/tcp-proxy-worker.py", "scripts/udp-forward-worker.py", "scripts/forward-target-groups.py", "scripts/forward-group-worker.py" }) files[name] = ClientSchemes.SourceFingerprint(store.Paths.Resolve(name));
+        files["Programs"] = RemoteAssets.ProgramFingerprint(store.Paths);
+        if (request.Kind == OperationKind.InstanceAddress)
+        {
+            files["Address"] = InstanceAddressChanges.Prepare(store, request).Fingerprint;
+            return ArchiveStore.Fingerprint(files);
+        }
+        if (request.Kind is OperationKind.Inbounds or OperationKind.TcpForward or OperationKind.UdpForward)
+            files["ResourcePreferences"] = ClientSchemes.SourceFingerprint(InstancePreferences.FileName(store.Paths, request.InstanceRelativePath));
         if (request.Kind == OperationKind.ManagedCertificate)
         {
-            foreach (var asset in new[] { "scripts/managed-certificates.py", "scripts/server-xhttp.py", "scripts/inbound-host.py", "scripts/inbound-policy-probe.py", "scripts/application-udp-probe.py", "assets/remote/inbound-policy-probe.sh", "assets/remote/managed-certificate-read.sh", "assets/remote/managed-certificate-apply.sh", "assets/remote/managed-certificate-prepare.sh", "assets/remote/protocol-migration-arm-rollback.sh", "assets/remote/maintenance-mutation-guard.sh" }) files[asset] = ClientSchemes.SourceFingerprint(store.Paths.Resolve(asset));
             if (request.Options.Text("TokenFile") != "") files["CertificateTokenFile"] = ClientSchemes.SourceFingerprint(request.Options.Text("TokenFile"));
         }
         if (request.Kind == OperationKind.Inbounds)
         {
-            foreach (var asset in new[] { "config/versions.json", "scripts/server-xhttp.py", "scripts/inbound-host.py", "scripts/inbound-policy-probe.py", "scripts/application-udp-probe.py", "assets/remote/inbound-policy-probe.sh", "assets/remote/inbound-read.sh", "assets/remote/inbound-apply.sh", "assets/remote/audit.sh", "assets/remote/protocol-migration-arm-rollback.sh", "assets/remote/protocol-migration-trigger-rollback.sh", "assets/remote/maintenance-transaction-status.sh", "assets/remote/maintenance-transaction-commit.sh", "assets/remote/maintenance-mutation-guard.sh", "assets/remote/nftables-apply.sh", "assets/remote/firewall-tools.sh", "assets/remote/firewall-preflight.sh" }) files[asset] = ClientSchemes.SourceFingerprint(store.Paths.Resolve(asset));
             foreach (var outbound in InboundCatalog.Items(request.Options["Model"]!.AsObject(), "Outbounds").Where(o => o.Text("Kind") == "Proxy")) files["InboundSource:" + outbound.Text("Id")] = ClientSchemes.SourceFingerprint(ServerOutboundRouting.SchemeFile(store.Paths, outbound.Text("Source.SchemeId")));
         }
         if (request.Kind == OperationKind.WireGuardTunnel)
@@ -62,7 +74,6 @@ public sealed class TaskCoordinator(ArchiveStore store, IOperationWorkflow workf
             foreach (var instance in WireGuardTunnels.Instances(configuration))
                 foreach (var name in new[] { "deployment-plan.json", "deployment-state.json", "secrets.dotnet.private.json", "operation-pending.dotnet.json" }) files[instance + ":" + name] = ClientSchemes.SourceFingerprint(SafePath.Resolve(store.Paths.Instance(instance), name));
             files["WireGuardRecord"] = ClientSchemes.SourceFingerprint(WireGuardTunnels.FileName(store.Paths, configuration.Text("Id")));
-            foreach (var name in new[] { "scripts/forwarding-host.py", "scripts/wireguard-host.py", "scripts/wireguard-runtime.py", "assets/remote/wireguard-read.sh", "assets/remote/wireguard-key.sh", "assets/remote/wireguard-apply.sh", "assets/remote/wireguard-proof.sh", "assets/remote/wireguard-tools-install.sh", "assets/remote/wireguard-backup-proof.sh", "assets/remote/wireguard-pair-rollback.sh", "assets/remote/audit.sh", "assets/remote/protocol-migration-arm-rollback.sh", "assets/remote/protocol-migration-trigger-rollback.sh", "assets/remote/maintenance-transaction-status.sh", "assets/remote/maintenance-transaction-commit.sh", "assets/remote/maintenance-mutation-guard.sh", "assets/remote/nftables-apply.sh", "assets/remote/firewall-tools.sh", "assets/remote/firewall-preflight.sh" }) files[name] = ClientSchemes.SourceFingerprint(store.Paths.Resolve(name));
         }
         if (request.Kind == OperationKind.TcpChain)
         {
@@ -77,7 +88,6 @@ public sealed class TaskCoordinator(ArchiveStore store, IOperationWorkflow workf
                     if (TcpChainUnderlay.Selected(sibling["Configuration"]!.AsObject()))
                     {
                         foreach (var reference in TcpChainUnderlay.References(sibling["Configuration"]!.AsObject())) files["SharedUnderlay:" + sibling.Text("Configuration.Id") + ":" + reference.Text("Id")] = ClientSchemes.SourceFingerprint(WireGuardTunnels.FileName(store.Paths, reference.Text("Id")));
-                        foreach (var name in new[] { "scripts/wireguard-host.py", "scripts/wireguard-runtime.py", "assets/remote/wireguard-read.sh", "assets/remote/wireguard-proof.sh" }) files[name] = ClientSchemes.SourceFingerprint(store.Paths.Resolve(name));
                     }
                 }
             files["ChainRecord"] = ClientSchemes.SourceFingerprint(TcpChains.FileName(store.Paths, config.Text("Id")));
@@ -85,13 +95,11 @@ public sealed class TaskCoordinator(ArchiveStore store, IOperationWorkflow workf
             if (TcpChainUnderlay.Selected(config))
             {
                 foreach (var reference in TcpChainUnderlay.References(config)) files["ChainWireGuard:" + reference.Text("Id")] = ClientSchemes.SourceFingerprint(WireGuardTunnels.FileName(store.Paths, reference.Text("Id")));
-                foreach (var name in new[] { "scripts/wireguard-host.py", "scripts/wireguard-runtime.py", "assets/remote/wireguard-read.sh", "assets/remote/wireguard-proof.sh" }) files[name] = ClientSchemes.SourceFingerprint(store.Paths.Resolve(name));
             }
-            foreach (var name in new[] { "scripts/udp-forwarding.py", "scripts/udp-forward-worker.py", "scripts/server-xhttp.py", "scripts/inbound-host.py", "assets/remote/udp-forward-read.sh", "assets/remote/udp-forward-apply.sh", "assets/remote/inbound-read.sh" }) files[name] = ClientSchemes.SourceFingerprint(store.Paths.Resolve(name));
-            foreach (var name in new[] { "scripts/forwarding-host.py", "scripts/tcp-forwarding.py", "assets/remote/audit.sh", "assets/remote/tcp-chain-probe.sh", "assets/remote/tcp-chain-rollback.sh", "assets/remote/tcp-forward-read.sh", "assets/remote/tcp-forward-apply.sh", "assets/remote/protocol-migration-arm-rollback.sh", "assets/remote/protocol-migration-trigger-rollback.sh", "assets/remote/maintenance-transaction-commit.sh", "assets/remote/maintenance-transaction-status.sh", "assets/remote/maintenance-mutation-guard.sh", "assets/remote/nftables-apply.sh", "assets/remote/firewall-preflight.sh", "assets/remote/firewall-tools.sh" }) files[name] = ClientSchemes.SourceFingerprint(store.Paths.Resolve(name));
         }
-        foreach (var name in new[] { "deployment-plan.json", "deployment-state.json", "secrets.dotnet.private.json", "deployment-secrets.private.json", "operation-pending.dotnet.json" })
-        { var path = SafePath.Resolve(directory, name); files[name] = ClientSchemes.SourceFingerprint(path); }
+        if (!externalOnly)
+            foreach (var name in new[] { "deployment-plan.json", "deployment-state.json", "secrets.dotnet.private.json", "deployment-secrets.private.json", "operation-pending.dotnet.json" })
+            { var path = SafePath.Resolve(directory, name); files[name] = ClientSchemes.SourceFingerprint(path); }
         if (request.Kind == OperationKind.TuneNetwork && request.Options.Text("Profile") == "EntryMeasured")
         {
             var id = NetworkTuning.Id(request.Options.Text("MeasurementId")); files["Measurement"] = ClientSchemes.SourceFingerprint(SafePath.Resolve(directory, "network-measurements/" + id + ".json"));
@@ -100,25 +108,21 @@ public sealed class TaskCoordinator(ArchiveStore store, IOperationWorkflow workf
         if (request.Kind == OperationKind.MeasureNetwork) files["NetworkPeer"] = NetworkTuning.PeerArchiveFingerprint(store, request.Options);
         if (request.Kind == OperationKind.TcpForward)
         {
-            foreach (var asset in new[] { "scripts/forwarding-host.py", "scripts/tcp-forwarding.py", "assets/remote/tcp-forward-read.sh", "assets/remote/tcp-forward-apply.sh", "assets/remote/protocol-migration-arm-rollback.sh", "assets/remote/firewall-tools.sh" }) files[asset] = ClientSchemes.SourceFingerprint(store.Paths.Resolve(asset));
             foreach (var rule in TcpForwarding.Rules(request.Options["Configuration"] as JsonObject).Where(r => r.Flag("Enabled") && r.Text("Validation.Type") == "Proxy"))
                 files["ForwardSource:" + rule.Text("Id")] = ClientSchemes.SourceFingerprint(ServerOutboundRouting.SchemeFile(store.Paths, rule.Text("Validation.SchemeId")));
         }
         if (request.Kind == OperationKind.UdpForward)
         {
-            foreach (var asset in new[] { "scripts/forwarding-host.py", "scripts/udp-forwarding.py", "scripts/udp-forward-worker.py", "assets/remote/udp-forward-read.sh", "assets/remote/udp-forward-apply.sh", "assets/remote/protocol-migration-arm-rollback.sh", "assets/remote/nftables-apply.sh", "assets/remote/firewall-tools.sh" }) files[asset] = ClientSchemes.SourceFingerprint(store.Paths.Resolve(asset));
             foreach (var rule in UdpForwarding.Rules(request.Options["Configuration"] as JsonObject).Where(r => r.Flag("Enabled") && r.Text("Validation.Type") == "Shadowsocks"))
                 files["UdpForwardSource:" + rule.Text("Id")] = ClientSchemes.SourceFingerprint(ServerOutboundRouting.SchemeFile(store.Paths, rule.Text("Validation.SchemeId")));
         }
         if (request.Kind is OperationKind.TcpForward or OperationKind.UdpForward)
         {
-            files["ProxyHealthProgram"] = ClientSchemes.SourceFingerprint(store.Paths.Resolve("scripts/forward-proxy-health.py"));
-            files["ProxyHealthVersions"] = ClientSchemes.SourceFingerprint(store.Paths.Resolve("config/versions.json"));
             foreach (var rule in TcpForwarding.Rules(request.Options["Configuration"] as JsonObject).Where(ForwardProxyHealth.Selected)) files["ProxyHealthSource:" + rule.Text("Id")] = ClientSchemes.SourceFingerprint(ServerOutboundRouting.SchemeFile(store.Paths, rule.Text("Validation.SchemeId")));
         }
         if (request.Kind == OperationKind.MayMonitor || request.Kind==OperationKind.Recover&&request.Options.ContainsKey("MayAgentConfiguration"))
         {
-            foreach (var asset in new[] { "config/may-monitor.json", "scripts/may-monitor-lifecycle.py", "assets/remote/may-monitor-lifecycle.sh" }) files[asset] = ClientSchemes.SourceFingerprint(store.Paths.Resolve(asset));
+            foreach (var name in new[] { "config/may-monitor.json" }) files[name] = ClientSchemes.SourceFingerprint(store.Paths.Resolve(name));
             if (request.Options.Text("Action") == "ConfigureRead") files["MayReadSource"] = ClientSchemes.SourceFingerprint(store.Paths.Resolve("private/monitor-read.private.json"));
             if (request.Options.Text("Action") == "Restore")
                 foreach (var name in new[] { "may-monitor.json", "may-secret.private.json", "may-files.tar.gz" }) files["MayRestore:" + name] = ClientSchemes.SourceFingerprint(SafePath.Resolve(directory, "maintenance-backups/" + request.Options.Text("Configuration.RestoreTask") + "/" + name));
@@ -126,7 +130,7 @@ public sealed class TaskCoordinator(ArchiveStore store, IOperationWorkflow workf
         if (request.Kind == OperationKind.MayMonitorAccess)
         {
             foreach (var name in new[] { "may-monitor-access.json" }) files[name] = ClientSchemes.SourceFingerprint(SafePath.Resolve(directory, name));
-            foreach (var name in new[] { "scripts/may-monitor-lifecycle.py", "assets/remote/may-monitor-lifecycle.sh", "private/monitor-read.private.json" }) files[name] = ClientSchemes.SourceFingerprint(store.Paths.Resolve(name));
+            foreach (var name in new[] { "private/monitor-read.private.json" }) files[name] = ClientSchemes.SourceFingerprint(store.Paths.Resolve(name));
             if (request.Options.Text("Action") == "PilotCheck")
                 foreach (var name in new[] { "deployment-plan.json", "deployment-state.json", "secrets.dotnet.private.json", "operation-pending.dotnet.json" }) files["MayPilot:" + name] = ClientSchemes.SourceFingerprint(SafePath.Resolve(store.Paths.Instance(request.Options.Text("NodeInstance")), name));
         }
@@ -135,36 +139,31 @@ public sealed class TaskCoordinator(ArchiveStore store, IOperationWorkflow workf
             files["ServerOutboundConfig"] = ClientSchemes.SourceFingerprint(SafePath.Resolve(directory, ServerOutboundRouting.ConfigRelative(request.Options.Text("Protocol"))));
             if (request.Options.Text("Action") == "Apply") files["ServerOutboundSource"] = ClientSchemes.SourceFingerprint(ServerOutboundRouting.SchemeFile(store.Paths, request.Options.Text("SchemeId")));
             foreach (var hop in ServerOutboundRouting.HopReferences(request.Options["AdditionalHops"]).OfType<JsonObject>()) files["ServerOutboundSource:" + hop.Text("Id")] = ClientSchemes.SourceFingerprint(ServerOutboundRouting.SchemeFile(store.Paths, hop.Text("SchemeId")));
-            files["scripts/server-xhttp.py"] = ClientSchemes.SourceFingerprint(store.Paths.Resolve("scripts/server-xhttp.py"));
-            files["scripts/application-udp-probe.py"] = ClientSchemes.SourceFingerprint(store.Paths.Resolve("scripts/application-udp-probe.py"));
-            foreach (var asset in new[] { "server-outbound-read.sh", "server-outbound-apply.sh", "server-hop-probe.sh" }) files[asset] = ClientSchemes.SourceFingerprint(store.Paths.Resolve("assets/remote/" + asset));
         }
         if (request.Kind == OperationKind.BbrKernel)
         {
-            foreach (var name in new[] { "config/kernel-catalog.json", "scripts/kernel-runtime.py", "scripts/kernel-engine.py", "scripts/bbr-runtime.py", "assets/kernel/commit.json", "assets/kernel/Makefile", "assets/kernel/tcp_bbr.c", "assets/remote/kernel-audit.sh", "assets/remote/kernel-prepare.sh", "assets/remote/kernel-status.sh", "assets/remote/kernel-boot.sh", "assets/remote/kernel-confirm.sh", "assets/remote/kernel-rollback.sh" }) files[name] = ClientSchemes.SourceFingerprint(store.Paths.Resolve(name));
+            foreach (var name in new[] { "config/kernel-catalog.json", "assets/kernel/commit.json", "assets/kernel/Makefile", "assets/kernel/tcp_bbr.c" }) files[name] = ClientSchemes.SourceFingerprint(store.Paths.Resolve(name));
             foreach (var name in new[] { "kernel.deb", "build-manifest.json", "kernel.config", "input.config" }) files["Prebuilt:" + name] = BbrKernels.FileDigest(store.Paths.Resolve("assets/kernel/" + name));
         }
         if (request.Kind == OperationKind.Upgrade || request.Kind == OperationKind.Komari && request.Options.Text("Action") == "Upgrade")
         {
-            files["UpgradeVersions"] = ClientSchemes.SourceFingerprint(store.Paths.Resolve("config/versions.json"));
-            files["UpgradeProgram"] = ClientSchemes.SourceFingerprint(store.Paths.Resolve(request.Kind == OperationKind.Upgrade ? "assets/remote/proxy-core-upgrade.sh" : "assets/remote/maintenance-komari.sh"));
             if (request.Options.Text("Source", "Fixed") == "Latest") files["ComponentRelease"] = ClientSchemes.SourceFingerprint(ComponentUpdates.CandidateFile(store.Paths, request.InstanceRelativePath, ComponentUpdates.Component(request)));
-        }
-        if (request.Kind is OperationKind.Deploy or OperationKind.Resume or OperationKind.InstallComponent)
-        {
-            foreach (var name in new[] { "config/versions.json", "scripts/component-releases.py", "assets/remote/xray-install.sh", "assets/remote/sing-box-install.sh", "assets/remote/sing-box-anytls-install.sh", "assets/remote/komari-agent.sh", "assets/remote/monitoring-component-install.sh" }) files["InstallationAsset:" + name] = ClientSchemes.SourceFingerprint(store.Paths.Resolve(name));
         }
         return ArchiveStore.Fingerprint(files);
     }
-    public async Task<TaskRecord> ExecuteAsync(ReviewedOperation review, OperationRequest current, IProgress<TaskProgress> progress, CancellationToken cancellationToken)
+    public Task<TaskRecord> ExecuteAsync(ReviewedOperation review, OperationRequest current, IProgress<TaskProgress> progress, CancellationToken cancellationToken) =>
+        ExecuteReviewed(review, current, progress, cancellationToken, null);
+
+    internal async Task<TaskRecord> ExecuteReviewed(ReviewedOperation review, OperationRequest input,
+        IProgress<TaskProgress> progress, CancellationToken cancellationToken, Action? beforeWorkflow)
     {
+        var current = input.Snapshot();
         if (Fingerprint(current) != review.Fingerprint || Fingerprint(review.Request) != review.Fingerprint) throw new OperationException("表单在审阅后发生变化，请重新审阅。");
         if (!await active.WaitAsync(0, cancellationToken)) throw new OperationException("已有任务执行中。");
         try
         {
             using var instanceLock = LockParticipants(current);
-            InstanceAddressChanges.GuardOperation(store, current);
-            if (current.Kind != OperationKind.InstanceAddress) { WireGuardTunnels.GuardOperation(store, current); TcpChains.GuardOperation(store, current); }
+            CheckParticipants(current);
             var planHash = ArchiveFingerprint(current);
             if (planHash != review.PlanFingerprint) throw new OperationException("实例归档在审阅后发生变化，请重新读取并审阅。");
             Current = new(Guid.NewGuid().ToString("N"), current.Kind, DateTimeOffset.UtcNow, null, TaskOutcome.Running, "准备", InstanceRelativePath: current.InstanceRelativePath, TargetLabel: OperationPolicy.TargetLabel(current));
@@ -172,7 +171,9 @@ public sealed class TaskCoordinator(ArchiveStore store, IOperationWorkflow workf
             var reporting = new InlineProgress<TaskProgress>(p => { Current = Current with { Stage = p.Stage }; progress.Report(p); });
             try
             {
-                var outcome = await workflow.ExecuteAsync(current.Snapshot(), Current.Id, reporting, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                beforeWorkflow?.Invoke();
+                var outcome = await workflow.ExecuteAsync(current, Current.Id, reporting, cancellationToken);
                 Current = Current with { Outcome = outcome, FinishedAt = DateTimeOffset.UtcNow };
             }
             catch (OperationCanceledException) { Current = Current with { Outcome = TaskOutcome.Cancelled, FinishedAt = DateTimeOffset.UtcNow }; }

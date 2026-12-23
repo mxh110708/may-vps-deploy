@@ -85,16 +85,21 @@ public static class ClientNodeGroups
             var node = source.DeepClone().AsObject(); node["Id"] = old?.Text("Id") ?? Guid.NewGuid().ToString("N");
             node["GroupOrigin"] = new JsonObject { ["Id"] = id, ["MemberId"] = source.Text("Id"), ["MemberFingerprint"] = MemberFingerprint(source) }; replacements.Add(node);
             changes.Add(new(old == null ? "Added" : MemberFingerprint(old) == MemberFingerprint(source) ? "Unchanged" : "Changed", source.Text("name"), "保留完整连接、用途及来源；鉴权值不在预览中展示。"));
-            if (old != null && old.Text("name") != source.Text("name")) renamed[old.Text("name")] = source.Text("name");
+            if (old != null && old.Text("name") != source.Text("name"))
+            {
+                renamed[old.Text("name")] = source.Text("name");
+                changes.Add(new("Renamed", old.Text("name"), "新名称 " + source.Text("name")));
+            }
         }
         foreach (var node in owned.Where(n => !fresh.Any(v => v.Text("Id") == n.Text("GroupOrigin.MemberId")))) { removed.Add(node.Text("name")); changes.Add(new("Removed", node.Text("name"), "移除此节点组成员，保留方案内其他节点。")); }
-        var output = new JsonArray(); var inserted = false;
+        var output = new JsonArray();
+        var byId = replacements.ToDictionary(n => n.Text("GroupOrigin.MemberId"), StringComparer.Ordinal);
         foreach (var node in originals)
         {
-            if (owned.Contains(node)) { if (!inserted) { foreach (var next in replacements) output.Add(next); inserted = true; } }
-            else output.Add(node.DeepClone());
+            if (!owned.Contains(node)) output.Add(node.DeepClone());
+            else if (byId.Remove(node.Text("GroupOrigin.MemberId"), out var updated)) output.Add(updated);
         }
-        if (!inserted) foreach (var node in replacements) output.Add(node);
+        foreach (var next in replacements.Where(n => byId.ContainsKey(n.Text("GroupOrigin.MemberId")))) output.Add(next);
         draft["Nodes"] = output; ClientSchemes.RemapNodeReferences(draft, renamed, removed);
         var activeRegions = output.OfType<JsonObject>().Where(n => n.Text("kind") == "entry").Select(n => n.Text("region_group")).ToHashSet(StringComparer.Ordinal);
         var lostRegions = originals.Where(n => n.Text("kind") == "entry").Select(n => n.Text("region_group")).Where(r => !activeRegions.Contains(r)).ToHashSet(StringComparer.Ordinal);

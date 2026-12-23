@@ -12,7 +12,7 @@ public sealed partial class MainWindow
     {
         var preview = ClientShareLinks.Preview(selected); var exporter = new ClientShareExport(store); var chosen = new HashSet<string>(StringComparer.Ordinal);
         var options = new JsonObject { ["Format"] = "Plain", ["Name"] = "may-nodes.private.txt" }; var status = Text("", 13, true); status.Tag = "ClientShare.Status";
-        var format = Choice("列表格式", options, "Format", [("Plain", "纯文本 · 每行一个链接"), ("Base64", "Base64 · 链接列表编码")]); format.Tag = "ClientShare.Format";
+        var format = Choice("列表格式", options, "Format", [("Plain", "纯文本 · 每行一个链接"), ("Base64", "Base64 · 链接列表编码"), ("Shadowrocket", "Shadowrocket · SS / Trojan TCP / Reality 独立链接")]); format.Tag = "ClientShare.Format";
         var fileName = Field("保存文件名", options, "Name"); fileName.Tag = "ClientShare.FileName";
         var count = Text("", 14); count.Tag = "ClientShare.Count"; var rows = new StackPanel { Spacing = 10 }; var checks = new List<CheckBox>(); Button? copyButton = null, saveButton = null;
         void Refresh()
@@ -22,8 +22,7 @@ public sealed partial class MainWindow
         }
         foreach (var row in preview.Rows)
         {
-            var check = new CheckBox { Content = row.Name + " · " + row.Protocol, IsEnabled = row.Ready && preview.Ready, IsChecked = row.Ready && preview.Ready, Tag = "ClientShare.Node." + row.Id, MaxWidth = 680 };
-            if (check.IsChecked == true) chosen.Add(row.Id);
+            var check = new CheckBox { Content = row.Name + " · " + row.Protocol, IsEnabled = row.Ready && preview.Ready, IsChecked = false, Tag = "ClientShare.Node." + row.Id, MaxWidth = 680 };
             check.Checked += (_, _) => { chosen.Add(row.Id); Refresh(); }; check.Unchecked += (_, _) => { chosen.Remove(row.Id); Refresh(); }; checks.Add(check);
             rows.Children.Add(Column(check, Text(row.Message, 13, true)));
         }
@@ -44,15 +43,16 @@ public sealed partial class MainWindow
             {
                 var name = fileName.Text.Trim();
                 if (name.Length is < 1 or > 120 || name != Path.GetFileName(name) || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || !name.EndsWith(".txt", StringComparison.Ordinal)) throw new OperationException("文件名需为不含路径的 .txt 名称。");
+                var ids = chosen.ToArray(); var encoding = options.Text("Format");
                 var directory = folder != null ? await folder() : await ShareLinkFolder(); if (directory == null) return;
-                var target = Path.Combine(directory, name); exporter.SaveNew(selected, preview, chosen.ToArray(), options.Text("Format"), target); status.Text = "已保存 " + chosen.Count + " 个节点到 " + target;
+                var target = Path.Combine(directory, name); exporter.SaveNew(selected, preview, ids, encoding, target); status.Text = "已保存 " + ids.Length + " 个节点到 " + target;
             }
             catch (Exception error) when (error is OperationException or IOException or UnauthorizedAccessException) { status.Text = SafeFailures.Describe(error).Message; }
         }); saveButton.Tag = "ClientShare.Save";
         var all = Action("全选可分享节点", () => { foreach (var check in checks.Where(c => c.IsEnabled)) check.IsChecked = true; return Task.CompletedTask; }); all.Tag = "ClientShare.All";
         var none = Action("取消全选", () => { foreach (var check in checks) check.IsChecked = false; return Task.CompletedTask; }); none.Tag = "ClientShare.None";
         Refresh();
-        var content = Column(Text("分享链接只包含所选节点的连接参数，不包含分组、客户端路由、入口依赖或服务器配置。链接含鉴权信息；Base64 只是编码。", 14, true), format, count, Row(all, none), rows, fileName, Row(copyButton, saveButton), status);
+        var content = Column(Text("请只勾选要交给对方的节点。链接含连接凭据，Base64 只是编码。删除本地文件无法撤回已发出的链接。链接不包含分组、客户端路由、入口依赖或服务器配置。", 14, true), format, count, Row(all, none), rows, fileName, Row(copyButton, saveButton), status);
         foreach (var issue in preview.Issues) content.Children.Insert(2, Text(issue.Message, 14));
         var dialog = OperationDialog("分享节点链接", DialogScroll(content), ""); dialog.PrimaryButtonText = ""; await ShowDialog(dialog);
     }

@@ -12,7 +12,9 @@ public static class OutboundAddressPolicy
     public static string Validate(string value) => Values.Contains(value) ? value : throw new OperationException("地址族策略无效。");
     public static string ObservedFamily(string value) => Dual(value) ? "Auto" : Validate(value);
     public static string Legacy(JsonObject plan, string role) => Validate(plan.Text((role == "RealityEntry" ? "Reality" : "AnyTls") + ".EgressPolicy", plan.Flag((role == "RealityEntry" ? "Reality" : "AnyTls") + ".ForceIpv4Egress", true) ? "IPv4" : "Auto"));
-    public static string Label(string value) => Validate(value) switch { "IPv4" => "仅 IPv4", "IPv6" => "仅 IPv6", "PreferIPv4" => "优先 IPv4，TCP 建连失败回退 IPv6", "PreferIPv6" => "优先 IPv6，TCP 建连失败回退 IPv4", _ => "自动（沿用核心默认）" };
+    public static string Label(string value) => Validate(value) switch { "IPv4" => "仅 IPv4", "IPv6" => "仅 IPv6", "PreferIPv4" => "优先 IPv4，TCP 建连失败回退 IPv6", "PreferIPv6" => "优先 IPv6，TCP 建连失败回退 IPv4", _ => "自动（按出站类型）" };
+    public const string DirectHint = "自动直连时，sing-box 解析优先 IPv4，回退间隔沿用默认值；Xray 保留目标地址（AsIs）。显式优先策略会设置 300 ms 的 TCP 回退间隔。";
+    public const string NextHopHint = "自动连接下一跳时，两种核心均保留节点的原始拨号参数。显式优先策略设置 300 ms 的 TCP 回退间隔。明确 IP 不换族，UDP 不因无响应重发。最终出口由落地决定。";
     public static string SingStrategy(string value) => Validate(value) switch { "IPv4" => "ipv4_only", "IPv6" => "ipv6_only", "PreferIPv6" => "prefer_ipv6", _ => "prefer_ipv4" };
     public static void Endpoint(string address, string policy)
     {

@@ -94,11 +94,18 @@ nft_valid = not pathlib.Path(nft_path).exists() or run("nft", "-c", "-f", nft_pa
 listeners = run("ss", "-H", "-lntup").stdout
 listener_ports = sorted(set(int(x) for x in re.findall(r"(?:\[.*?\]|\S+):(\d+)\s", listeners)))
 listener_families = {"Tcp": [], "Udp": []}
+socket_bindings = []
 for line in listeners.splitlines():
     fields = line.split()
     if len(fields) >= 5 and fields[0] in ("tcp", "udp"):
         match = re.search(r":(\d+)$", fields[4])
-        if match: listener_families["Tcp" if fields[0] == "tcp" else "Udp"].append(int(match.group(1)))
+        if match:
+            protocol = fields[0].capitalize()
+            port = int(match.group(1))
+            listener_families[protocol].append(port)
+            address = fields[4].rsplit(":", 1)[0].strip("[]").split("%")[0]
+            if len(socket_bindings) < 4096:
+                socket_bindings.append({"Network": protocol, "Address": address, "Port": port})
 listener_families = {key: sorted(set(value)) for key,value in listener_families.items()}
 
 komari_controller_binary = registered_binary("komari.service", ["/opt/komari/komari", "/var/lib/komari/komari", "/usr/local/bin/komari", "/usr/bin/komari"])
@@ -119,7 +126,7 @@ paths = {
 result = {
  "SchemaVersion": 2, "CollectedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
  "Hostname": socket.gethostname(), "Architecture": os.uname().machine,
- "Ssh": ssh, "ListenerPorts": listener_ports, "Listeners": listener_families,
+ "SocketBindings": socket_bindings, "Ssh": ssh, "ListenerPorts": listener_ports, "Listeners": listener_families,
  "Services": {
    "RealityEntry": service("xray.service", "/usr/local/bin/xray", "/usr/local/etc/xray/config.json"),
    "AnyTlsEntry": service("sing-box-anytls.service", "/usr/local/bin/sing-box-anytls", "/etc/sing-box-anytls/config.json"),

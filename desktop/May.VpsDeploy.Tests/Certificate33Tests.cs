@@ -8,6 +8,9 @@ internal sealed partial class BoundaryTests
     public async Task RunCertificate33Tests() { await Certificate33Coverage(); Console.WriteLine($"PASS {assertions} certificate lifecycle assertions"); }
     private async Task Certificate33Coverage()
     {
+        var http = ManagedCertificates.Policy("example.com", "operator@example.com", ["inbound.example.com"], provider: "Http01");
+        Check(http.Text("Provider") == "Http01", "HTTP verification mode");
+        Refuses(() => ManagedCertificates.Policy("example.com", "operator@example.com", ["*.example.com"], provider: "Http01"), "HTTP wildcard");
         var policy = ManagedCertificates.Policy("example.com", "operator@example.com", ["inbound.example.com", "*.example.com"]);
         foreach (var change in new (string Field, JsonNode Value)[] { ("Provider", JsonValue.Create("Aliyun")!), ("Zone", JsonValue.Create("../example.com")!), ("Domains", new JsonArray("elsewhere.test")), ("Domains", new JsonArray("inbound.example.com", "inbound.example.com")), ("PropagationSeconds", JsonValue.Create(true)!) })
         { var bad = policy.DeepClone().AsObject(); bad[change.Field] = change.Value.DeepClone(); Refuses(() => ManagedCertificates.ValidatePolicy(bad), "invalid managed policy accepted: " + change.Field); }

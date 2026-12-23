@@ -59,5 +59,7 @@ grep -qxF "$VPS_PARAM_PUBLIC_KEY" "$admin_home/.ssh/authorized_keys" || \
 chown "$VPS_PARAM_ADMIN_USER:$admin_group" "$admin_home/.ssh/authorized_keys"
 chmod 0600 "$admin_home/.ssh/authorized_keys"
 
+# Socket-activated Ubuntu hosts may not have started ssh.service yet.
+if [[ ! -e /run/sshd ]]; then install -d -o root -g root -m 0755 /run/sshd; fi
 sshd -t
 printf 'VPSDEPLOY_BASE_OK\n'
