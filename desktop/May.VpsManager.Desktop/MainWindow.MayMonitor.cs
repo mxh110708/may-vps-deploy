@@ -44,13 +44,13 @@ public sealed partial class MainWindow
                     var port = Field("回环监听端口", configuration, "Port", numeric: true); var name = Field("May 管理员名称", configuration, "Username");
                     if (selectedAction == "Upgrade") { port.IsReadOnly = true; name.IsReadOnly = true; }
                     fields.Children.Add(Fields(port, name));
-                    fields.Children.Add(Text("默认只监听 127.0.0.1。HTTPS 或 Tunnel 的发布配置另行审阅；不会改动现有 Komari 域名。新管理员密码在执行时输入并加密归档。", 12, true));
+                    fields.Children.Add(Text(selectedAction == "Upgrade" ? "保留远端受管配置、管理员和服务身份。若检测到未初始化的数据库，升级将停止。" : "默认只监听 127.0.0.1。HTTPS 或 Tunnel 的发布配置另行审阅；不会改动现有 Komari 域名。新管理员密码在执行时输入并加密归档。", 12, true));
                 }
                 else
                 {
                     configuration["Endpoint"] = selected.Plan.Text(section + ".Endpoint");
                     var endpoint = Field("May 服务端 HTTPS 地址", configuration, "Endpoint"); endpoint.IsReadOnly = selectedAction == "Upgrade"; fields.Children.Add(endpoint);
-                    fields.Children.Add(Text("先在 May 服务端创建节点，执行时输入该节点的 Agent Token。安装会核对 Token 对应的节点身份，不复用旧 Komari Token。远程控制和自动更新保持关闭。", 12, true));
+                    fields.Children.Add(Text(selectedAction == "Upgrade" ? "保留远端节点身份和凭据。运行中的 Agent 需连续上报，原先停用的 Agent 保持停用。" : "先在 May 服务端创建节点，执行时输入该节点的 Agent Token。安装后核对身份和连续上报。远程控制和自动更新保持关闭。", 12, true));
                 }
                 try { var asset = MayMonitorLifecycle.Asset(paths, model.Text("Role")); fields.Children.Add(Text("配套版本 " + asset.Text("Version") + " · SHA-256 已固定", 12, true)); }
                 catch (OperationException safe) { fields.Children.Add(Text(safe.Message, 12, true)); }

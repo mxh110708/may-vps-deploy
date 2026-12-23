@@ -37,6 +37,28 @@ class MaintenanceTests(unittest.TestCase):
         self.life.apply(task,'Install',{'Endpoint':'https://monitor.example/'},{'AgentToken':'synthetic-old-agent-token'},self.asset(backup,role='Agent'));self.life.finish(task)
         return {'Endpoint':'https://alias.example/','ClientUUID':self.host.agent_uuid,'ServerInstanceId':self.host.server_uuid,'ReplaceToken':False}
 
+    def test_upgrade_refuses_wrong_origin_before_applying(self):
+        self.agent()
+        task, backup = self.begin()
+        before = self.life.inspect()
+        asset = self.asset(backup, '0.1.1', role='Agent')
+        calls = len(self.host.calls)
+        self.host.server_uuid = str(base.uuid.uuid4())
+        with self.assertRaisesRegex(ValueError, 'origin or client'):
+            self.life.apply(task, 'Upgrade', {'Endpoint': before['Configuration']['Endpoint']}, {}, asset)
+        self.assertEqual(self.life.inspect(), before)
+        self.assertNotIn(('systemctl', 'stop', self.life.unit), self.host.calls[calls:])
+        self.life.finish(task, True)
+
+    def test_unconfirmed_upgrade_can_restore_previous_agent(self):
+        self.agent()
+        task, backup = self.begin()
+        before = self.life.inspect()
+        with patch.object(self.life, 'wait_agent_reports', side_effect=ValueError('no fresh reports')):
+            with self.assertRaisesRegex(ValueError, 'no fresh reports'):
+                self.life.apply(task, 'Upgrade', {'Endpoint': before['Configuration']['Endpoint']}, {}, self.asset(backup, '0.1.1', role='Agent'))
+        self.assertEqual(self.life.finish(task, True)['State']['Hash'], before['Hash'])
+
     def test_endpoint_change_preserves_identity_core_and_capabilities(self):
         cfg=self.agent();binary=module.digest(self.host.path(self.life.binary));task,_=self.begin()
         result=self.life.apply(task,'ConfigureAgent',cfg,{});self.life.finish(task)

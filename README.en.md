@@ -1,6 +1,8 @@
-> Current version: **v1.0.0** pins official sing-box to **1.14.8** and May Core/Route to **1.14.8-may.1**, retaining rounds 39–44, immutable HTTPS template/rule caches and separate direct/next-hop address-family policies. See the [synchronization record](docs/UPSTREAM-SING-BOX-1.14.8-2026-12-10.zh-CN.md). Updating Manager does not install or reload proxy applications or upgrade VPS services.
+> Current version: **v1.0.1** pins official sing-box to **1.14.8** and May Core/Route to **1.14.8-may.1**, retaining rounds 39–44, immutable HTTPS template/rule caches and separate direct/next-hop address-family policies. See the [synchronization record](docs/UPSTREAM-SING-BOX-1.14.8-2026-12-10.zh-CN.md). Updating Manager does not install or reload proxy applications or upgrade VPS services.
 
 # May VPS Manager
+
+Before updating from the original 1.0.0 release, back up the private archive and migrate instance plans, states and references offline to instance-plan.json and instance-state.json. Do not share a writable archive between versions. Existing managed Monitor upgrades preserve the remote configuration. Active agents must demonstrate fresh, advancing reports.
 
 v0.9.42 includes rounds 33–38: managed certificates, application UDP routing, XHTTP server next hops, forwarding primary/standby groups, route diagnostics and a versioned client template library. The [release verification record](docs/TESTING-0.9.42.zh-CN.md) preserves the acceptance limits of each round. Updating the desktop app does not modify deployed services.
 

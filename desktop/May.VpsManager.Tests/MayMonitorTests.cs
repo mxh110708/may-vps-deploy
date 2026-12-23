@@ -50,6 +50,24 @@ internal sealed partial class BoundaryTests
         var calls = remote.Calls.Count; Check((await Execute(Request("Check"))).Outcome == TaskOutcome.Completed && remote.Calls.Skip(calls).SequenceEqual(["Check"]), "read-only check mutated remote");
         calls = remote.Calls.Count; Check((await Execute(Request("Backup"))).Outcome == TaskOutcome.Completed && !remote.Calls.Skip(calls).Contains("Apply"), "backup rewrote installation");
         var backups = MayMonitorLifecycle.Backups(f.Store, relative, "Server"); Check(backups.Count == 1 && MayMonitorLifecycle.Backups(f.Store, relative, "Agent").Count == 0, "restore picker crossed role/absence boundary");
+        // A restored Manager archive can lack the local Agent token. Do not
+        // resend it or commit an active upgrade without fresh report evidence.
+        var agentPlan = f.Plan("May-upgrade");
+        f.SaveInstance(agentPlan);
+        var agentRel = f.Relative(agentPlan);
+        var agentPath = SafePath.Resolve(f.Paths.Instance(agentRel), InstanceFiles.State);
+        var agentState = ArchiveStore.ReadJson(agentPath);
+        var agentRemote = new MayLifecycleRemote { ReportsPass = false };
+        agentState["MayMonitorAgent"] = agentRemote.SeedAgent(Guid.NewGuid().ToString("D"), Guid.NewGuid().ToString("D"));
+        ArchiveStore.WriteJson(agentPath, agentState);
+        var agentCoordinator = new TaskCoordinator(f.Store, new WorkflowEngine(f.Store, agentRemote, new FakeKeys(), user, new FakeValidation()));
+        var upgrade = new OperationRequest(OperationKind.MayMonitor, agentRel, Options("Upgrade", "Agent"));
+        async Task<TaskRecord> UpgradeAgent() => await agentCoordinator.ExecuteAsync(agentCoordinator.Review(upgrade), upgrade, new InlineProgress<TaskProgress>(_ => { }), default);
+        Check((await UpgradeAgent()).Outcome == TaskOutcome.Failed && agentRemote.Calls.Contains("Rollback"), "missing Agent proof did not roll back");
+        agentRemote.ReportsPass = true;
+        Check((await UpgradeAgent()).Outcome == TaskOutcome.Completed, "verified Agent upgrade was rejected");
+        var upgraded = ArchiveStore.ReadJson(agentPath);
+        Check(upgraded.Number("MayMonitorAgent.ConnectionVerification.Samples") == 3 && upgraded.Text("MayMonitorAgent.Version") == "0.1.0-rc.2", "Agent proof lost on final check");
         // Lost apply acknowledgement causes one status reconciliation and one
         // selected-scope rollback, never a second Apply.
         remote.LoseApply = true; calls = remote.Calls.Count; var failed = await Execute(Request("Disable"));
@@ -114,6 +132,12 @@ internal sealed class MayLifecycleRemote : IRemoteSessionFactory, IRemoteSession
             case "Apply":
                 var operation = Parameter("OPERATION");
                 if (operation == "Install") current = new() { ["Installed"] = true, ["Active"] = true, ["Enabled"] = true, ["Version"] = "0.1.0-rc.2", ["Configuration"] = JsonNode.Parse(Parameter("CONFIGURATION")) };
+                if (operation == "Upgrade" && role == "Agent")
+                {
+                    if (Parameter("PRIVATE") != "{}") throw new IOException("upgrade sent credentials");
+                    current["Version"] = "0.1.0-rc.2";
+                    if (ReportsPass) current["ConnectionVerification"] = new JsonObject { ["Status"] = "Verified", ["Samples"] = 3 };
+                }
                 if (operation is "Enable" or "Disable") { current["Active"] = operation == "Enable"; current["Enabled"] = operation == "Enable"; }
                 if(operation=="ConfigureAgent"){var cfg=JsonNode.Parse(Parameter("CONFIGURATION"))!.AsObject();cfg.Remove("ReplaceToken");current["Configuration"]=cfg;current["ConnectionVerification"]=new JsonObject{["Status"]="Verified",["Samples"]=3};}
                 if(operation=="ConfigureRead")current["Configuration"]!["ReadAuthorization"]=JsonNode.Parse(Parameter("CONFIGURATION"))!["ReadAuthorization"]!.DeepClone();

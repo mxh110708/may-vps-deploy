@@ -2,7 +2,7 @@
 
 [本地工作树系统审计与验收](DEPLOY-SYSTEM-AUDIT.zh-CN.md)记录跨模块修复、回归证据及正式发布前的验证边界。
 
-当前发行基线为 [v1.0.0](../CHANGELOG.md)，Windows WinUI 3 → Debian 12／13 amd64、ARM64 固定组件及 Ubuntu 24.04 LTS amd64。[English overview](../README.en.md) · [English walkthrough](USER-GUIDE.en.md)
+当前发行基线为 [v1.0.1](../CHANGELOG.md)，Windows WinUI 3 → Debian 12／13 amd64、ARM64 固定组件及 Ubuntu 24.04 LTS amd64。[English overview](../README.en.md) · [English walkthrough](USER-GUIDE.en.md)
 
 [整体改造与独立维护计划](DEPLOY-PRODUCT-PLAN.zh-CN.md)是后续实施入口。[最终功能对照](FLYX-FINAL-COMPARISON.zh-CN.md)固定比较依据，S1–S8 完成后转入本项目独立维护。
 

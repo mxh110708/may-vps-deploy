@@ -80,11 +80,12 @@ def main():
         port.bind(('127.0.0.1', 0)); config = {'Port': port.getsockname()[1], 'Username': 'fixture'}
     apply(server, 'Install', config, secrets, 'server-rc1.tar.gz')
     check(server.inspect()['Version'] == '0.1.0-rc.1', 'real-RC1-server-install-and-bootstrap')
-    old_log_size = Path('/var/lib/may-monitor-server/logs/service.log').stat().st_size
+    log_start = str(int(time.time()))
     old_task, upgraded = apply(server, 'Upgrade', config, secrets, 'server-rc2.tar.gz')
     check(upgraded['Version'] == '0.1.0-rc.2', 'RC1-to-RC2-upgrade')
-    with Path('/var/lib/may-monitor-server/logs/service.log').open('rb') as stream:
-        stream.seek(old_log_size); check(secrets['SetupToken'].encode() not in stream.read(), 'operator-setup-token-not-in-RC2-service-log')
+    invocation = host.run(['systemctl', 'show', server.unit, '-p', 'InvocationID', '--value']).stdout.strip()
+    logs = host.run(['journalctl', '--no-pager', '--since', '@' + log_start, '_SYSTEMD_INVOCATION_ID=' + invocation]).stdout
+    check(bool(invocation) and 'may-monitor-server' in logs and secrets['SetupToken'] not in logs, 'operator-setup-token-not-in-RC2-service-log')
     api = 'http://127.0.0.1:' + str(config['Port'])
     def request(path, body=None, headers=None):
         request = urllib.request.Request(api + path, data=driver.canonical(body) if body is not None else None, headers={'Content-Type': 'application/json', **(headers or {})})

@@ -63,7 +63,7 @@ class FakeHost(module.Host):
             self.accounts[name] = SimpleNamespace(pw_uid=gid, pw_gid=gid, pw_dir='/var/lib/' + name, pw_shell='/usr/sbin/nologin')
         elif args[0] == 'userdel': del self.accounts[args[-1]]
         elif args[0] == 'groupdel': del self.groups[args[-1]]
-        elif args[-1] == '--version': text = 'may-monitor-server version ' + self.version
+        elif args[-1] == '--version': text = 'may-monitor-' + self.asset_role.lower() + ' version ' + self.version
         return subprocess.CompletedProcess(args, code, text, '')
 
 
@@ -74,6 +74,9 @@ class FixtureLifecycle(module.Lifecycle):
     def verify_agent_credential(self, configuration, secrets):
         configuration['ClientUUID'] = self.host.agent_uuid
         configuration['ServerInstanceId'] = self.host.server_uuid
+        import datetime
+        now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        return {'maintenance_schema_version': 1, 'online': True, 'captured_at': now, 'report_at': now}
 
 
 class LifecycleTests(unittest.TestCase):
@@ -112,6 +115,7 @@ class LifecycleTests(unittest.TestCase):
         else:
             artifact.write_bytes(payload); name = 'may-monitor-agent-linux-amd64'
         artifact.chmod(0o600)
+        self.host.asset_role = role
         self.host.version = selected
         return {'Version': selected, 'Bytes': artifact.stat().st_size, 'Sha256': module.digest(artifact), 'Name': name, 'Url': 'https://github.com/mxh110708/may-monitor-' + role.lower() + '/releases/download/v' + selected + '/' + name}
 
@@ -265,25 +269,54 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(result['Version'], '0.1.0-rc.9'); self.assertTrue(result['Active'])
         self.life.finish(task)
 
-    def test_missing_upgrade_credential_does_not_stop_original_service(self):
-        self.install(); task, backup = self.begin(); asset = self.asset(backup, '0.1.0-rc.9')
-        before = self.life.inspect(); calls = len(self.host.calls)
-        with self.assertRaisesRegex(ValueError, 'Missing private initialization token'):
-            self.life.apply(task, 'Upgrade', dict(before['Configuration']), {}, asset)
-        self.assertEqual(self.life.inspect()['Hash'], before['Hash'])
-        self.assertNotIn(('systemctl', 'stop', self.life.unit), self.host.calls[calls:])
-        self.assertEqual(self.life.transaction(task)[1]['Phase'], 'Armed')
-        self.life.finish(task, True)
+    def test_recovered_server_upgrade_preserves_private_environment(self):
+        self.install()
+        env = self.host.path(self.life.config + '/runtime.env')
+        saved = env.read_bytes()
+        task, backup = self.begin()
+        after = self.life.apply(task, 'Upgrade', dict(self.configuration), {}, self.asset(backup, '0.1.1'))
+        self.assertEqual(env.read_bytes(), saved)
+        self.assertEqual(after['Version'], '0.1.1')
+        self.assertNotIn(self.secrets['SetupToken'], json.dumps(after))
+        self.life.finish(task)
 
-    def test_missing_agent_upgrade_credential_does_not_stop_original_service(self):
+    def test_recovered_agent_upgrade_preserves_configuration_and_requires_advancing_reports(self):
         self.life = FixtureLifecycle(self.host, 'Agent')
-        task, backup = self.begin(); asset = self.asset(backup, role='Agent')
-        self.life.apply(task, 'Install', {'Endpoint': 'https://monitor.example/'}, {'AgentToken': 'synthetic-agent-token'}, asset); self.life.finish(task)
-        task, backup = self.begin(); before = self.life.inspect(); asset = self.asset(backup, '0.1.0-rc.4', role='Agent'); calls = len(self.host.calls)
-        with self.assertRaisesRegex(ValueError, 'Invalid May agent credential'):
-            self.life.apply(task, 'Upgrade', dict(before['Configuration']), {}, asset)
-        self.assertEqual(self.life.inspect()['Hash'], before['Hash'])
-        self.assertNotIn(('systemctl', 'stop', self.life.unit), self.host.calls[calls:])
+        cfg = {'Endpoint': 'https://monitor.example/'}
+        task, backup = self.begin()
+        installed = self.life.apply(task, 'Install', dict(cfg), {'AgentToken': 'synthetic-agent-token'}, self.asset(backup, role='Agent'))
+        self.assertEqual(installed['ConnectionVerification']['Status'], 'Verified')
+        self.life.finish(task)
+        path = self.host.path(self.life.config + '/config.json')
+        saved = path.read_bytes()
+        task, backup = self.begin()
+        after = self.life.apply(task, 'Upgrade', dict(cfg), {}, self.asset(backup, '0.1.1', 'Agent'))
+        self.assertEqual(path.read_bytes(), saved)
+        self.assertEqual(after['ConnectionVerification']['ClientUUID'], self.host.agent_uuid)
+        self.assertNotIn('synthetic-agent-token', json.dumps(after))
+        self.life.finish(task)
+
+    def test_legacy_service_log_does_not_exhaust_backup_limit(self):
+        self.install()
+        log = self.host.path(self.life.data + '/logs/service.log')
+        with log.open('wb') as f:
+            f.truncate(module.MAX_BACKUP + 1)
+        task, backup = self.begin()
+        with tarfile.open(backup / 'files.tar.gz') as archive:
+            self.assertNotIn(str(log.relative_to(self.host.root)), archive.getnames())
+        self.assertEqual(log.stat().st_size, module.MAX_BACKUP + 1)
+        self.assertIn('StandardOutput=journal', self.host.path('/etc/systemd/system/' + self.life.unit).read_text())
+        self.life.finish(task)
+        log.rename(log.with_name('another-file'))
+        with self.assertRaisesRegex(ValueError, 'exceeds'):
+            self.life.inspect()
+
+    def test_version_prefix_does_not_match_a_different_patch(self):
+        task, backup = self.begin()
+        spec = self.asset(backup, '0.1.1')
+        self.host.version = '0.1.10'
+        with self.assertRaisesRegex(ValueError, 'version differs'):
+            self.life.asset(backup, spec)
         self.life.finish(task, True)
 
     def test_unwritten_upgrade_recovery_retains_metrics_since_snapshot(self):

@@ -97,15 +97,19 @@ public sealed partial class WorkflowEngine
         });
         if (action != "Backup") await c.TrackStep("may-apply", async () =>
         {
-            var fields = new Dictionary<string, string> { ["OPERATION"] = action, ["CONFIGURATION"] = configuration.ToJsonString(), ["PRIVATE"] = agentPrivate?.ToJsonString()??c.Secrets[section]?.ToJsonString() ?? "{}" };
+            var fields = new Dictionary<string, string> { ["OPERATION"] = action, ["CONFIGURATION"] = configuration.ToJsonString(), ["PRIVATE"] = action == "Install" ? c.Secrets[section]!.ToJsonString() : agentPrivate?.ToJsonString() ?? "{}" };
             if (asset != null) fields["ASSET"] = asset.ToJsonString();
             var after = await MayCommand(c, "Apply", true, fields);
             c.State[section] = after; c.Plan[section] = after["Configuration"]?.DeepClone();
-            if(action=="ConfigureAgent")
+            if (asset != null && (!after.Flag("Installed") || after.Text("Version") != asset.Text("Version") ||
+                after.Flag("Active") != (action == "Install" || before!.Flag("Active"))))
+                throw new OperationException("监控组件未达到审阅版本或原有运行状态。");
+            if (action == "ConfigureAgent" || (role == "Agent" && asset != null && after.Flag("Active")))
             {
-                connectionEvidence=after["ConnectionVerification"]?.DeepClone();
-                if(connectionEvidence.Text("Status")!="Verified")throw new OperationException("Agent 新上报尚未通过验收。");
-                c.Secrets[section]=agentPrivate!.DeepClone();
+                connectionEvidence = after["ConnectionVerification"]?.DeepClone();
+                if (connectionEvidence.Text("Status") != "Verified" || connectionEvidence.Number("Samples") < 3)
+                    throw new OperationException("Agent 新上报尚未通过验收。");
+                if (action == "ConfigureAgent") c.Secrets[section] = agentPrivate!.DeepClone();
             }
             if (action == "Restore")
             {
@@ -117,6 +121,8 @@ public sealed partial class WorkflowEngine
         await c.TrackStep("may-verify", async () =>
         {
             var after = await MayCommand(c, "Check");
+            if (asset != null && (after.Text("Version") != asset.Text("Version") || after.Text("Hash") != c.State.Text(section + ".Hash")))
+                throw new OperationException("监控组件在应用后发生变化，未确认提交。");
             if (connectionEvidence != null) after["ConnectionVerification"] = connectionEvidence.DeepClone();
             if (readConnection != null)
             {

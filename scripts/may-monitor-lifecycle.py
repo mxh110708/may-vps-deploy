@@ -180,12 +180,17 @@ class Lifecycle:
         if not directory.exists():
             return []
         result, total = [directory], 0
+        legacy_log = directory / 'logs/service.log'
         for current, dirs, names in os.walk(directory, followlinks=False):
             for name in dirs + names:
                 path = Path(current) / name
                 info = path.lstat()
                 if stat.S_ISLNK(info.st_mode) or not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)) or stat.S_ISREG(info.st_mode) and info.st_nlink != 1:
                     raise ValueError('Unsupported object inside monitoring data.')
+                # Old units wrote an unbounded diagnostic stream. Keep it in place,
+                # but never let it crowd application data out of a recovery point.
+                if path == legacy_log and stat.S_ISREG(info.st_mode):
+                    continue
                 total += info.st_size
                 if total > MAX_BACKUP or len(result) >= 100000:
                     raise ValueError('Monitoring backup exceeds this workflow limit.')
@@ -312,6 +317,8 @@ class Lifecycle:
             if self.host.path(self.data).exists():
                 paths += self.tree(self.host.path(self.data))
             total = sum(p.stat().st_size for p in paths if p.is_file())
+            if total > MAX_BACKUP or len(paths) > 100000:
+                raise ValueError('May snapshot would exceed restore limits.')
             if shutil.disk_usage(backup).free < total * 2 + 128 * 1024 ** 2:
                 raise ValueError('Insufficient private backup space.')
             with tarfile.open(backup / 'files.tar.gz', 'w:gz', dereference=False) as archive:
@@ -393,7 +400,7 @@ class Lifecycle:
             shutil.copyfile(path, binary)
         binary.chmod(0o700)
         check = self.host.run([str(binary), '--version'])
-        if 'version ' + spec['Version'] not in check.stdout:
+        if (self.leaf + ' version ' + spec['Version']) not in check.stdout.splitlines():
             raise ValueError('Artifact version differs from the reviewed release.')
         return binary
 
@@ -401,7 +408,7 @@ class Lifecycle:
         command = self.binary + (' server --listen 127.0.0.1:' + str(configuration['Port']) if self.role == 'Server' else ' --config ' + self.config + '/config.json')
         environment = ('EnvironmentFile=' + self.config + '/runtime.env\nEnvironmentFile=-' + self.config + '/read-access.env\n') if self.role == 'Server' else ''
         capabilities = 'CapabilityBoundingSet=CAP_NET_RAW\nAmbientCapabilities=CAP_NET_RAW\n' if self.role == 'Agent' else 'CapabilityBoundingSet=\n'
-        return ('# Managed by May VPS Manager monitoring v1\n[Unit]\nDescription=May Monitor ' + self.role + '\nAfter=network-online.target\nWants=network-online.target\n[Service]\nType=exec\nUser=' + self.leaf + '\nGroup=' + self.leaf + '\nWorkingDirectory=' + self.data + '\nExecStart=' + command + '\n' + environment + capabilities + 'Restart=on-failure\nRestartSec=5\nTimeoutStopSec=30\nUMask=0077\nNoNewPrivileges=true\nPrivateTmp=true\nProtectHome=true\nProtectSystem=strict\nReadWritePaths=' + self.data + '\nStandardOutput=append:' + self.data + '/logs/service.log\nStandardError=inherit\n[Install]\nWantedBy=multi-user.target\n').encode()
+        return ('# Managed by May VPS Manager monitoring v1\n[Unit]\nDescription=May Monitor ' + self.role + '\nAfter=network-online.target\nWants=network-online.target\n[Service]\nType=exec\nUser=' + self.leaf + '\nGroup=' + self.leaf + '\nWorkingDirectory=' + self.data + '\nExecStart=' + command + '\n' + environment + capabilities + 'Restart=on-failure\nRestartSec=5\nTimeoutStopSec=30\nUMask=0077\nNoNewPrivileges=true\nPrivateTmp=true\nProtectHome=true\nProtectSystem=strict\nReadWritePaths=' + self.data + '\nStandardOutput=journal\nStandardError=inherit\n[Install]\nWantedBy=multi-user.target\n').encode()
 
     def account(self, backup, record):
         try:
@@ -444,6 +451,8 @@ class Lifecycle:
         else:
             raise ValueError('May server initialization did not become ready.')
         if required:
+            if not secrets.get('SetupToken') or not secrets.get('AdminPassword'):
+                raise ValueError('Only an explicit install can initialize a May server.')
             body = {'username': configuration['Username'], 'password': secrets['AdminPassword'], 'sitename': 'May Monitor', 'description': '', 'metric_dsn': './data/metrics.db'}
             request = urllib.request.Request(base + '/api/install/complete', canonical(body), {'Content-Type': 'application/json', 'X-May-Setup-Token': secrets['SetupToken']})
             try:
@@ -556,6 +565,32 @@ class Lifecycle:
             raise ValueError('The agent credential now belongs to another node.')
         return {'StateHash': state['Hash'], **confirmed}
 
+    def upgrade_identity(self, current):
+        # inspect() has verified the ownership manifest, modes and file digests.
+        # Reuse only this machine's managed identity. Never return its secrets.
+        import uuid
+        public = current['Configuration']
+        if self.role == 'Server':
+            identity = public.get('InstanceId', '')
+            env = self.host.path(self.config + '/runtime.env').read_text().splitlines()
+            ids = [line.partition('=')[2] for line in env if line.startswith('MAY_MONITOR_INSTANCE_ID=')]
+            if not identity or str(uuid.UUID(identity)) != identity or uuid.UUID(identity).int == 0 or ids != [identity]:
+                raise ValueError('May server identity does not match its managed environment.')
+            return None
+        saved = self.host.read_json(self.host.path(self.config + '/config.json'))
+        if (endpoint(saved['endpoint']) != endpoint(public['Endpoint']) or
+                saved.get('disable_web_ssh') is not True or saved.get('disable_auto_update') is not True or
+                saved.get('ignore_unsafe_cert') is not False):
+            raise ValueError('Managed agent endpoint or security policy changed.')
+        if not current['Active']:
+            return None
+        confirmed = {'Endpoint': public['Endpoint']}
+        response = self.verify_agent_credential(confirmed, {'AgentToken': saved['token']})
+        if response.get('maintenance_schema_version') != 1 or any(
+                not public.get(k) or confirmed.get(k) != public[k] for k in ('ClientUUID', 'ServerInstanceId')):
+            raise ValueError('Agent origin or client changed before upgrade.')
+        return saved['token']
+
     def apply(self, task, action, configuration, secrets, spec=None, repair_expected=None):
         backup, record = self.owned_transaction(task, ('Applying', 'Applied', 'CredentialRecoveryRequired') if repair_expected else ('Armed',))
         if repair_expected and (action != 'ConfigureAgent' or self.role != 'Agent' or record.get('Operation') != 'ConfigureAgent' or configuration.get('ReplaceToken') is not True):
@@ -572,24 +607,29 @@ class Lifecycle:
                 if not 1024 <= configuration.get('Port', 0) <= 65535 or not re.fullmatch('[A-Za-z0-9_.-]{1,64}', configuration.get('Username', '')):
                     raise ValueError('Invalid May server configuration.')
                 setup = secrets.get('SetupToken', '')
-                if not re.fullmatch('[A-Za-z0-9_-]{32,128}', setup):
+                if action == 'Install' and not re.fullmatch('[A-Za-z0-9_-]{32,128}', setup):
                     raise ValueError('Missing private initialization token.')
             else:
                 endpoint(configuration.get('Endpoint', ''))
                 token = secrets.get('AgentToken', '')
-                if not 12 <= len(token) <= 256 or any(ord(c) < 33 for c in token):
+                if action == 'Install' and (not 12 <= len(token) <= 256 or any(ord(c) < 33 for c in token)):
                     raise ValueError('Invalid May agent credential.')
         candidate = self.asset(backup, spec) if action in ('Install', 'Upgrade') else None
         if action == 'Upgrade' and version(spec['Version']) <= version(current['Version']):
             raise ValueError('May downgrade or repeated upgrade refused.')
         if action == 'Upgrade' and any(current['Configuration'].get(key) != value for key, value in configuration.items()):
             raise ValueError('An upgrade cannot change the archived monitoring connection.')
-        if self.role == 'Server' and action in ('Install', 'Upgrade'):
-            import uuid
-            configuration['InstanceId'] = current['Configuration'].get('InstanceId') or str(uuid.uuid4())
-        if self.role == 'Agent' and action == 'Install':
-            self.verify_agent_credential(configuration, secrets)
         agent_configuration = agent_token = None
+        if action == 'Upgrade':
+            agent_token = self.upgrade_identity(current)
+        elif action == 'Install' and self.role == 'Server':
+            import uuid
+            configuration['InstanceId'] = str(uuid.uuid4())
+        elif action == 'Install':
+            self.verify_agent_credential(configuration, secrets)
+            if not configuration.get('ServerInstanceId'):
+                raise ValueError('Agent installation requires a paired May server identity.')
+            agent_token = secrets['AgentToken']
         if action == 'ConfigureAgent':
             if repair_expected and configuration.get('ClientUUID') != record['Before']['Configuration'].get('ClientUUID'):
                 raise ValueError('Repair cannot change the original May node identity.')
@@ -624,16 +664,15 @@ class Lifecycle:
             logs = data / 'logs'; logs.mkdir(mode=0o700, exist_ok=True); os.chmod(logs, 0o700); os.chown(logs, account.pw_uid, account.pw_gid)
             config_dir = self.host.path(self.config); config_dir.mkdir(mode=0o750 if self.role == 'Agent' else 0o700, parents=True, exist_ok=True)
             os.chmod(config_dir, 0o750 if self.role == 'Agent' else 0o700); os.chown(config_dir, 0, account.pw_gid if self.role == 'Agent' else 0)
-            if action in ('Install', 'Upgrade'):
+            if action == 'Install':
                 if self.role == 'Server':
-                    theme = current['Configuration'].get('ThemeLockSha256')
-                    theme_env = 'MAY_MONITOR_REVIEWED_THEME=' + theme + '\n' if theme else ''
-                    self.write(backup, record, self.config + '/runtime.env', ('MAY_MONITOR_SETUP_TOKEN=' + setup + '\nMAY_MONITOR_INSTANCE_ID=' + configuration['InstanceId'] + '\n' + theme_env).encode())
+                    self.write(backup, record, self.config + '/runtime.env', ('MAY_MONITOR_SETUP_TOKEN=' + setup + '\nMAY_MONITOR_INSTANCE_ID=' + configuration['InstanceId'] + '\n').encode())
                 else:
                     address = endpoint(configuration.get('Endpoint', ''))
                     token = secrets.get('AgentToken', '')
                     agent_config = {'endpoint': address, 'token': token, 'interval': 3, 'info_report_interval': 5, 'reconnect_interval': 5, 'max_retries': -1, 'disable_web_ssh': True, 'disable_auto_update': True, 'ignore_unsafe_cert': False, 'get_ip_addr_from_nic': True}
                     self.write(backup, record, self.config + '/config.json', canonical(agent_config), 0o640, account.pw_gid)
+            if action in ('Install', 'Upgrade'):
                 self.write(backup, record, self.binary, candidate.read_bytes(), 0o755)
                 self.write(backup, record, '/etc/systemd/system/' + self.unit, self.make_unit(configuration), 0o644)
             if action == 'ConfigureRead':
@@ -672,8 +711,6 @@ class Lifecycle:
                     self.write(backup, record, name, None)
             old_meta = self.host.read_json(self.host.path(self.meta)) if self.host.path(self.meta).exists() else {}
             public_configuration = configuration if action == 'Install' else dict(old_meta['Configuration'])
-            if self.role == 'Server' and action == 'Upgrade':
-                public_configuration['InstanceId'] = configuration['InstanceId']
             if action == 'ConfigureAgent':
                 public_configuration = agent_configuration
             if action == 'ConfigureRead':
@@ -701,10 +738,10 @@ class Lifecycle:
                 if not self.active():
                     raise ValueError('May service failed its startup check.')
                 self.host.verify_process(self.unit, self.binary)
-                self.initialize(self.host.read_json(self.host.path(self.meta))['Configuration'], secrets)
+                self.initialize(self.host.read_json(self.host.path(self.meta))['Configuration'], secrets if action == 'Install' else {})
         after = self.inspect()
-        if action == 'ConfigureAgent':
-            after['ConnectionVerification'] = self.wait_agent_reports(agent_configuration, agent_token)
+        if self.role == 'Agent' and action in ('Install', 'Upgrade', 'ConfigureAgent') and should_start:
+            after['ConnectionVerification'] = self.wait_agent_reports(after['Configuration'], agent_token)
         record['After'] = after
         record['Phase'] = 'Applied'
         self.save_transaction(backup, record)

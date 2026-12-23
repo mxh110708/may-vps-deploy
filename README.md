@@ -6,7 +6,7 @@
 
 v1.0.0 新增[使用者与授权](docs/LOCAL-ACCESS.zh-CN.md)和[可选 nftables 转发、Ubuntu 与 ARM64 部署验收](docs/NETWORK-EXTENSIONS.zh-CN.md)。[验收记录](docs/DEPLOY-S3-S8-ACCEPTANCE.zh-CN.md)列出支持范围、实测数据和未完成项。
 
-开发版说明：本地构建使用新的实例文件名，已发布的 v1.0.0 无法读取改名后的归档。请保留配套程序与备份。管理跳板和 IPv6 验收选项见[使用手册](docs/USER-GUIDE.zh-CN.md#指定管理跳板和-ipv6-验收路径)。
+**从正式版 1.0.0 升级前，请先备份并离线迁移实例归档。** 1.0.1 使用 instance-plan.json 和 instance-state.json，需要同时更新归档中的引用。不要用两个版本交替写入同一份归档。已迁移的开发版归档无需重复改名。[监控维护说明](docs/MONITOR-OPERATIONS.zh-CN.md)介绍受管配置保留、探针上报验收和日志位置。管理跳板和 IPv6 验收选项见[使用手册](docs/USER-GUIDE.zh-CN.md#指定管理跳板和-ipv6-验收路径)。
 
 ## 从 May VPS Deploy 迁移
 
@@ -16,7 +16,7 @@ v1.0.0 新增[使用者与授权](docs/LOCAL-ACCESS.zh-CN.md)和[可选 nftables
 
 正式桌面控制端为 Windows 10 2004 及以上／Windows 11 amd64；支持 Debian 12／13 amd64、Debian 12／13 ARM64 固定组件及 Ubuntu 24.04 LTS amd64。预编译 BBR 内核仅限 Debian amd64。安装版自带 .NET、WinUI 及专用配置转换运行时，日常使用不需要另外安装 PowerShell、Python 或 .NET SDK。其他系统、架构与自定义服务器布局需要独立验证。
 
-当前发行版为 [v1.0.0](https://github.com/mxh110708/may-vps-manager/releases/tag/v1.0.0)，内置 [sing-box 1.14.8 与 May Core 1.14.8-may.1](docs/UPSTREAM-SING-BOX-1.14.8-2026-12-10.zh-CN.md)。更新 Manager 不会自动更新已部署的服务或重载本机代理。
+当前发行版为 [v1.0.1](https://github.com/mxh110708/may-vps-manager/releases/tag/v1.0.1)，内置 [sing-box 1.14.8 与 May Core 1.14.8-may.1](docs/UPSTREAM-SING-BOX-1.14.8-2026-12-10.zh-CN.md)。更新 Manager 不会自动更新已部署的服务或重载本机代理。
 
 ## 从任务开始
 
