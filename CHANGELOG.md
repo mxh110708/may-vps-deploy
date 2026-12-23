@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 更新 May Monitor 的 Linux amd64 下载清单至 Server 和 Agent 0.1.1，Server 内嵌 Web 0.1.1。现有实例按需单独升级。
+
 - 实例归档统一为 instance-plan.json、instance-state.json，命令行的凭据和日志同步更名。切换程序前须离线迁移计划、状态和引用并保留可回退备份，禁止新旧程序混用同一份归档。
 
 ## 1.0.0 - 2026-12-23

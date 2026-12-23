@@ -1,17 +1,17 @@
 {
   "SchemaVersion": 1,
   "Server": {
-    "Version": "0.1.0",
+    "Version": "0.1.1",
     "Name": "may-monitor-server-linux-amd64.tar.gz",
-    "Bytes": 16364948,
-    "Sha256": "dd29f418bac6e6106151fd4ee39e539a1c43df483cb5c4008e1d4bab11e5e93e",
-    "Url": "https://github.com/mxh110708/may-monitor-server/releases/download/v0.1.0/may-monitor-server-linux-amd64.tar.gz"
+    "Bytes": 16217005,
+    "Sha256": "74e54f44a59142cd83765e9048e37a2d9f2e06d8c036919751bb34003ddda97e",
+    "Url": "https://github.com/mxh110708/may-monitor-server/releases/download/v0.1.1/may-monitor-server-linux-amd64.tar.gz"
   },
   "Agent": {
-    "Version": "0.1.0",
+    "Version": "0.1.1",
     "Name": "may-monitor-agent-linux-amd64",
-    "Bytes": 8941728,
-    "Sha256": "df1fc5993faba19116f5d2555bd0f0cae1091ead9763b886c12a1f028a442e84",
-    "Url": "https://github.com/mxh110708/may-monitor-agent/releases/download/v0.1.0/may-monitor-agent-linux-amd64"
+    "Bytes": 8982688,
+    "Sha256": "4f230c6a066ddaea4587172494feb7459e732998d2901115fe0b462f812762d3",
+    "Url": "https://github.com/mxh110708/may-monitor-agent/releases/download/v0.1.1/may-monitor-agent-linux-amd64"
   }
 }
