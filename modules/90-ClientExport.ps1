@@ -26,11 +26,11 @@
                 $singBoxPath = Join-Path $exportDir "sing-box-test-$($entry.Name)-$suffix.private.json"
                 $mixedPort = $nextMixedPort
                 $nextMixedPort++
-                [IO.File]::WriteAllText($mihomoPath, (New-MxhMihomoProfileText -Context $Context `
+                [IO.File]::WriteAllText($mihomoPath, (New-VpsMihomoProfileText -Context $Context `
                             -ServerPort $entry.ServerPort -MixedPort $mixedPort -AddressFamily $family), [Text.UTF8Encoding]::new($false))
                 Protect-VpsPrivateFile $mihomoPath
-                $outbound = New-MxhRealitySingBoxOutbound -Context $Context -ServerPort $entry.ServerPort -AddressFamily $family
-                Save-VpsJson -Value (New-MxhSingBoxTestConfig -Outbound $outbound -MixedPort $mixedPort) -Path $singBoxPath -Private
+                $outbound = New-VpsRealitySingBoxOutbound -Context $Context -ServerPort $entry.ServerPort -AddressFamily $family
+                Save-VpsJson -Value (New-VpsSingBoxTestConfig -Outbound $outbound -MixedPort $mixedPort) -Path $singBoxPath -Private
                 $targets.Add([ordered]@{
                         Entry = $entry.Name
                         AddressFamily = $family
@@ -43,12 +43,12 @@
         }
 
         $s = $Context.Secrets.Xray
-        $realityTarget = Get-MxhRealityTargetSettings -Plan $Context.Plan
+        $realityTarget = Get-VpsRealityTargetSettings -Plan $Context.Plan
         $dualStack = [bool]$Context.Plan.Server.IPv6
         $outbounds = [Collections.Generic.List[object]]::new()
         foreach ($entry in @(
-                @{ Tag = (Get-MxhAddressFamilyNodeName -BaseName ([string]$Context.Plan.NodeName) -AddressFamily IPv4 -DualStack $dualStack); Server = [string]$Context.Plan.Server.IPv4 },
-                @{ Tag = (Get-MxhAddressFamilyNodeName -BaseName ([string]$Context.Plan.NodeName) -AddressFamily IPv6 -DualStack $dualStack); Server = [string]$Context.Plan.Server.IPv6 }
+                @{ Tag = (Get-VpsAddressFamilyNodeName -BaseName ([string]$Context.Plan.NodeName) -AddressFamily IPv4 -DualStack $dualStack); Server = [string]$Context.Plan.Server.IPv4 },
+                @{ Tag = (Get-VpsAddressFamilyNodeName -BaseName ([string]$Context.Plan.NodeName) -AddressFamily IPv6 -DualStack $dualStack); Server = [string]$Context.Plan.Server.IPv6 }
             )) {
             if (-not $entry.Server) { continue }
             $outbounds.Add([ordered]@{

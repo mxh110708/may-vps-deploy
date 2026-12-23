@@ -18,13 +18,13 @@ for file in wireguard-pair-rollback wireguard-pair-rollback.sha256; do [[ -f "$b
 owner=/var/lib/may-vps-manager/transaction.owner
 [[ ! -e "$owner" || "$(cat "$owner")" == "$backup" ]]
 # An active timer must belong to this exact snapshot. Do not disable a new one.
-for unit in mxh-ssh-maintenance-rollback.timer mxh-ssh-maintenance-rollback.service; do
+for unit in may-vps-manager-ssh-maintenance-rollback.timer may-vps-manager-ssh-maintenance-rollback.service; do
   ! systemctl is-active --quiet "$unit" || exit 1
 done
-if systemctl is-active --quiet mxh-protocol-migration-rollback.timer; then
-  [[ "$(systemctl show -p ExecStart --value mxh-protocol-migration-rollback.service)" == *"$backup --transaction"* ]]
+if systemctl is-active --quiet may-vps-manager-protocol-migration-rollback.timer; then
+  [[ "$(systemctl show -p ExecStart --value may-vps-manager-protocol-migration-rollback.service)" == *"$backup --transaction"* ]]
 fi
-! systemctl is-active --quiet mxh-protocol-migration-rollback.service || exit 1
+! systemctl is-active --quiet may-vps-manager-protocol-migration-rollback.service || exit 1
 if [[ ! -e "$backup/wireguard-pair-rollback-complete" ]]; then
   printf '%s\n' "$backup" > "$owner"
   chmod 0600 "$owner"
@@ -34,8 +34,8 @@ if [[ ! -e "$backup/wireguard-pair-rollback-complete" ]]; then
   touch "$backup/wireguard-pair-rollback-complete"
 fi
 [[ -f "$backup/rollback-executed" ]]
-systemctl disable --now mxh-protocol-migration-rollback.timer >/dev/null 2>&1 || true
-! systemctl is-active --quiet mxh-protocol-migration-rollback.timer || exit 1
+systemctl disable --now may-vps-manager-protocol-migration-rollback.timer >/dev/null 2>&1 || true
+! systemctl is-active --quiet may-vps-manager-protocol-migration-rollback.timer || exit 1
 [[ ! -e "$owner" || "$(cat "$owner")" == "$backup" ]]
 rm -f "$owner"
-printf '%s\n' VPSDEPLOY_WIREGUARD_PAIR_ROLLED_BACK
+printf '%s\n' VPSMANAGER_WIREGUARD_PAIR_ROLLED_BACK

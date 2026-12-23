@@ -13,8 +13,8 @@ import stat
 import subprocess
 
 
-FIXED = {'anytls': '/etc/mxh-tls/anytls/fullchain.pem',
-         'reality': '/etc/mxh-tls/reality-target/fullchain.pem'}
+FIXED = {'anytls': '/etc/may-vps-manager-tls/anytls/fullchain.pem',
+         'reality': '/etc/may-vps-manager-tls/reality-target/fullchain.pem'}
 LIMIT = 4 * 1024 * 1024
 
 
@@ -145,5 +145,5 @@ def collect(value, root=Path('/'), run=subprocess.run, now=None):
 if __name__ == '__main__':
     value = json.loads(os.environ.get('VPS_PARAM_CERTIFICATE_REQUEST', '{}'))
     result = collect(value)
-    print('VPSDEPLOY_RESOURCE_CERTIFICATES_B64=' + base64.b64encode(json.dumps(result, separators=(',', ':')).encode()).decode())
-    print('VPSDEPLOY_RESOURCE_READ_OK')
+    print('VPSMANAGER_RESOURCE_CERTIFICATES_B64=' + base64.b64encode(json.dumps(result, separators=(',', ':')).encode()).decode())
+    print('VPSMANAGER_RESOURCE_READ_OK')

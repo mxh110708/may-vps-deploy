@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mxh_firewall check
+may_firewall check

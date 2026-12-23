@@ -4,7 +4,7 @@ phase='parameters'
 report_failure() {
   local status="$?"
   trap - ERR
-  printf 'VPSDEPLOY_MONITORING_FAILURE_PHASE_B64=%s\n' "$(printf '%s' "$phase" | base64 | tr -d '\n')"
+  printf 'VPSMANAGER_MONITORING_FAILURE_PHASE_B64=%s\n' "$(printf '%s' "$phase" | base64 | tr -d '\n')"
   exit "$status"
 }
 trap report_failure ERR
@@ -82,7 +82,7 @@ else
   id -u cloudflared >/dev/null 2>&1 || useradd --system --gid cloudflared --home-dir /nonexistent --shell /usr/sbin/nologin cloudflared
   install -d -o root -g cloudflared -m 0750 /etc/cloudflared
   printf '%s' "$VPS_PARAM_SECRET" > "$work/token"
-  install -o root -g cloudflared -m 0640 "$work/token" /etc/cloudflared/mxh-token
+  install -o root -g cloudflared -m 0640 "$work/token" /etc/cloudflared/may-vps-manager-token
   cat > /etc/systemd/system/cloudflared.service <<EOF
 [Unit]
 Description=Cloudflare Tunnel connector
@@ -92,7 +92,7 @@ Wants=network-online.target
 Type=notify
 User=cloudflared
 Group=cloudflared
-ExecStart=/usr/local/bin/cloudflared tunnel --no-autoupdate --metrics 127.0.0.1:${VPS_PARAM_PORT} run --token-file /etc/cloudflared/mxh-token
+ExecStart=/usr/local/bin/cloudflared tunnel --no-autoupdate --metrics 127.0.0.1:${VPS_PARAM_PORT} run --token-file /etc/cloudflared/may-vps-manager-token
 TimeoutStartSec=90s
 Restart=on-failure
 RestartSec=5s
@@ -121,7 +121,7 @@ def request(path, body=None):
     req = urllib.request.Request(base + path, data=json.dumps(body).encode() if body is not None else None, headers={'Content-Type': 'application/json'})
     with opener.open(req, timeout=10) as response: return response.read()
 def fail(phase):
-    print('VPSDEPLOY_MONITORING_FAILURE_PHASE_B64=' + base64.b64encode(phase.encode()).decode())
+    print('VPSMANAGER_MONITORING_FAILURE_PHASE_B64=' + base64.b64encode(phase.encode()).decode())
     raise SystemExit(1)
 if os.environ['VPS_PARAM_COMPONENT'] == 'KomariController':
     for attempt in range(30):
@@ -131,7 +131,7 @@ if os.environ['VPS_PARAM_COMPONENT'] == 'KomariController':
         except (OSError, ValueError): pass
         time.sleep(1)
     else: fail('controller-guide')
-    body = {'username': 'admin', 'password': os.environ['VPS_PARAM_SECRET'], 'sitename': 'MXH Monitor', 'description': '', 'metric_dsn': './data/metrics.db'}
+    body = {'username': 'admin', 'password': os.environ['VPS_PARAM_SECRET'], 'sitename': 'May Monitor', 'description': '', 'metric_dsn': './data/metrics.db'}
     try: request('/api/install/complete', body)
     except (OSError, ValueError): fail('controller-initialization')
     for attempt in range(30):
@@ -148,4 +148,4 @@ else:
         except OSError: time.sleep(1)
     else: fail('tunnel-readiness')
 PY
-printf '%s\n' 'VPSDEPLOY_MONITORING_INSTALLED'
+printf '%s\n' 'VPSMANAGER_MONITORING_INSTALLED'

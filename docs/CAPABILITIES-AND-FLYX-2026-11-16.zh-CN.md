@@ -2,7 +2,7 @@
 
 > 本文保留当时的判断与实施证据。当前范围以[整体改造与独立维护计划](DEPLOY-PRODUCT-PLAN.zh-CN.md)和[最终功能对照](FLYX-FINAL-COMPARISON.zh-CN.md)为准，本文候选项不再排期。
 
-核对日期：2026-11-16。Deploy 最新正式版为 [v0.9.42](https://github.com/mxh110708/may-vps-deploy/releases/tag/v0.9.42)，本地与远端主分支均为 `80d2aaf20d4d7b5f95940b71c759e7fbb94cb3e3`，已包含主线第1至38轮及独立监控配套。FlyX 最新正式版为 [3.9.5](https://github.com/kure29/flyx/releases/tag/3.9.5)，主分支为 `0a73aca4579cf8f53a3ab1dcb88c6aef6d52de03`。
+核对日期：2026-11-16。Deploy 最新正式版为 [v0.9.42](https://github.com/mxh110708/may-vps-manager/releases/tag/v0.9.42)，本地与远端主分支均为 `80d2aaf20d4d7b5f95940b71c759e7fbb94cb3e3`，已包含主线第1至38轮及独立监控配套。FlyX 最新正式版为 [3.9.5](https://github.com/kure29/flyx/releases/tag/3.9.5)，主分支为 `0a73aca4579cf8f53a3ab1dcb88c6aef6d52de03`。
 
 本次核对 Deploy 当前源码、教程、各轮记录与发行元数据，以及 FlyX 固定提交的官方文档和相关源码，没有运行 FlyX 面板做部署互通。已实现、已发布、生产应用与长期观测分别记录；本表不把既有隔离验证扩大为生产验收，也不推断本机安装版本。
 

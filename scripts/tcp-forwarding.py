@@ -211,14 +211,14 @@ def main():
         if os.environ.get('VPS_PARAM_CANDIDATE_JSON'):
             host.preflight(normalize(json.loads(os.environ['VPS_PARAM_CANDIDATE_JSON'])))
         import base64
-        print('VPSDEPLOY_TCP_FORWARD_STATE_B64=' + base64.b64encode(encoded(value).encode()).decode())
+        print('VPSMANAGER_TCP_FORWARD_STATE_B64=' + base64.b64encode(encoded(value).encode()).decode())
     elif action == 'probe-groups':
         import base64
         scope = {'__name__': 'owned_proxy_header'}
         exec(compile(TCP_PROXY_WORKER_SOURCE, 'tcp-proxy-worker.py', 'exec'), scope)
         before = host.read()
         if before['Hash'] != os.environ['VPS_PARAM_EXPECTED_HASH']: raise ValueError('Group probe source drift.')
-        print('VPSDEPLOY_FORWARD_GROUP_PROBE_B64=' + base64.b64encode(encoded(probe_groups(host, 'TCP', scope['header'])).encode()).decode())
+        print('VPSMANAGER_FORWARD_GROUP_PROBE_B64=' + base64.b64encode(encoded(probe_groups(host, 'TCP', scope['header'])).encode()).decode())
     elif action == 'snapshot':
         host.snapshot(Path(sys.argv[2]), os.environ['VPS_PARAM_TCP_FORWARD_EXPECTED_HASH'])
     elif action == 'verify':

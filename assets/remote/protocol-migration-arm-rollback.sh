@@ -16,9 +16,9 @@ exec 9>/var/lib/may-vps-manager/transaction.lock
 flock -n 9 || { echo 'Another transaction command is running.' >&2; exit 1; }
 owner=/var/lib/may-vps-manager/transaction.owner
 [[ ! -e "$owner" ]] || { echo 'An unfinished transaction exists; inspect and recover it before starting another.' >&2; exit 1; }
-if systemctl is-active --quiet mxh-ssh-maintenance-rollback.timer; then exit 1; fi
-if systemctl is-active --quiet mxh-ssh-maintenance-rollback.service; then exit 1; fi
-if systemctl is-active --quiet mxh-protocol-migration-rollback.timer || systemctl is-active --quiet mxh-protocol-migration-rollback.service; then
+if systemctl is-active --quiet may-vps-manager-ssh-maintenance-rollback.timer; then exit 1; fi
+if systemctl is-active --quiet may-vps-manager-ssh-maintenance-rollback.service; then exit 1; fi
+if systemctl is-active --quiet may-vps-manager-protocol-migration-rollback.timer || systemctl is-active --quiet may-vps-manager-protocol-migration-rollback.service; then
   echo 'An existing rollback unit is active; refusing to replace it.' >&2; exit 1
 fi
 stamp="$(date -u +%Y%m%d-%H%M%S)"
@@ -44,18 +44,18 @@ printf '%s\n' "$components" > "$backup_dir/components"
 printf '%s\n' "$backup_dir" > "$owner"
 chmod 0600 "$owner"
 if scope_has Firewall && [[ -f /etc/nftables.conf ]]; then
-  mxh_firewall snapshot "$backup_dir/firewall-state.json"
-  declare -f mxh_firewall > "$backup_dir/firewall-tools.sh"
+  may_firewall snapshot "$backup_dir/firewall-state.json"
+  declare -f may_firewall > "$backup_dir/firewall-tools.sh"
   cp -a /etc/nftables.conf "$backup_dir/nftables.conf"
 fi
-if scope_has Network && [[ -f /etc/sysctl.d/99-mxh-vps-deploy.conf ]]; then
-  cp -a /etc/sysctl.d/99-mxh-vps-deploy.conf "$backup_dir/99-mxh-vps-deploy.conf"
+if scope_has Network && [[ -f /etc/sysctl.d/99-may-vps-manager.conf ]]; then
+  cp -a /etc/sysctl.d/99-may-vps-manager.conf "$backup_dir/99-may-vps-manager.conf"
 elif scope_has Network; then
   touch "$backup_dir/sysctl-config-was-absent"
 fi
 if scope_has Network && [[ "${VPS_PARAM_NETWORK_SNAPSHOT:-false}" == true ]]; then
-  mxh_network snapshot "$backup_dir"
-  declare -f mxh_network > "$backup_dir/network-tools.sh"
+  may_network snapshot "$backup_dir"
+  declare -f may_network > "$backup_dir/network-tools.sh"
   chmod 0600 "$backup_dir/network-tools.sh"
 fi
 printf '%s\n' "$VPS_PARAM_SOURCE_ROLE" > "$backup_dir/source-role"
@@ -120,7 +120,7 @@ aux_snapshot KomariAgent komari-agent.service
 aux_snapshot KomariController komari.service
 aux_snapshot Cloudflared cloudflared.service
 if scope_has TrustedTls; then
-  aux_snapshot TrustedTlsRenew mxh-certbot-renew.timer
+  aux_snapshot TrustedTlsRenew may-vps-manager-certbot-renew.timer
   aux_snapshot DistributionCertbotRenew certbot.timer
 fi
 
@@ -170,21 +170,21 @@ fi
 if scope_has Protocols; then candidate_paths+=(
   usr/local/bin/xray usr/local/etc/xray usr/local/share/xray
   etc/systemd/system/xray.service etc/systemd/system/xray@.service etc/systemd/system/xray.service.d
-  etc/nginx/sites-available/mxh-reality-target etc/nginx/sites-enabled/mxh-reality-target var/www/mxh-reality-target
-  etc/mxh-tls/anytls etc/mxh-tls/reality-target
-  etc/letsencrypt/cloudflare.ini etc/letsencrypt/cloudflare.ini.mxh-source
-  etc/letsencrypt/mxh-anytls-cloudflare.ini etc/letsencrypt/mxh-anytls-cloudflare.ini.mxh-source
-  etc/letsencrypt/archive/mxh-anytls etc/letsencrypt/live/mxh-anytls etc/letsencrypt/renewal/mxh-anytls.conf
-  etc/letsencrypt/archive/mxh-reality-target etc/letsencrypt/live/mxh-reality-target etc/letsencrypt/renewal/mxh-reality-target.conf
-  etc/systemd/system/mxh-certbot-renew.timer etc/systemd/system/mxh-certbot-renew.service
-  usr/local/libexec/mxh-certbot-dns usr/local/libexec/mxh-certbot-deploy
+  etc/nginx/sites-available/may-vps-manager-reality-target etc/nginx/sites-enabled/may-vps-manager-reality-target var/www/may-vps-manager-reality-target
+  etc/may-vps-manager-tls/anytls etc/may-vps-manager-tls/reality-target
+  etc/letsencrypt/cloudflare.ini etc/letsencrypt/cloudflare.ini.may-vps-manager-source
+  etc/letsencrypt/may-vps-manager-anytls-cloudflare.ini etc/letsencrypt/may-vps-manager-anytls-cloudflare.ini.may-vps-manager-source
+  etc/letsencrypt/archive/may-vps-manager-anytls etc/letsencrypt/live/may-vps-manager-anytls etc/letsencrypt/renewal/may-vps-manager-anytls.conf
+  etc/letsencrypt/archive/may-vps-manager-reality-target etc/letsencrypt/live/may-vps-manager-reality-target etc/letsencrypt/renewal/may-vps-manager-reality-target.conf
+  etc/systemd/system/may-vps-manager-certbot-renew.timer etc/systemd/system/may-vps-manager-certbot-renew.service
+  usr/local/libexec/may-vps-manager-certbot-dns usr/local/libexec/may-vps-manager-certbot-deploy
   usr/local/bin/sing-box-anytls etc/systemd/system/sing-box-anytls.service etc/sing-box-anytls var/lib/sing-box-anytls
   usr/local/bin/sing-box etc/systemd/system/sing-box.service etc/systemd/system/sing-box.service.d etc/sing-box var/lib/sing-box
 ); fi
 if scope_has RealityEntry; then candidate_paths+=(usr/local/bin/xray usr/local/etc/xray usr/local/share/xray etc/systemd/system/xray.service etc/systemd/system/xray@.service etc/systemd/system/xray.service.d); fi
 if scope_has AnyTlsEntry; then candidate_paths+=(usr/local/bin/sing-box-anytls etc/systemd/system/sing-box-anytls.service etc/sing-box-anytls var/lib/sing-box-anytls); fi
 if scope_has ShadowsocksLanding; then candidate_paths+=(usr/local/bin/sing-box etc/systemd/system/sing-box.service etc/systemd/system/sing-box.service.d etc/sing-box var/lib/sing-box); fi
-if scope_has TrustedTls; then candidate_paths+=(etc/systemd/system/mxh-certbot-renew.timer etc/systemd/system/mxh-certbot-renew.service usr/local/libexec/mxh-certbot-dns usr/local/libexec/mxh-certbot-deploy etc/letsencrypt/cloudflare.ini.mxh-source etc/letsencrypt/mxh-anytls-cloudflare.ini etc/letsencrypt/mxh-anytls-cloudflare.ini.mxh-source etc/letsencrypt/archive/mxh-anytls etc/letsencrypt/live/mxh-anytls etc/letsencrypt/renewal/mxh-anytls.conf etc/mxh-tls/anytls); fi
+if scope_has TrustedTls; then candidate_paths+=(etc/systemd/system/may-vps-manager-certbot-renew.timer etc/systemd/system/may-vps-manager-certbot-renew.service usr/local/libexec/may-vps-manager-certbot-dns usr/local/libexec/may-vps-manager-certbot-deploy etc/letsencrypt/cloudflare.ini.may-vps-manager-source etc/letsencrypt/may-vps-manager-anytls-cloudflare.ini etc/letsencrypt/may-vps-manager-anytls-cloudflare.ini.may-vps-manager-source etc/letsencrypt/archive/may-vps-manager-anytls etc/letsencrypt/live/may-vps-manager-anytls etc/letsencrypt/renewal/may-vps-manager-anytls.conf etc/may-vps-manager-tls/anytls); fi
 if scope_has KomariAgent; then candidate_paths+=(usr/local/bin/komari-agent etc/komari-agent etc/systemd/system/komari-agent.service var/lib/komari-agent); fi
 if scope_has KomariController; then candidate_paths+=(usr/local/bin/komari usr/bin/komari opt/komari var/lib/komari etc/systemd/system/komari.service); fi
 if scope_has Cloudflared; then candidate_paths+=(usr/local/bin/cloudflared usr/bin/cloudflared etc/systemd/system/cloudflared.service etc/cloudflared); fi
@@ -207,7 +207,7 @@ fi
 chmod -R go-rwx "$backup_dir"
 
 install -d -m 0755 /usr/local/libexec
-cat > /usr/local/libexec/mxh-protocol-migration-rollback <<'ROLLBACK'
+cat > /usr/local/libexec/may-vps-manager-protocol-migration-rollback <<'ROLLBACK'
 #!/usr/bin/env bash
 set -euo pipefail
 backup_dir="$1"
@@ -258,7 +258,7 @@ if scope_has Firewall && [[ -f "$backup_dir/nftables.conf" ]]; then
   [[ -f "$backup_dir/firewall-state.json" ]] || { echo 'Legacy firewall snapshot needs explicit ownership review.' >&2; exit 1; }
   # shellcheck disable=SC1091
   source "$backup_dir/firewall-tools.sh"
-  mxh_firewall restore "$backup_dir/firewall-state.json" "$backup_dir/nftables.conf" "$backup_dir/firewall.restore"
+  may_firewall restore "$backup_dir/firewall-state.json" "$backup_dir/nftables.conf" "$backup_dir/firewall.restore"
   nft -c -f "$backup_dir/firewall.restore"
 fi
 if scope_has Network && [[ -f "$backup_dir/network-state.json" ]]; then
@@ -275,8 +275,8 @@ cleanup_role() {
       rm -f /usr/local/bin/xray /etc/systemd/system/xray.service /etc/systemd/system/xray@.service
       rm -rf /usr/local/etc/xray /usr/local/share/xray /etc/systemd/system/xray.service.d
       if scope_has Protocols; then
-        rm -f /etc/nginx/sites-enabled/mxh-reality-target /etc/nginx/sites-available/mxh-reality-target
-        rm -rf /var/www/mxh-reality-target
+        rm -f /etc/nginx/sites-enabled/may-vps-manager-reality-target /etc/nginx/sites-available/may-vps-manager-reality-target
+        rm -rf /var/www/may-vps-manager-reality-target
       fi
       ;;
     AnyTlsEntry)
@@ -307,8 +307,8 @@ for role in RealityEntry AnyTlsEntry ShadowsocksLanding; do
   if [[ "$(cat "$backup_dir/${role}.installed")" == 'false' ]]; then cleanup_role "$role"; fi
 done
 if scope_has TrustedTls; then
-  systemctl stop mxh-certbot-renew.timer mxh-certbot-renew.service >/dev/null 2>&1 || true
-  for relative in etc/systemd/system/mxh-certbot-renew.timer etc/systemd/system/mxh-certbot-renew.service usr/local/libexec/mxh-certbot-dns usr/local/libexec/mxh-certbot-deploy etc/letsencrypt/cloudflare.ini.mxh-source etc/letsencrypt/mxh-anytls-cloudflare.ini etc/letsencrypt/mxh-anytls-cloudflare.ini.mxh-source etc/letsencrypt/archive/mxh-anytls etc/letsencrypt/live/mxh-anytls etc/letsencrypt/renewal/mxh-anytls.conf etc/mxh-tls/anytls; do
+  systemctl stop may-vps-manager-certbot-renew.timer may-vps-manager-certbot-renew.service >/dev/null 2>&1 || true
+  for relative in etc/systemd/system/may-vps-manager-certbot-renew.timer etc/systemd/system/may-vps-manager-certbot-renew.service usr/local/libexec/may-vps-manager-certbot-dns usr/local/libexec/may-vps-manager-certbot-deploy etc/letsencrypt/cloudflare.ini.may-vps-manager-source etc/letsencrypt/may-vps-manager-anytls-cloudflare.ini etc/letsencrypt/may-vps-manager-anytls-cloudflare.ini.may-vps-manager-source etc/letsencrypt/archive/may-vps-manager-anytls etc/letsencrypt/live/may-vps-manager-anytls etc/letsencrypt/renewal/may-vps-manager-anytls.conf etc/may-vps-manager-tls/anytls; do
     if ! grep -Fxq "$relative" "$backup_dir/existing-paths"; then rm -rf -- "/${relative:?}"; fi
   done
 fi
@@ -335,8 +335,8 @@ if [[ -f "$backup_dir/protocol-files.tar.gz" ]]; then
   # too, so another site's current lineage and ACME account cannot be reverted.
   tls_member_allowed(){
     case "$1" in
-      etc/letsencrypt/cloudflare.ini|etc/letsencrypt/cloudflare.ini.mxh-source|etc/letsencrypt/mxh-anytls-cloudflare.ini|etc/letsencrypt/mxh-anytls-cloudflare.ini.mxh-source|etc/letsencrypt/archive/mxh-anytls/*|etc/letsencrypt/live/mxh-anytls/*|etc/letsencrypt/renewal/mxh-anytls.conf|etc/letsencrypt/archive/mxh-reality-target/*|etc/letsencrypt/live/mxh-reality-target/*|etc/letsencrypt/renewal/mxh-reality-target.conf|etc/mxh-tls/anytls/*|etc/mxh-tls/reality-target/*) return 0;;
-      etc/letsencrypt|etc/letsencrypt/*|etc/mxh-tls|etc/mxh-tls/*) return 1;;
+      etc/letsencrypt/cloudflare.ini|etc/letsencrypt/cloudflare.ini.may-vps-manager-source|etc/letsencrypt/may-vps-manager-anytls-cloudflare.ini|etc/letsencrypt/may-vps-manager-anytls-cloudflare.ini.may-vps-manager-source|etc/letsencrypt/archive/may-vps-manager-anytls/*|etc/letsencrypt/live/may-vps-manager-anytls/*|etc/letsencrypt/renewal/may-vps-manager-anytls.conf|etc/letsencrypt/archive/may-vps-manager-reality-target/*|etc/letsencrypt/live/may-vps-manager-reality-target/*|etc/letsencrypt/renewal/may-vps-manager-reality-target.conf|etc/may-vps-manager-tls/anytls/*|etc/may-vps-manager-tls/reality-target/*) return 0;;
+      etc/letsencrypt|etc/letsencrypt/*|etc/may-vps-manager-tls|etc/may-vps-manager-tls/*) return 1;;
       *) return 0;;
     esac
   }
@@ -346,7 +346,7 @@ if [[ -f "$backup_dir/protocol-files.tar.gz" ]]; then
     tar -tzpf "$backup_dir/protocol-files.tar.gz" | while IFS= read -r member; do
       tls_member_allowed "$member" || continue
       case "$member" in
-        usr/local/bin/xray|usr/local/bin/sing-box|usr/local/bin/sing-box-anytls|usr/local/etc/xray/*|usr/local/share/xray/*|etc/sing-box/*|etc/sing-box-anytls/*|var/lib/sing-box/*|var/lib/sing-box-anytls/*|etc/mxh-tls/*|etc/letsencrypt/*|var/www/mxh-reality-target/*|etc/nginx/sites-available/mxh-reality-target|etc/nginx/sites-enabled/mxh-reality-target|etc/systemd/system/xray.service|etc/systemd/system/xray@.service|etc/systemd/system/xray.service.d/*|etc/systemd/system/sing-box.service|etc/systemd/system/sing-box.service.d/*|etc/systemd/system/sing-box-anytls.service|etc/systemd/system/mxh-certbot-renew.timer|etc/systemd/system/mxh-certbot-renew.service|usr/local/libexec/mxh-certbot-dns|usr/local/libexec/mxh-certbot-deploy)
+        usr/local/bin/xray|usr/local/bin/sing-box|usr/local/bin/sing-box-anytls|usr/local/etc/xray/*|usr/local/share/xray/*|etc/sing-box/*|etc/sing-box-anytls/*|var/lib/sing-box/*|var/lib/sing-box-anytls/*|etc/may-vps-manager-tls/*|etc/letsencrypt/*|var/www/may-vps-manager-reality-target/*|etc/nginx/sites-available/may-vps-manager-reality-target|etc/nginx/sites-enabled/may-vps-manager-reality-target|etc/systemd/system/xray.service|etc/systemd/system/xray@.service|etc/systemd/system/xray.service.d/*|etc/systemd/system/sing-box.service|etc/systemd/system/sing-box.service.d/*|etc/systemd/system/sing-box-anytls.service|etc/systemd/system/may-vps-manager-certbot-renew.timer|etc/systemd/system/may-vps-manager-certbot-renew.service|usr/local/libexec/may-vps-manager-certbot-dns|usr/local/libexec/may-vps-manager-certbot-deploy)
           [[ "$member" != /* && "/$member/" != *'/../'* ]] || exit 1
           printf '%s\n' "$member" ;;
       esac
@@ -362,7 +362,7 @@ if [[ -f "$backup_dir/protocol-files.tar.gz" ]]; then
 fi
 if scope_has Firewall && [[ -f "$backup_dir/nftables.conf" ]]; then
   [[ -f "$backup_dir/firewall-state.json" ]] || { echo 'Legacy firewall snapshot needs manual ownership review.' >&2; exit 1; }
-  mxh_firewall restore "$backup_dir/firewall-state.json" "$backup_dir/nftables.conf" "$backup_dir/firewall.restore"
+  may_firewall restore "$backup_dir/firewall-state.json" "$backup_dir/nftables.conf" "$backup_dir/firewall.restore"
   install -m 0755 "$backup_dir/firewall.restore" /etc/nftables.conf
   nft -c -f /etc/nftables.conf
   nft -f /etc/nftables.conf
@@ -372,12 +372,12 @@ if scope_has Network; then
     [[ ! -L "$backup_dir/network-state.json" && -f "$backup_dir/network-tools.sh" && ! -L "$backup_dir/network-tools.sh" ]]
     # shellcheck disable=SC1091
     source "$backup_dir/network-tools.sh"
-    mxh_network restore "$backup_dir"
+    may_network restore "$backup_dir"
   else
-    if [[ -f "$backup_dir/99-mxh-vps-deploy.conf" ]]; then
-      cp -a "$backup_dir/99-mxh-vps-deploy.conf" /etc/sysctl.d/99-mxh-vps-deploy.conf
+    if [[ -f "$backup_dir/99-may-vps-manager.conf" ]]; then
+      cp -a "$backup_dir/99-may-vps-manager.conf" /etc/sysctl.d/99-may-vps-manager.conf
     elif [[ -f "$backup_dir/sysctl-config-was-absent" ]]; then
-      rm -f /etc/sysctl.d/99-mxh-vps-deploy.conf
+      rm -f /etc/sysctl.d/99-may-vps-manager.conf
     fi
     sysctl --system >/dev/null
   fi
@@ -404,7 +404,7 @@ if ! scope_has Protocols; then
   if scope_has ShadowsocksLanding; then restore_service ShadowsocksLanding sing-box.service; fi
 fi
 if scope_has TrustedTls; then
-  restore_service TrustedTlsRenew mxh-certbot-renew.timer
+  restore_service TrustedTlsRenew may-vps-manager-certbot-renew.timer
   restore_service DistributionCertbotRenew certbot.timer
 fi
 if scope_has Protocols && command -v nginx >/dev/null 2>&1; then
@@ -450,56 +450,56 @@ if scope_has UdpForwarding; then python3 "$backup_dir/udp-forwarding.py" rollbac
 date -u +%FT%TZ > "$backup_dir/rollback-executed"
 if [[ "${2:-}" == '--transaction' ]]; then
   rm -f /var/lib/may-vps-manager/transaction.owner
-  systemctl disable --now mxh-protocol-migration-rollback.timer >/dev/null 2>&1 || true
-  ! systemctl is-active --quiet mxh-protocol-migration-rollback.timer || exit 1
+  systemctl disable --now may-vps-manager-protocol-migration-rollback.timer >/dev/null 2>&1 || true
+  ! systemctl is-active --quiet may-vps-manager-protocol-migration-rollback.timer || exit 1
 fi
 ROLLBACK
-chmod 0750 /usr/local/libexec/mxh-protocol-migration-rollback
+chmod 0750 /usr/local/libexec/may-vps-manager-protocol-migration-rollback
 
 if [[ -n "${VPS_PARAM_WIREGUARD_PAIR_ID:-}" ]]; then
   [[ "$VPS_PARAM_WIREGUARD_PAIR_ID" =~ ^[a-f0-9]{32}$ ]]
   [[ "$components" == WireGuardTunnel || "$components" == WireGuardTunnel,Firewall ]]
   printf '%s\n' "$VPS_PARAM_WIREGUARD_PAIR_ID" > "$backup_dir/wireguard-pair-id"
-  cp /usr/local/libexec/mxh-protocol-migration-rollback "$backup_dir/wireguard-pair-rollback"
+  cp /usr/local/libexec/may-vps-manager-protocol-migration-rollback "$backup_dir/wireguard-pair-rollback"
   (cd "$backup_dir" && sha256sum wireguard-pair-rollback > wireguard-pair-rollback.sha256)
 fi
 if [[ -n "${VPS_PARAM_TCP_CHAIN_ID:-}" ]]; then
   [[ "$VPS_PARAM_TCP_CHAIN_ID" =~ ^[a-f0-9]{32}$ ]]
   [[ "$components" == TcpForwarding || "$components" == TcpForwarding,Firewall || "$components" == UdpForwarding || "$components" == UdpForwarding,Firewall ]]
   printf '%s\n' "$VPS_PARAM_TCP_CHAIN_ID" > "$backup_dir/tcp-chain-id"
-  cp /usr/local/libexec/mxh-protocol-migration-rollback "$backup_dir/tcp-chain-rollback"
+  cp /usr/local/libexec/may-vps-manager-protocol-migration-rollback "$backup_dir/tcp-chain-rollback"
   (cd "$backup_dir" && sha256sum tcp-chain-rollback > tcp-chain-rollback.sha256)
 fi
 
-cat > /etc/systemd/system/mxh-protocol-migration-rollback.service <<EOF
+cat > /etc/systemd/system/may-vps-manager-protocol-migration-rollback.service <<EOF
 [Unit]
-Description=Rollback an unconfirmed MXH protocol lifecycle change
+Description=Rollback an unconfirmed May VPS Manager protocol lifecycle change
 StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/libexec/mxh-protocol-migration-rollback $backup_dir --transaction
+ExecStart=/usr/local/libexec/may-vps-manager-protocol-migration-rollback $backup_dir --transaction
 Restart=on-failure
 RestartSec=5s
 EOF
-cat > /etc/systemd/system/mxh-protocol-migration-rollback.timer <<EOF
+cat > /etc/systemd/system/may-vps-manager-protocol-migration-rollback.timer <<EOF
 [Unit]
-Description=Rollback timer for an unconfirmed MXH protocol lifecycle change
+Description=Rollback timer for an unconfirmed May VPS Manager protocol lifecycle change
 
 [Timer]
 OnActiveSec=${VPS_PARAM_TIMEOUT_MINUTES}min
 AccuracySec=1s
-Unit=mxh-protocol-migration-rollback.service
+Unit=may-vps-manager-protocol-migration-rollback.service
 
 [Install]
 WantedBy=timers.target
 EOF
-chmod 0644 /etc/systemd/system/mxh-protocol-migration-rollback.service \
-  /etc/systemd/system/mxh-protocol-migration-rollback.timer
+chmod 0644 /etc/systemd/system/may-vps-manager-protocol-migration-rollback.service \
+  /etc/systemd/system/may-vps-manager-protocol-migration-rollback.timer
 printf '%s\n' "$(( $(date +%s) + VPS_PARAM_TIMEOUT_MINUTES * 60 ))" > "$backup_dir/deadline-epoch"
 systemctl daemon-reload
-systemctl enable --now mxh-protocol-migration-rollback.timer >/dev/null
-systemctl is-active --quiet mxh-protocol-migration-rollback.timer
+systemctl enable --now may-vps-manager-protocol-migration-rollback.timer >/dev/null
+systemctl is-active --quiet may-vps-manager-protocol-migration-rollback.timer
 date -u +%FT%TZ > "$backup_dir/transaction-armed"
-printf 'VPSDEPLOY_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"
-printf '%s\n' 'VPSDEPLOY_MIGRATION_ROLLBACK_ARMED'
+printf 'VPSMANAGER_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"
+printf '%s\n' 'VPSMANAGER_MIGRATION_ROLLBACK_ARMED'

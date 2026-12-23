@@ -110,20 +110,20 @@ Windows 控制端通过现有 SSH 运行时完成编排。正常使用此功能�
 开发复测入口：
 
 ```powershell
-dotnet build .\desktop\May.VpsDeploy.Tests -c Release --no-restore
-dotnet .\desktop\May.VpsDeploy.Tests\bin\Release\net10.0\May.VpsDeploy.Tests.dll $PWD --tcp-chain-only
+dotnet build .\desktop\May.VpsManager.Tests -c Release --no-restore
+dotnet .\desktop\May.VpsManager.Tests\bin\Release\net10.0\May.VpsManager.Tests.dll $PWD --tcp-chain-only
 ```
 
 `tests/tcp-chain-vm-fixture.py` 仅用于显式创建新的工作区临时 QEMU 测试机，要求独立输出目录、固定核心 SHA256、测试标记和 DMI 身份。由 `--tcp-chain-vm <临时清单>` 执行实际工作流；不接收生产实例清单，不在正常应用启动或常规 CI 中创建虚拟机。隐藏 UI 复测入口为 `suite.tcp-chain`。
 
 ## 主要实现位置
 
-- `desktop/May.VpsDeploy.Core/TcpChains.cs`：受限拓扑、依赖、审阅和来源投影。
-- `desktop/May.VpsDeploy.Core/WorkflowEngine.TcpChains.cs`：跨实例阶段、协调记录与恢复。
-- `desktop/May.VpsDeploy.Core/TaskCoordinator.cs`：三台审阅摘要和固定顺序锁。
+- `desktop/May.VpsManager.Core/TcpChains.cs`：受限拓扑、依赖、审阅和来源投影。
+- `desktop/May.VpsManager.Core/WorkflowEngine.TcpChains.cs`：跨实例阶段、协调记录与恢复。
+- `desktop/May.VpsManager.Core/TaskCoordinator.cs`：三台审阅摘要和固定顺序锁。
 - `assets/remote/tcp-chain-probe.sh`、`tcp-chain-rollback.sh`：分段连接与已提交参与实例补偿。
-- `desktop/May.VpsDeploy.Infrastructure/TcpChainValidation.cs`：固定核心的整链代理 HTTPS 验收。
-- `desktop/May.VpsDeploy.Desktop/MainWindow.TcpChains.cs`：原生表单和统一线路管理。
-- `desktop/May.VpsDeploy.Tests/TcpChainTests.cs`、`TcpChainVmTests.cs`：行为边界和显式三机验收。
+- `desktop/May.VpsManager.Infrastructure/TcpChainValidation.cs`：固定核心的整链代理 HTTPS 验收。
+- `desktop/May.VpsManager.Desktop/MainWindow.TcpChains.cs`：原生表单和统一线路管理。
+- `desktop/May.VpsManager.Tests/TcpChainTests.cs`、`TcpChainVmTests.cs`：行为边界和显式三机验收。
 
 第十三轮通用多入站、第十四轮 Hysteria2 仍按[原定主线路线图](DEPLOY-ROADMAP-2026-10-24.zh-CN.md)继续，不包含在本轮完成声明中。

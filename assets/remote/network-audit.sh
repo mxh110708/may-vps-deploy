@@ -169,5 +169,5 @@ if os.environ.get('VPS_PARAM_ACTION') == 'Outbound':
         targets.append({'Endpoint': name, 'Attempts': attempts})
     result['OutboundStability'] = {'Scope': 'VpsOriginatedHttpsIPv4', 'Targets': targets}
 encoded = base64.b64encode(json.dumps(result, separators=(',', ':')).encode()).decode()
-print('VPSDEPLOY_NETWORK_AUDIT_B64='+encoded)
+print('VPSMANAGER_NETWORK_AUDIT_B64='+encoded)
 PY

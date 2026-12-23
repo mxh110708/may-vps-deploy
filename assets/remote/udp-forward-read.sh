@@ -5,4 +5,4 @@ if [[ "${VPS_PARAM_PROBE_GROUPS:-false}" == true ]]; then
 else
     python3 -c "$VPS_UDP_FORWARD_PROGRAM" read
 fi
-echo VPSDEPLOY_UDP_FORWARD_READ
+echo VPSMANAGER_UDP_FORWARD_READ

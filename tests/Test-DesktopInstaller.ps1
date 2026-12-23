@@ -20,7 +20,7 @@ function Invoke-DesktopFixtureProcess {
 }
 $app=Join-Path $fixture '应用 测试'
 try{
- Import-Module (Join-Path $ProjectRoot 'src/VpsDeploy.Update.psm1') -Force
+ Import-Module (Join-Path $ProjectRoot 'src/VpsManager.Update.psm1') -Force
  if($InitialPackageJson){$first=Get-Content -Raw -LiteralPath $InitialPackageJson|ConvertFrom-Json -AsHashtable}
  else{$first=& (Join-Path $ProjectRoot 'scripts/New-VpsReleasePackage.ps1') -ProjectRoot $ProjectRoot -Destination (Join-Path $fixture 'initial-package') -Development -TestBuild -PackageVersion '1.0.0' -Proxy $Proxy}
  if(-not $first.TestBuild){throw 'Tests accept only a build without shortcuts or uninstall registry entries.'}

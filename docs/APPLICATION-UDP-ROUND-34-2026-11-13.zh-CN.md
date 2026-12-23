@@ -108,7 +108,7 @@ UDP 数据必须经只绑定回环的临时 SOCKS UDP 中继返回。请求使�
 | 实际有限检查程序 | 固定 sing-box 与 Xray 分别执行独立入站及固定角色程序；共14个临时核心均退出。包含正常通过、HTTPS 出口错误、HTTPS 已通过但 UDP 被阻断的反例，以及固定角色显式直连的正例。 |
 | Python 专项 | 7 项通过；含真实回环 SOCKS UDP、两种目标地址族、先伪造再正确的响应、TCP 成功但 UDP 不返回、非回环中继及畸形 DNS 拒绝。 |
 | 相关 C# 回归 | `clients` 1,038、`chains` 3,782、`udp` 563、`operations` 1,017 项断言通过，合计6,400；`udp` 已包含本轮专项，不再重复加总。 |
-| 主校验 | `Start-VPSDeploy.ps1 -Mode ValidateProject` 退出0；包含 PowerShell 主入口1,020项断言、其余既有行为回归及可用的 Python／Bash 检查。 |
+| 主校验 | `Start-VPSManager.ps1 -Mode ValidateProject` 退出0；包含 PowerShell 主入口1,020项断言、其余既有行为回归及可用的 Python／Bash 检查。 |
 | 原生 WinUI | 完整 `suite.run` 通过；最终文字调整后再以 `suite.application-udp` 复测通过。两次均为离屏、窗口激活0、前台采样0、无托盘注册；只使用合成归档和既有后台接口。 |
 | 构建与静态检查 | 最终测试构建0警告／0错误；原生预览构建通过，保密扫描754个文本文件通过，10份相关Markdown中的341个本地链接无缺失，`git diff --check` 通过。 |
 

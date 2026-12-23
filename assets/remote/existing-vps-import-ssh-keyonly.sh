@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-config='/etc/ssh/sshd_config.d/00-00-mxh-import-key-only.conf'
+config='/etc/ssh/sshd_config.d/00-00-may-vps-manager-import-key-only.conf'
 stamp="$(date -u +%Y%m%d-%H%M%S)"
 backup_dir="/root/may-vps-manager-backups/${stamp}/existing-import-ssh"
 install -d -m 0700 "$backup_dir"
@@ -41,5 +41,5 @@ grep -qx 'passwordauthentication no' <<<"$effective"
 grep -qx 'kbdinteractiveauthentication no' <<<"$effective"
 grep -Eq '^permitrootlogin (prohibit-password|without-password)$' <<<"$effective"
 committed='true'
-printf 'VPSDEPLOY_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"
-printf '%s\n' 'VPSDEPLOY_IMPORT_SSH_KEYONLY_OK'
+printf 'VPSMANAGER_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"
+printf '%s\n' 'VPSMANAGER_IMPORT_SSH_KEYONLY_OK'

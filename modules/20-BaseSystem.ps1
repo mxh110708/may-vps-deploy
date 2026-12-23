@@ -15,7 +15,7 @@
         }
         $result = Invoke-VpsRemoteScript -Context $Context -Asset 'base-system.sh' -Parameters $parameters `
             -Port ([int]$Context.Plan.Server.BootstrapSshPort) -TimeoutSeconds 1200 -SensitiveOutput
-        if ($result.StdOut -notmatch 'VPSDEPLOY_BASE_OK') { throw '基础环境脚本未返回成功标记。' }
+        if ($result.StdOut -notmatch 'VPSMANAGER_BASE_OK') { throw '基础环境脚本未返回成功标记。' }
 
         $port = [int]$Context.Plan.Server.BootstrapSshPort
         if (-not (Test-VpsSshConnection -Context $Context -User 'root' -Port $port)) {

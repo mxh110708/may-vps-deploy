@@ -55,6 +55,6 @@ if exists:
     if action == 'stop':
         nft('delete', 'table', 'inet', table)
         result['Present'] = False
-print('VPSDEPLOY_METER_RESULT_B64=' + base64.b64encode(json.dumps(result).encode()).decode())
-print('VPSDEPLOY_METER_OK')
+print('VPSMANAGER_METER_RESULT_B64=' + base64.b64encode(json.dumps(result).encode()).decode())
+print('VPSMANAGER_METER_OK')
 PY

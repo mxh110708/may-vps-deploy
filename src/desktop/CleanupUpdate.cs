@@ -2,7 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
-namespace May.VpsDeploy.Desktop
+namespace May.VpsManager.Desktop
 {
     internal static class CleanupUpdate
     {

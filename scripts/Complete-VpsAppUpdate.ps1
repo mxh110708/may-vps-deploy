@@ -23,7 +23,7 @@ try {
         $launcher=Get-Process -Id ([int]$job.LauncherPid) -ErrorAction SilentlyContinue
         if($launcher -and -not $launcher.WaitForExit(120000)){throw '应用入口尚未退出，未更新任何文件。'}
     }
-    Import-Module (Join-Path $stage 'VpsDeploy.Update.psm1') -Force
+    Import-Module (Join-Path $stage 'VpsManager.Update.psm1') -Force
     if (Test-Path -LiteralPath (Join-Path $root '.git')) {
         Assert-VpsGitApplicationClean $root
         Get-VpsGitApplicationRelease $root $job.Tag $job.Proxy
@@ -36,7 +36,7 @@ try {
     $native=Join-Path $root 'May-VPS-Manager.exe'
     $start = [Diagnostics.ProcessStartInfo]::new($(if(Test-Path -LiteralPath $native){$native}else{Join-Path $PSHOME 'pwsh.exe'}))
     $start.UseShellExecute=$false; $start.CreateNoWindow=$true
-    if(-not(Test-Path -LiteralPath $native)){foreach ($arg in @('-NoLogo','-NoProfile','-STA','-WindowStyle','Hidden','-File',(Join-Path $root 'Start-VPSDeploy.Gui.ps1'))) { $start.ArgumentList.Add($arg) }}
+    if(-not(Test-Path -LiteralPath $native)){foreach ($arg in @('-NoLogo','-NoProfile','-STA','-WindowStyle','Hidden','-File',(Join-Path $root 'Start-VPSManager.Gui.ps1'))) { $start.ArgumentList.Add($arg) }}
     [void][Diagnostics.Process]::Start($start)
     # Successful update: remove only this validated, newly created staging tree.
     if(Test-Path -LiteralPath (Join-Path $stage 'helper-runtime')){

@@ -15,8 +15,8 @@ import time
 from pathlib import Path
 
 BASE = Path('/var/lib/may-vps-manager/kernel-google-v3')
-DEFAULT = Path('/etc/default/grub.d/99-mxh-bbr-kernel.cfg')
-UNIT = Path('/etc/systemd/system/mxh-kernel-boot-guard.service')
+DEFAULT = Path('/etc/default/grub.d/99-may-vps-manager-bbr-kernel.cfg')
+UNIT = Path('/etc/systemd/system/may-vps-manager-kernel-boot-guard.service')
 TERMINAL = ('Committed', 'RolledBack', 'Aborted')
 
 
@@ -73,7 +73,7 @@ def load(identity):
     if st.st_uid != 0 or st.st_mode & 0o077:
         raise RuntimeError('Kernel state ownership refused')
     s = json.loads(p.read_text())
-    if s.get('SchemaVersion') != 2 or s.get('Id') != identity or s.get('Owner') != 'mxh-google-bbr-v3':
+    if s.get('SchemaVersion') != 2 or s.get('Id') != identity or s.get('Owner') != 'may-vps-manager-google-bbr-v3':
         raise RuntimeError('Unknown kernel transaction refused')
     if s.get('Phase') not in ('Preparing', 'Installing', 'InstallFailed', 'Prepared', 'BootRequested', 'Booted', 'Committed', 'RollbackRequested', 'RolledBack', 'AutoRolledBack', 'Aborted'):
         raise RuntimeError('Unknown kernel phase refused')
@@ -163,7 +163,7 @@ def owned_boot(s):
 
 
 def set_default(s, value):
-    text = '# Managed by MXH kernel transaction '+s['Id']+'\nGRUB_DEFAULT=saved\nGRUB_SAVEDEFAULT=false\n'
+    text = '# Managed by May VPS Manager kernel transaction '+s['Id']+'\nGRUB_DEFAULT=saved\nGRUB_SAVEDEFAULT=false\n'
     put(DEFAULT, text.encode(), 0o644); s['OwnedDefaultSha256'] = digest(DEFAULT); save(s)
     run(['update-grub'], 120); run(['grub-set-default', value]); s['SavedEntry'] = value; save(s)
     cfg = Path('/boot/grub/grub.cfg').read_text()
@@ -194,7 +194,7 @@ def retained_package(s):
 def take_prebuilt(cat, target):
     item = prebuilt_validate(cat)
     uploaded = Path(os.environ.get('VPS_PARAM_PACKAGE_PATH', ''))
-    if not re.fullmatch(r'/tmp/mxh-vps\.[a-zA-Z0-9]{10}/kernel\.deb', str(uploaded)):
+    if not re.fullmatch(r'/tmp/may-vps-manager\.[a-zA-Z0-9]{10}/kernel\.deb', str(uploaded)):
         raise KernelFailure('KernelPrebuiltRejected')
     regular(uploaded)
     parent = uploaded.parent.stat(); st = uploaded.stat()
@@ -257,7 +257,7 @@ def prepare(identity):
         raise RuntimeError('Unmanaged boot default collision')
     if UNIT.exists(): raise RuntimeError('Existing kernel boot guard refused')
     target.mkdir(mode=0o700); env = boot_environment()
-    s = {'SchemaVersion': 2, 'Owner': 'mxh-google-bbr-v3', 'Id': identity, 'Phase': 'Preparing', 'Catalog': cat,
+    s = {'SchemaVersion': 2, 'Owner': 'may-vps-manager-google-bbr-v3', 'Id': identity, 'Phase': 'Preparing', 'Catalog': cat,
          'OldKernel': a['Kernel'], 'OldBootId': a['BootId'], 'OldEntry': a['CurrentEntry'], 'OriginalGrubEnvironment': env,
          'OriginalDefault': base64.b64encode(DEFAULT.read_bytes()).decode() if DEFAULT.exists() else None,
          'BootConfigFingerprint': config_fingerprint(), 'SavedEntry': env.get('saved_entry', ''), 'InstallInvocations': 0,
@@ -278,7 +278,7 @@ def prepare(identity):
     s['BuiltPackageSha256'] = cat['Prebuilt']['Sha256']
     save(s); set_default(s, s['OldEntry']); s['Phase'] = 'Installing'; save(s)
     # Client waiting is bounded separately. Never kill dpkg halfway through a package write.
-    run(['systemd-run', '--unit=mxh-kernel-install-'+identity, '--property=Type=exec',
+    run(['systemd-run', '--unit=may-vps-manager-kernel-install-'+identity, '--property=Type=exec',
          '--', '/usr/bin/python3', str(target/'engine.py'), 'InstallWorker', identity])
     return s
 
@@ -320,7 +320,7 @@ def install_worker(s):
 def status(s):
     s['Runtime'] = runtime()
     if s['Phase'] == 'Installing':
-        active = run(['systemctl', 'is-active', 'mxh-kernel-install-'+s['Id']], allow=True)
+        active = run(['systemctl', 'is-active', 'may-vps-manager-kernel-install-'+s['Id']], allow=True)
         if active not in ('active', 'activating'): s['Phase'] = 'InstallFailed'; save(s)
     if s['Phase'] in ('BootRequested', 'RollbackRequested') and s['Runtime']['BootId'] != s['OldBootId']:
         expected = s['Catalog']['Kernel'] if s['Phase'] == 'BootRequested' else s.get('RollbackKernel', s['OldKernel'])
@@ -341,21 +341,21 @@ def boot(s):
     if digest(Path('/boot/vmlinuz-'+running)) != s[prefix+'ImageSha256'] or digest(Path('/boot/initrd.img-'+running)) != s[prefix+'InitrdSha256']: raise RuntimeError('Activation fallback image drift')
     if digest(Path('/boot/vmlinuz-'+s['Catalog']['Kernel'])) != s['NewImageSha256'] or digest(Path('/boot/initrd.img-'+s['Catalog']['Kernel'])) != s['NewInitrdSha256']:
         raise RuntimeError('Installed boot image drift')
-    guard = '[Unit]\nDescription=MXH bounded kernel boot acceptance\nAfter=network.target\n[Service]\nType=simple\nExecStart=/usr/bin/python3 '+str(BASE/s['Id']/'engine.py')+' Watchdog '+s['Id']+'\n[Install]\nWantedBy=multi-user.target\n'
+    guard = '[Unit]\nDescription=May VPS Manager bounded kernel boot acceptance\nAfter=network.target\n[Service]\nType=simple\nExecStart=/usr/bin/python3 '+str(BASE/s['Id']/'engine.py')+' Watchdog '+s['Id']+'\n[Install]\nWantedBy=multi-user.target\n'
     put(UNIT, guard.encode(), 0o644); s['GuardSha256'] = digest(UNIT)
-    run(['systemctl', 'daemon-reload']); run(['systemctl', 'enable', 'mxh-kernel-boot-guard.service'])
+    run(['systemctl', 'daemon-reload']); run(['systemctl', 'enable', 'may-vps-manager-kernel-boot-guard.service'])
     s['ActivationFallbackOriginal'] = fallback_original
     s['OldBootId'] = runtime()['BootId']; s['Phase'] = 'BootRequested'; s['NextEntry'] = s['NewEntry']; save(s)
     run(['grub-reboot', s['NewEntry']])
     if boot_environment().get('next_entry') != s['NewEntry']: raise RuntimeError('One-shot boot verification failed')
-    run(['systemd-run', '--unit=mxh-kernel-reboot-'+s['Id'], '--on-active=3s', '--', '/usr/bin/systemctl', 'reboot'])
+    run(['systemd-run', '--unit=may-vps-manager-kernel-reboot-'+s['Id'], '--on-active=3s', '--', '/usr/bin/systemctl', 'reboot'])
     return s
 
 
 def remove_guard(s):
     if UNIT.exists():
         if digest(UNIT) != s.get('GuardSha256'): raise RuntimeError('Boot guard ownership drift')
-        run(['systemctl', 'disable', 'mxh-kernel-boot-guard.service']); UNIT.unlink(); run(['systemctl', 'daemon-reload'])
+        run(['systemctl', 'disable', 'may-vps-manager-kernel-boot-guard.service']); UNIT.unlink(); run(['systemctl', 'daemon-reload'])
 
 
 def confirm(s):
@@ -391,7 +391,7 @@ def rollback(s, original=False):
         s['Phase'] = 'Aborted' if s['Phase'] in ('Preparing', 'InstallFailed', 'Prepared') else 'RolledBack'; save(s)
     else:
         s['OldBootId'] = runtime()['BootId']; s['Phase'] = 'RollbackRequested'; save(s)
-        run(['systemd-run', '--unit=mxh-kernel-rollback-'+s['Id'], '--on-active=3s', '--', '/usr/bin/systemctl', 'reboot'])
+        run(['systemd-run', '--unit=may-vps-manager-kernel-rollback-'+s['Id'], '--on-active=3s', '--', '/usr/bin/systemctl', 'reboot'])
     return s
 
 
@@ -424,7 +424,7 @@ def main():
                 regular(BASE/'current.json')
                 if json.loads((BASE/'current.json').read_text()).get('Id') != identity: raise RuntimeError('Superseded kernel transaction refused')
                 s = load(identity); s['Runtime'] = runtime(); s['ServicesHealthy'] = False
-                print('VPSDEPLOY_KERNEL_RESULT_B64='+base64.b64encode(json.dumps(s, sort_keys=True).encode()).decode()); return
+                print('VPSMANAGER_KERNEL_RESULT_B64='+base64.b64encode(json.dumps(s, sort_keys=True).encode()).decode()); return
             if action == 'Prepare': result = prepare(identity)
             else:
                 if action == 'Status' and not (BASE/identity).exists():
@@ -437,9 +437,9 @@ def main():
                         regular(current); prior = load(json.loads(current.read_text())['Id'])
                         if prior['Phase'] not in TERMINAL: raise RuntimeError('Unfinished other kernel transaction refused')
                     cat = json.loads(os.environ['VPS_PARAM_CATALOG']); catalog_validate(cat, fresh=False)
-                    result = {'SchemaVersion': 2, 'Owner': 'mxh-google-bbr-v3', 'Id': identity, 'Catalog': cat,
+                    result = {'SchemaVersion': 2, 'Owner': 'may-vps-manager-google-bbr-v3', 'Id': identity, 'Catalog': cat,
                               'Phase': 'Aborted', 'NoMutationConfirmed': True, 'OldKernel': platform.release(), 'Runtime': runtime(), 'ServicesHealthy': True}
-                    print('VPSDEPLOY_KERNEL_RESULT_B64='+base64.b64encode(json.dumps(result, sort_keys=True).encode()).decode()); return
+                    print('VPSMANAGER_KERNEL_RESULT_B64='+base64.b64encode(json.dumps(result, sort_keys=True).encode()).decode()); return
                 s = load(identity)
                 regular(BASE/'current.json')
                 if json.loads((BASE/'current.json').read_text()).get('Id') != identity: raise RuntimeError('Superseded kernel transaction refused')
@@ -449,7 +449,7 @@ def main():
                 elif action == 'Confirm': result = confirm(s)
                 elif action == 'Rollback': result = rollback(s, os.environ.get('VPS_PARAM_ROLLBACK_TARGET', 'Previous') == 'Original')
                 else: raise RuntimeError('Unknown kernel action')
-    print('VPSDEPLOY_KERNEL_RESULT_B64='+base64.b64encode(json.dumps(result, sort_keys=True).encode()).decode())
+    print('VPSMANAGER_KERNEL_RESULT_B64='+base64.b64encode(json.dumps(result, sort_keys=True).encode()).decode())
 
 
 def failure_code(error, action):
@@ -462,6 +462,6 @@ if __name__ == '__main__':
         main()
     except Exception as error:
         code = failure_code(error, sys.argv[1] if len(sys.argv) > 1 else '')
-        print('VPSDEPLOY_KERNEL_FAILURE_CODE_B64='+base64.b64encode(code.encode()).decode())
-        print('VPSDEPLOY_KERNEL_OPERATION_REFUSED', file=sys.stderr)
+        print('VPSMANAGER_KERNEL_FAILURE_CODE_B64='+base64.b64encode(code.encode()).decode())
+        print('VPSMANAGER_KERNEL_OPERATION_REFUSED', file=sys.stderr)
         raise SystemExit(1)

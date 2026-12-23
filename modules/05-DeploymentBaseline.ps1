@@ -19,11 +19,11 @@
         } -TimeoutSeconds 600 -SensitiveOutput -AllowFailure -ProgressActivity '建立部署前统一回滚基线'
         if ($result.ExitCode -ne 0) {
             $details = ([string]$result.StdOut) + "`n" + ([string]$result.StdErr)
-            $match = [regex]::Match($details, '(?m)^VPSDEPLOY_BASELINE_FAILURE_PHASE=([a-z-]+)$')
+            $match = [regex]::Match($details, '(?m)^VPSMANAGER_BASELINE_FAILURE_PHASE=([a-z-]+)$')
             $phase = if ($match.Success) { $match.Groups[1].Value } else { 'unknown' }
             throw "部署前统一回滚基线建立失败（阶段：$phase；敏感详情仅保存在私有日志）。"
         }
-        if ($result.StdOut -notmatch 'VPSDEPLOY_DEPLOYMENT_BASELINE_OK') { throw '部署前统一回滚基线未返回成功标记。' }
+        if ($result.StdOut -notmatch 'VPSMANAGER_DEPLOYMENT_BASELINE_OK') { throw '部署前统一回滚基线未返回成功标记。' }
         $remote = Get-VpsMarkerValue $result.StdOut BASELINE_DIR -Required
         $Context.State.DeploymentTransaction = [ordered]@{
             Id = [string]$Context.Plan.DeploymentTransaction.Id

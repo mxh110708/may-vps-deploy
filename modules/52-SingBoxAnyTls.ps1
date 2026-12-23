@@ -25,7 +25,7 @@
         if (-not $Context.Secrets.Contains('AnyTls')) { $Context.Secrets.AnyTls = [ordered]@{} }
         $secrets = $Context.Secrets.AnyTls
         if (-not $secrets.Contains('Password') -or [string]::IsNullOrWhiteSpace([string]$secrets.Password)) {
-            $secrets.Password = New-MxhRandomBase64Key -Length 32
+            $secrets.Password = New-VpsRandomBase64Key -Length 32
         }
         $needEch = -not $secrets.Contains('EchServerKeyPem') -or
             [string]::IsNullOrWhiteSpace([string]$secrets.EchServerKeyPem) -or
@@ -37,14 +37,14 @@
             } -SensitiveOutput
             $configPem = Get-VpsMarkerValue $ech.StdOut ECH_CONFIG -Required
             $keysPem = Get-VpsMarkerValue $ech.StdOut ECH_KEYS -Required
-            $parsed = ConvertFrom-MxhEchKeyPairText -Text ($configPem + "`n" + $keysPem)
+            $parsed = ConvertFrom-VpsEchKeyPairText -Text ($configPem + "`n" + $keysPem)
             $secrets.EchClientConfigPem = $parsed.ClientConfigPem
             $secrets.EchClientConfigBase64 = $parsed.ClientConfigBase64
             $secrets.EchServerKeyPem = $parsed.ServerKeyPem
         }
         Save-VpsContext -Context $Context
 
-        $config = New-MxhAnyTlsServerConfig -Context $Context
+        $config = New-VpsAnyTlsServerConfig -Context $Context
         $apply = Invoke-VpsRemoteScript -Context $Context -Asset 'anytls-apply-config.sh' -Parameters @{
             CONFIG_JSON = ($config | ConvertTo-Json -Depth 30)
             ECH_KEYS_PEM = [string]$secrets.EchServerKeyPem

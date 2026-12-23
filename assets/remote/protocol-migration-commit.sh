@@ -3,7 +3,7 @@ set -euo pipefail
 : "${VPS_PARAM_EXPECTED_BACKUP:?}"
 exec 9>/var/lib/may-vps-manager/transaction.lock
 flock -n 9 || exit 1
-if [[ -f "$VPS_PARAM_EXPECTED_BACKUP/transaction-committed" ]]; then printf '%s\n' 'VPSDEPLOY_MIGRATION_COMMITTED'; exit 0; fi
+if [[ -f "$VPS_PARAM_EXPECTED_BACKUP/transaction-committed" ]]; then printf '%s\n' 'VPSMANAGER_MIGRATION_COMMITTED'; exit 0; fi
 [[ "$(cat /var/lib/may-vps-manager/transaction.owner)" == "$VPS_PARAM_EXPECTED_BACKUP" ]]
 [[ ! -f "$VPS_PARAM_EXPECTED_BACKUP/rollback-executed" ]]
 check_deadline(){
@@ -13,7 +13,7 @@ check_deadline(){
   [[ "$deadline" =~ ^[0-9]+$ && "$(date +%s)" -lt "$deadline" ]] || { echo 'Rollback deadline passed; commit refused.' >&2; return 1; }
 }
 check_deadline
-if systemctl is-active --quiet mxh-protocol-migration-rollback.service; then exit 1; fi
+if systemctl is-active --quiet may-vps-manager-protocol-migration-rollback.service; then exit 1; fi
 
 : "${VPS_PARAM_SOURCE_ROLE:?}"
 : "${VPS_PARAM_TARGET_ROLE:?}"
@@ -114,9 +114,9 @@ case "$remove_role" in
 esac
 
 check_deadline
-systemctl stop mxh-protocol-migration-rollback.timer
-systemctl disable mxh-protocol-migration-rollback.timer >/dev/null
-if systemctl is-active --quiet mxh-protocol-migration-rollback.timer; then exit 1; fi
+systemctl stop may-vps-manager-protocol-migration-rollback.timer
+systemctl disable may-vps-manager-protocol-migration-rollback.timer >/dev/null
+if systemctl is-active --quiet may-vps-manager-protocol-migration-rollback.timer; then exit 1; fi
 date -u +%FT%TZ > "$VPS_PARAM_EXPECTED_BACKUP/transaction-committed"
 rm -f /var/lib/may-vps-manager/transaction.owner
-printf '%s\n' 'VPSDEPLOY_MIGRATION_COMMITTED'
+printf '%s\n' 'VPSMANAGER_MIGRATION_COMMITTED'

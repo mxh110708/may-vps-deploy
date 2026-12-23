@@ -41,4 +41,4 @@ effective="$(sshd -T)"
 ports="$(awk '$1=="port" {print $2}' <<<"$effective" | sort -n | uniq | paste -sd, -)"
 expected="$(printf '%s\n%s\n' "$VPS_PARAM_SSH_PRIMARY" "$VPS_PARAM_SSH_RESCUE" | sort -n | paste -sd, -)"
 [[ "$ports" == "$expected" ]] || { echo "Unexpected effective SSH ports: $ports" >&2; exit 1; }
-printf 'VPSDEPLOY_CUTOVER_PENDING\n'
+printf 'VPSMANAGER_CUTOVER_PENDING\n'

@@ -7,7 +7,7 @@ if (-not $IsWindows) { throw 'GUI behavior checks require Windows.' }
 $passed=0
 function Assert-Gui { param([bool]$Condition,[string]$Message) if(-not $Condition){throw "GUI ASSERT: $Message"}; $script:passed++ }
 function Wait-GuiRequest {
-    param([May.VpsDeploy.Gui.Session]$Session)
+    param([May.VpsManager.Gui.Session]$Session)
     $watch=[Diagnostics.Stopwatch]::StartNew(); $request=$null
     while($watch.ElapsedMilliseconds -lt 10000) {
         if($Session.Requests.TryDequeue([ref]$request)){return $request}
@@ -18,7 +18,7 @@ function Wait-GuiRequest {
     throw "GUI input timed out. $reason"
 }
 function Wait-GuiDone {
-    param([May.VpsDeploy.Gui.Session]$Session,[switch]$Ui)
+    param([May.VpsManager.Gui.Session]$Session,[switch]$Ui)
     $watch=[Diagnostics.Stopwatch]::StartNew()
     while($watch.ElapsedMilliseconds -lt 10000) {
         if($Ui){Receive-VpsGuiEvents}else{[void]$Session.Poll()}
@@ -30,27 +30,27 @@ function Wait-GuiDone {
 $fixture=Join-Path $ProjectRoot ('.test-output/gui-'+[guid]::NewGuid().ToString('N'))
 [IO.Directory]::CreateDirectory($fixture)|Out-Null
 try {
-    . (Join-Path $ProjectRoot 'Start-VPSDeploy.Gui.ps1') -NoShow -InstanceRoot $fixture
+    . (Join-Path $ProjectRoot 'Start-VPSManager.Gui.ps1') -NoShow -InstanceRoot $fixture
     $paths=Get-VpsGuiDataPaths $ProjectRoot
     Assert-Gui ($paths.Instances -eq (Join-Path $ProjectRoot 'private/instances')) 'desktop archives are application-local'
     Assert-Gui ($paths.Settings -eq (Join-Path $ProjectRoot 'private/gui-settings.json')) 'preferences share private data boundary'
     Assert-Gui (-not $GuiControls.ContainsKey('BrowseInstances') -and -not $GuiControls.ContainsKey('BrowsePlan')) 'no legacy archive import or external root chooser'
     Assert-Gui ($GuiWindow.FontFamily.FamilyMaps.Count -eq 2) 'consistent Latin and Chinese font mapping'
     Assert-Gui (-not $GuiControls.AutoUpdateCheck.IsChecked) 'update checks opt in'
-    $session=[May.VpsDeploy.Gui.Session]::new()
+    $session=[May.VpsManager.Gui.Session]::new()
     $worker=@'
 param($Root,$Session)
 $ErrorActionPreference='Stop'
-Import-Module (Join-Path $Root 'src/VpsDeploy.Core.psm1') -Force
+Import-Module (Join-Path $Root 'src/VpsManager.Core.psm1') -Force
 Set-VpsInteractionSession $Session
-$module=Get-Module VpsDeploy.Core
+$module=Get-Module VpsManager.Core
 & $module {
 $text=Read-VpsText 'text' -Default 'default' -Validate {param($v)$v -eq 'default'}
 $zero=Read-VpsText 'zero' -AllowBack -ZeroIsValue
 $empty=Read-VpsText 'clear' -Default 'old' -AllowEmpty -AllowClear
 $menu=Read-VpsMenu 'menu' @('first','second') 2 -AllowBack
 $yes=Read-VpsYesNo 'yesno' $false -AllowBack
-$matched=(Read-MxhSecretText 'secret') -eq 'fixture-hidden-only'
+$matched=(Read-VpsSecretText 'secret') -eq 'fixture-hidden-only'
 [pscustomobject]@{Text=$text;Zero=$zero;Empty=$empty;Menu=$menu;Yes=$yes;SecretMatched=$matched}
 }
 '@
@@ -72,12 +72,12 @@ $matched=(Read-MxhSecretText 'secret') -eq 'fixture-hidden-only'
     Assert-Gui ($log -notmatch 'fixture-hidden-only' -and $session.HasWarnings) 'validation warning preserved without secret echo'
     $session.Dispose()
 
-    $session=[May.VpsDeploy.Gui.Session]::new()
+    $session=[May.VpsManager.Gui.Session]::new()
     $cancelModules=@'
 param($Root,$Session)
-Import-Module (Join-Path $Root 'src/VpsDeploy.Core.psm1') -Force
+Import-Module (Join-Path $Root 'src/VpsManager.Core.psm1') -Force
 Set-VpsInteractionSession $Session
-& (Get-Module VpsDeploy.Core) {
+& (Get-Module VpsManager.Core) {
     param($Root,$Session)
     function Get-VpsModules {
         @(@{Id='first';Name='first';Order=1;Requires=@();Roles=@('AuditOnly');IsEnabled={param($c)$true};Invoke={param($c)$c.Session.Cancel()}},
@@ -123,12 +123,12 @@ Set-VpsInteractionSession $Session
     Assert-Gui ($history.schema_version -eq 1 -and @($history.tasks)[-1].Status -eq 'Canceled') 'desktop task outcome is persisted separately from sensitive logs'
     Assert-Gui ($GuiControls.TaskNew.IsEnabled) 'task controls restored after cancel'
 
-    $session=[May.VpsDeploy.Gui.Session]::new()
+    $session=[May.VpsManager.Gui.Session]::new()
     $multiple=@'
 param($Root,$Session)
-Import-Module (Join-Path $Root 'src/VpsDeploy.Core.psm1') -Force
+Import-Module (Join-Path $Root 'src/VpsManager.Core.psm1') -Force
 Set-VpsInteractionSession $Session
-& (Get-Module VpsDeploy.Core) { @(Read-MxhIndexSelection 'legacy numbering' 3 -Options @('Alpha','Beta','Gamma')) -join ',' }
+& (Get-Module VpsManager.Core) { @(Read-VpsIndexSelection 'legacy numbering' 3 -Options @('Alpha','Beta','Gamma')) -join ',' }
 '@
     $bindings=[Collections.Generic.Dictionary[string,object]]::new();$bindings['Root']=$ProjectRoot;$bindings['Session']=$session
     $session.StartScript($multiple,$bindings);$q=Wait-GuiRequest $session
@@ -137,12 +137,12 @@ Set-VpsInteractionSession $Session
     Assert-Gui (-not $session.Failed -and $session.Result[0].ToString() -eq '0,2') 'multi-select preserves exact backend indexes'
     $session.Dispose()
 
-    $session=[May.VpsDeploy.Gui.Session]::new()
-    $broker=[May.VpsDeploy.Gui.SshSecretBroker]::new($session)
+    $session=[May.VpsManager.Gui.Session]::new()
+    $broker=[May.VpsManager.Gui.SshSecretBroker]::new($session)
     try {
         $helper=& $GuiModule {param($Root)Get-VpsGuiAskPassPath $Root} $ProjectRoot
         $start=[Diagnostics.ProcessStartInfo]::new($helper);$start.UseShellExecute=$false;$start.CreateNoWindow=$true;$start.RedirectStandardOutput=$true;$start.RedirectStandardError=$true
-        $start.Environment['MXH_VPS_GUI_ASKPASS_PIPE']=$broker.PipeName;$start.ArgumentList.Add('fixture SSH password')
+        $start.Environment['MAY_VPS_MANAGER_GUI_ASKPASS_PIPE']=$broker.PipeName;$start.ArgumentList.Add('fixture SSH password')
         $child=[Diagnostics.Process]::Start($start)
         try {
             try{$q=Wait-GuiRequest $session}catch{if($child.HasExited){throw ("Credential helper exited: "+$child.ExitCode+' '+$child.StandardError.ReadToEnd())};throw}
@@ -155,15 +155,15 @@ Set-VpsInteractionSession $Session
         }finally{$child.Dispose()}
     }finally{$broker.Dispose();$session.Dispose()}
 
-    $session=[May.VpsDeploy.Gui.Session]::new()
+    $session=[May.VpsManager.Gui.Session]::new()
     $saveCanceledDraft=@'
 param($Root,$Fixture,$Session)
-Import-Module (Join-Path $Root 'src/VpsDeploy.Core.psm1') -Force
+Import-Module (Join-Path $Root 'src/VpsManager.Core.psm1') -Force
 Set-VpsInteractionSession $Session
-& (Get-Module VpsDeploy.Core) {
+& (Get-Module VpsManager.Core) {
     param($Fixture)
     $scheme=@{Id=[guid]::NewGuid().ToString('N');Name='GUI cancellation fixture';Entries=@();Dirty=$true;Candidate=$null;Secret='fixture-hidden-only'}
-    try{Invoke-MxhClientWorkbench $Fixture $Fixture $scheme}catch{if(-not(Test-VpsNavigationError $_)){throw}}
+    try{Invoke-VpsClientWorkbench $Fixture $Fixture $scheme}catch{if(-not(Test-VpsNavigationError $_)){throw}}
     $file=Join-Path $Fixture ('private/client-schemes/'+$scheme.Id+'.private.json')
     $text=Get-Content -Raw -LiteralPath $file
     [pscustomobject]@{Saved=(Test-Path $file);Encrypted=($text -notmatch 'fixture-hidden-only');Dirty=$scheme.Dirty}
@@ -176,19 +176,19 @@ Set-VpsInteractionSession $Session
 
     $archive=Join-Path $fixture 'FixtureProvider/FixtureInstance/May-VPS-Manager'
     [IO.Directory]::CreateDirectory($archive)|Out-Null
-    $plan=Join-Path $archive 'deployment-plan.json'
+    $plan=Join-Path $archive 'instance-plan.json'
     @{Provider='FixtureProvider';Instance='FixtureInstance';Role='AuditOnly';Paths=@{Archive=$archive;InstanceDirectory=(Split-Path -Parent $archive);KeyDirectory=(Join-Path $archive 'ssh')}}|ConvertTo-Json -Depth 5|Set-Content $plan
     Assert-Gui (Test-VpsGuiPlanPath $fixture $plan) 'canonical application archive accepted'
     Assert-Gui (-not (Test-VpsGuiPlanPath (Join-Path $fixture 'other') $plan)) 'outside archive rejected'
     Update-VpsGuiCatalog
     Assert-Gui ($GuiControls.InstanceList.Items.Count -eq 1) 'catalog shows current local plan'
-    $GuiState.Session.Dispose();$GuiState.Session=[May.VpsDeploy.Gui.Session]::new()
+    $GuiState.Session.Dispose();$GuiState.Session=[May.VpsManager.Gui.Session]::new()
     $GuiState.Mode='New'
     $GuiState.Session.StartScript("throw 'fixture failure'",[Collections.Generic.Dictionary[string,object]]::new())
     Wait-GuiDone $GuiState.Session -Ui
     Assert-Gui ($GuiState.Session.Failed -and $GuiControls.TaskDetails.IsExpanded) 'failure opens details'
     Assert-Gui ($GuiControls.FooterStatus.Text -match '未完成') 'failure is never displayed as success'
-    $rootMenu=[May.VpsDeploy.Gui.InputRequest]::new();$rootMenu.Title='Clash/sing-box 客户端权威配置设计器';$rootMenu.Kind='menu';$rootMenu.Options=@('create','open')
+    $rootMenu=[May.VpsManager.Gui.InputRequest]::new();$rootMenu.Title='Clash/sing-box 客户端权威配置设计器';$rootMenu.Kind='menu';$rootMenu.Options=@('create','open')
     $GuiState.Mode='ClientConfig';Show-VpsGuiInput $rootMenu
     Assert-Gui ($GuiControls.ClientsPage.Visibility -eq 'Visible' -and $GuiControls.InputCard.Visibility -eq 'Collapsed') 'client root uses desktop page without stale workflow input'
     Show-VpsGuiPage 'OverviewPage' '概述'

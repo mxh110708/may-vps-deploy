@@ -19,7 +19,7 @@ cleanup() {
 report_failure() {
   local exit_status
   exit_status="$1"
-  printf 'VPSDEPLOY_SELFTEST_FAILURE_PHASE=%s\n' "$phase" >&2
+  printf 'VPSMANAGER_SELFTEST_FAILURE_PHASE=%s\n' "$phase" >&2
   exit "$exit_status"
 }
 trap cleanup EXIT INT TERM
@@ -141,5 +141,5 @@ else:
 PY
 
 phase='complete'
-printf 'VPSDEPLOY_EGRESS_B64=%s\n' "$(printf '%s' "$egress" | base64 | tr -d '\n')"
-printf 'VPSDEPLOY_UDP_B64=%s\n' "$(printf '%s' 'yes' | base64 | tr -d '\n')"
+printf 'VPSMANAGER_EGRESS_B64=%s\n' "$(printf '%s' "$egress" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_UDP_B64=%s\n' "$(printf '%s' 'yes' | base64 | tr -d '\n')"

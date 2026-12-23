@@ -44,7 +44,7 @@ while IFS= read -r file; do
     relative="${file#/}"
     install -d -m 0700 "$backup_dir/$(dirname "$relative")"
     cp -a "$file" "$backup_dir/$relative"
-    sed -Ei 's/^([[:space:]]*)(Port|PermitRootLogin|PubkeyAuthentication|PasswordAuthentication|KbdInteractiveAuthentication)([[:space:]])/\1# VPSDEPLOY disabled \2\3/' "$file"
+    sed -Ei 's/^([[:space:]]*)(Port|PermitRootLogin|PubkeyAuthentication|PasswordAuthentication|KbdInteractiveAuthentication)([[:space:]])/\1# VPSMANAGER disabled \2\3/' "$file"
   fi
 done < <(find /etc/ssh -maxdepth 2 -type f \( -path '/etc/ssh/sshd_config' -o -path '/etc/ssh/sshd_config.d/*.conf' \) -print)
 
@@ -84,4 +84,4 @@ for port in "${ssh_ports[@]}"; do
   grep -q sshd <<< "$(ss -H -lntp "sport = :$port")" || { echo "sshd is not listening on $port" >&2; exit 1; }
 done
 
-printf 'VPSDEPLOY_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"

@@ -27,7 +27,7 @@
         }
         if ($needCredentials) {
             $credentialResult = Invoke-VpsRemoteScript -Context $Context -Asset 'xray-generate-credentials.sh' -SensitiveOutput
-            $match = [regex]::Match($credentialResult.StdOut, '(?m)^VPSDEPLOY_XRAY_SECRET_B64=([A-Za-z0-9+/=]+)$')
+            $match = [regex]::Match($credentialResult.StdOut, '(?m)^VPSMANAGER_XRAY_SECRET_B64=([A-Za-z0-9+/=]+)$')
             if (-not $match.Success) { throw 'Xray 凭据生成结果无法解析。' }
             $json = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($match.Groups[1].Value))
             $Context.Secrets.Xray = $json | ConvertFrom-Json -AsHashtable
@@ -35,8 +35,8 @@
             Save-VpsContext -Context $Context
         }
 
-        $target = Get-MxhRealityTargetSettings -Plan $Context.Plan
-        $config = New-MxhXrayServerConfig -Context $Context
+        $target = Get-VpsRealityTargetSettings -Plan $Context.Plan
+        $config = New-VpsXrayServerConfig -Context $Context
         $configJson = $config | ConvertTo-Json -Depth 30
         $applyParameters = @{
             CONFIG_JSON = $configJson

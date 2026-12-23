@@ -35,7 +35,7 @@ def remote(name, request=None, fail=False):
     if fail != bool(p.returncode):
         raise RuntimeError(name + p.stderr[-1000:] + p.stdout[-300:])
     if request and not fail:
-        return json.loads(base64.b64decode(p.stdout.split('VPSDEPLOY_EXTRA_STATE_B64=')[1].splitlines()[0]))
+        return json.loads(base64.b64decode(p.stdout.split('VPSMANAGER_EXTRA_STATE_B64=')[1].splitlines()[0]))
 
 
 def relay(action, expected='Absent', fail=False):

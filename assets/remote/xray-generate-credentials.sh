@@ -24,5 +24,5 @@ payload = json.dumps({
     "RealityClientKey": client_key,
     "ShortId": short_id,
 }, separators=(",", ":")).encode()
-print("VPSDEPLOY_XRAY_SECRET_B64=" + base64.b64encode(payload).decode())
+print("VPSMANAGER_XRAY_SECRET_B64=" + base64.b64encode(payload).decode())
 PY

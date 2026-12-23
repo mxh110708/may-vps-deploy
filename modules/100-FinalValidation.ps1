@@ -11,7 +11,7 @@
             $Context.Plan.Migration.Contains('ValidationInventory')) {
             $Context.Plan.Migration.ValidationInventory
         } else {
-            Get-MxhProtocolInventory -Plan $Context.Plan -State $Context.State
+            Get-VpsProtocolInventory -Plan $Context.Plan -State $Context.State
         }
         $getEnabledPort = {
             param([string]$Name,[bool]$Enabled)
@@ -26,6 +26,8 @@
             ROLE = [string]$Context.Plan.Role
             SSH_PRIMARY = [string]$Context.Plan.Ports.SshPrimary
             SSH_RESCUE = [string]$Context.Plan.Ports.SshRescue
+            XRAY_IPV4 = [string]$Context.Plan.Server.IPv4
+            XRAY_IPV6 = ([string]$Context.Plan.Server.IPv6).Split('/')[0].Trim('[', ']')
             XRAY_PRIMARY = & $getEnabledPort 'XrayPrimary' ([bool]$inventory.RealityEntry.Enabled)
             XRAY_BACKUP = if ($Context.Plan.Ports.Contains('XrayBackup') -and $Context.Plan.Ports.XrayBackup) { & $getEnabledPort 'XrayBackup' ([bool]$inventory.RealityEntry.Enabled) } else { '' }
             ANYTLS_PORT = & $getEnabledPort 'AnyTlsPrimary' ([bool]$inventory.AnyTlsEntry.Enabled)
@@ -34,7 +36,7 @@
                 [string]$Context.Plan.Reality.TargetMode
             } else { 'ExternalAudited' }
             REALITY_SERVER_NAME = if ([bool]$inventory.RealityEntry.Enabled) {
-                [string]((Get-MxhRealityTargetSettings -Plan $Context.Plan).ServerName)
+                [string]((Get-VpsRealityTargetSettings -Plan $Context.Plan).ServerName)
             } else { '' }
             LOCAL_HTTPS_PORT = if ([bool]$inventory.RealityEntry.Enabled -and $Context.Plan.Reality.Contains('LocalHttpsPort')) {
                 [string]$Context.Plan.Reality.LocalHttpsPort
@@ -54,7 +56,7 @@
             PRESERVE_SSH_AUTH = ($Context.Plan.Contains('Import') -and $Context.Plan.Import.Contains('SshAuthenticationPreserved') -and [bool]$Context.Plan.Import.SshAuthenticationPreserved).ToString().ToLowerInvariant()
         }
         $result = Invoke-VpsRemoteScript -Context $Context -Asset 'final-validate.sh' -Parameters $parameters
-        if ($result.StdOut -notmatch 'VPSDEPLOY_FINAL_OK') { throw '服务端总验收未返回成功标记。' }
+        if ($result.StdOut -notmatch 'VPSMANAGER_FINAL_OK') { throw '服务端总验收未返回成功标记。' }
         $timeSync = Get-VpsMarkerValue $result.StdOut TIME_SYNC
         if ($timeSync -ne 'yes') { Write-VpsUi 'NTP 当前尚未报告同步；部署不回滚，但建议稍后复查。' Warning }
 
@@ -75,14 +77,14 @@
         }
 
         if ([bool]$inventory.RealityEntry.Enabled) {
-            $summary = Invoke-MxhRealClientValidation -Context $Context -Protocol Reality
+            $summary = Invoke-VpsRealClientValidation -Context $Context -Protocol Reality
             Write-VpsUi $(if ($summary.Status -eq 'Passed') {
                     'Mihomo 与 sing-box 已逐入口、逐地址族完成 Reality 握手、HTTPS 出口、出口 IP 与 UDP DNS 验收。'
                 } else { 'Reality 可执行的真实验收已完成；用户明确跳过的核心或地址族已记录为 SkippedByUser，不计为通过。' }) `
                 $(if ($summary.Status -eq 'Passed') { 'Success' } else { 'Warning' })
         }
         if ([bool]$inventory.AnyTlsEntry.Enabled) {
-            $summary = Invoke-MxhRealClientValidation -Context $Context -Protocol AnyTLS
+            $summary = Invoke-VpsRealClientValidation -Context $Context -Protocol AnyTLS
             Write-VpsUi $(if ($summary.Status -eq 'Passed') {
                     'Mihomo 与 sing-box 已逐地址族完成 AnyTLS 受信证书、ECH、HTTPS 出口、出口 IP 与 UDP DNS 验收。'
                 } else { 'AnyTLS 可执行的真实验收已完成；用户明确跳过的核心或地址族已记录为 SkippedByUser，不计为通过。' }) `

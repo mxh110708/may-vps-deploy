@@ -57,8 +57,8 @@
     "ZoneName": "example.invalid",
     "CertbotEmail": "admin@example.invalid",
     "CloudflareTokenFile": "DRY-RUN-TOKEN-SENTINEL",
-    "AnyTlsCertificateName": "mxh-anytls",
-    "RealityCertificateName": "mxh-reality-target"
+    "AnyTlsCertificateName": "may-vps-manager-anytls",
+    "RealityCertificateName": "may-vps-manager-reality-target"
   },
   "Shadowsocks": {
     "Method": "2022-blake3-aes-128-gcm",

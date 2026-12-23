@@ -15,7 +15,7 @@
             PORT = [string]$Context.Plan.Reality.LocalHttpsPort
             CERT_NAME = [string]$Context.Plan.TrustedTls.RealityCertificateName
         } -TimeoutSeconds 1200
-        if ($result.StdOut -notmatch 'VPSDEPLOY_LOCAL_HTTPS_OK') {
+        if ($result.StdOut -notmatch 'VPSMANAGER_LOCAL_HTTPS_OK') {
             throw 'Reality 本机 HTTPS target 未返回成功标记。'
         }
         $backup = Get-VpsMarkerValue $result.StdOut BACKUP_DIR -Required

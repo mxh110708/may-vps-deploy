@@ -47,7 +47,7 @@ def fixture_run(*args, **kwargs):
 subprocess.run = fixture_run
 '''
         result = subprocess.run([sys.executable, '-c', preamble + source], env=dict(self.env, FIXTURE_ROOT=str(self.root)), capture_output=True, text=True, timeout=20)
-        marker = next(line.split('=', 1)[1] for line in result.stdout.splitlines() if line.startswith('VPSDEPLOY_INSTALLATION_CHECK_B64='))
+        marker = next(line.split('=', 1)[1] for line in result.stdout.splitlines() if line.startswith('VPSMANAGER_INSTALLATION_CHECK_B64='))
         return json.loads(base64.b64decode(marker)), result.returncode
 
     def test_absent_component_and_free_port_allowed_without_mutation(self):
@@ -188,7 +188,7 @@ sleep(){ return 0; }
 timeout(){ return 0; }
 timedatectl(){ echo yes; }
 sshd(){ if [[ "$1" == -T ]];then printf 'port 45003\nport 45004\npasswordauthentication no\nkbdinteractiveauthentication no\npubkeyauthentication yes\n';fi; }
-ss(){ echo "$*" >> "$TEST_ROOT/listener-calls";[[ "$*" != *'sport = :0' ]] && echo xray; }
+ss(){ echo "$*" >> "$TEST_ROOT/listener-calls";[[ "$*" != *'sport = :0' ]] && echo 'LISTEN 0 128 192.0.2.1:45001 *:* users:(("xray",pid=1,fd=3))'; }
 install(){ if [[ " $* " == *' -d '* ]];then mkdir -p "${@: -1}";return;fi;local args=();while (($#));do case "$1" in -o|-g) shift 2;; *) args+=("$1");shift;; esac;done;command install "${args[@]}"; }
 python3(){ local args=();for value in "$@";do args+=("${value//$TEST_ROOT/$TEST_NATIVE_ROOT}");done;"$TEST_PYTHON" "${args[@]}"; }
 '''
@@ -201,7 +201,7 @@ python3(){ local args=();for value in "$@";do args+=("${value//$TEST_ROOT/$TEST_
                     if calls.exists():calls.unlink()
                     env=dict(self.env,TEST_ROOT=shell_path(self.root),TEST_NATIVE_ROOT=self.root.as_posix(),TEST_PYTHON=shell_path(sys.executable),TMPDIR=shell_path(self.root/'tmp'),
                              VPS_PARAM_CONFIG_JSON='{}',VPS_PARAM_PRIMARY_PORT='45001',VPS_PARAM_BACKUP_PORT=backup,VPS_PARAM_TARGET='example.invalid:443',
-                             VPS_PARAM_ROLE='RealityEntry',VPS_PARAM_SSH_PRIMARY='45003',VPS_PARAM_SSH_RESCUE='45004',VPS_PARAM_XRAY_PRIMARY='45001',VPS_PARAM_XRAY_BACKUP=backup,
+                             VPS_PARAM_ROLE='RealityEntry',VPS_PARAM_SSH_PRIMARY='45003',VPS_PARAM_SSH_RESCUE='45004',VPS_PARAM_XRAY_IPV4='192.0.2.1',VPS_PARAM_XRAY_PRIMARY='45001',VPS_PARAM_XRAY_BACKUP=backup,
                              VPS_PARAM_REALITY_ENABLED='true',VPS_PARAM_ANYTLS_ENABLED='false',VPS_PARAM_SHADOWSOCKS_ENABLED='false',VPS_PARAM_KOMARI_ENABLED='false',VPS_PARAM_FIREWALL_MODE='PreserveExisting')
                     result=subprocess.run([BASH,'--noprofile','--norc','-s'],input=preamble+source,text=True,encoding='utf-8',errors='replace',capture_output=True,env=env,timeout=20)
                     self.assertEqual(result.returncode,0,result.stderr+result.stdout)
@@ -209,6 +209,12 @@ python3(){ local args=();for value in "$@";do args+=("${value//$TEST_ROOT/$TEST_
                     self.assertNotIn('sport = :0',observed)
                     self.assertEqual(observed.count('sport = :45001'),1)
                     self.assertEqual('sport = :45002' in observed,backup=='45002')
+                    if name == 'final-validate.sh' and backup == '45002':
+                        extra = preamble.replace("192.0.2.1:45001", "[2001:db8::2]:45001")
+                        failed = subprocess.run([BASH, '--noprofile', '--norc', '-s'], input=extra + source,
+                                                text=True, capture_output=True, env=env, timeout=20)
+                        self.assertNotEqual(failed.returncode, 0)
+                        self.assertIn('Xray listeners differ', failed.stderr)
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(); parser.add_argument('--bash'); options, remaining = parser.parse_known_args()

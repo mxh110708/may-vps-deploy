@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Included in the private remote payload; also copied into the owned rollback snapshot.
-mxh_network() {
+may_network() {
   python3 - "$@" <<'PY'
 import base64, hashlib, json, os, re, stat, subprocess, sys
 from pathlib import Path
@@ -11,8 +11,15 @@ if not re.fullmatch(r'/root/may-vps-manager-backups/[0-9]{8}-[0-9]{6}/protocol-l
     raise SystemExit('Invalid network snapshot scope.')
 keys = ('net.core.default_qdisc', 'net.ipv4.tcp_congestion_control', 'net.ipv4.tcp_rmem',
         'net.ipv4.tcp_wmem', 'net.core.rmem_max', 'net.core.wmem_max', 'net.ipv4.tcp_moderate_rcvbuf')
-files = ('/usr/local/libexec/mxh-network-queue', '/etc/systemd/system/mxh-network-queue.service',
-         '/etc/sysctl.d/99-mxh-vps-deploy.conf')
+files = ('/usr/local/libexec/may-vps-manager-network-queue', '/etc/systemd/system/may-vps-manager-network-queue.service',
+         '/etc/sysctl.d/99-may-vps-manager.conf')
+
+# Do not overlay another manager's persistence or take its files into a new snapshot.
+if action in ('preflight', 'snapshot'):
+    for prior in ('/etc/sysctl.d/99-mxh-vps-deploy.conf', '/etc/systemd/system/mxh-network-queue.service',
+                  '/usr/local/libexec/mxh-network-queue'):
+        if Path(prior).exists() or Path(prior).is_symlink():
+            raise SystemExit('Previous network configuration detected. Review it before applying a new profile.')
 
 def run(args):
     return subprocess.run(args, check=True, capture_output=True, text=True).stdout.strip()
@@ -140,12 +147,12 @@ if action in ('snapshot', 'preflight'):
                 raise SystemExit('Unmanaged network persistence file.')
             state['Files'][name] = {'Content': base64.b64encode(content).decode(), 'Mode': stat.S_IMODE(path.stat().st_mode)}
         else: state['Files'][name] = None
-    state['UnitEnabled'] = subprocess.run(['systemctl', 'is-enabled', '--quiet', 'mxh-network-queue.service'], capture_output=True).returncode == 0
-    state['UnitActive'] = subprocess.run(['systemctl', 'is-active', '--quiet', 'mxh-network-queue.service'], capture_output=True).returncode == 0
+    state['UnitEnabled'] = subprocess.run(['systemctl', 'is-enabled', '--quiet', 'may-vps-manager-network-queue.service'], capture_output=True).returncode == 0
+    state['UnitActive'] = subprocess.run(['systemctl', 'is-active', '--quiet', 'may-vps-manager-network-queue.service'], capture_output=True).returncode == 0
     cap = re.search(r'^CapEff:\s*([a-fA-F0-9]+)', Path('/proc/self/status').read_text(), re.M)
     if not cap or not int(cap.group(1), 16) & (1 << 12): raise SystemExit('Network administration is unavailable in this virtualization.')
     if action == 'preflight':
-        print('VPSDEPLOY_NETWORK_PREFLIGHT_OK'); raise SystemExit(0)
+        print('VPSMANAGER_NETWORK_PREFLIGHT_OK'); raise SystemExit(0)
     with statefile.open('x') as f:
         json.dump(state, f, separators=(',', ':'))
     os.chmod(statefile, 0o600)
@@ -226,7 +233,7 @@ elif action in ('apply', 'restore', 'verify', 'ensure', 'expect-file', 'expect-s
             if state.get('Version') == 2 and key not in state.get('ExpectedSysctl', {}): continue
             run(['sysctl', '-w', key+'='+value])
             if run(['sysctl', '-n', key]).split() != value.split(): raise SystemExit('Runtime restore was not confirmed.')
-        subprocess.run(['systemctl', 'disable', '--now', 'mxh-network-queue.service'], capture_output=True, check=False)
+        subprocess.run(['systemctl', 'disable', '--now', 'may-vps-manager-network-queue.service'], capture_output=True, check=False)
         if set(state.get('Files', {})) not in (set(files), set(files[:2])):
             raise SystemExit('Invalid persistence snapshot.')
         for name, original in state['Files'].items():
@@ -241,9 +248,9 @@ elif action in ('apply', 'restore', 'verify', 'ensure', 'expect-file', 'expect-s
                 if path.read_bytes() != content or stat.S_IMODE(path.stat().st_mode) != original['Mode']:
                     raise SystemExit('Persistence restore was not confirmed.')
         run(['systemctl', 'daemon-reload'])
-        if state['UnitEnabled']: run(['systemctl', 'enable', 'mxh-network-queue.service'])
-        if state['UnitActive']: run(['systemctl', 'start', 'mxh-network-queue.service'])
-    print('VPSDEPLOY_NETWORK_RUNTIME_'+action.upper()+'_OK')
+        if state['UnitEnabled']: run(['systemctl', 'enable', 'may-vps-manager-network-queue.service'])
+        if state['UnitActive']: run(['systemctl', 'start', 'may-vps-manager-network-queue.service'])
+    print('VPSMANAGER_NETWORK_RUNTIME_'+action.upper()+'_OK')
 else:
     raise SystemExit('Unknown network runtime operation.')
 PY

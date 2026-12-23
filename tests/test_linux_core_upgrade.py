@@ -120,7 +120,7 @@ def running(binary, config, root, listening_port, udp_port=None):
 
 class HttpHandler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        self.send_response(200); self.end_headers(); self.wfile.write(b'MXH_LOOPBACK_OK')
+        self.send_response(200); self.end_headers(); self.wfile.write(b'MAY_LOOPBACK_OK')
 
     def log_message(self, *args):
         pass
@@ -145,7 +145,7 @@ def socks_http(proxy_port, target_port, ipv6=False, timeout=5):
             if not block:
                 break
             response += block
-        assert b'MXH_LOOPBACK_OK' in response, f'TCP payload did not complete ({len(response)} response bytes)'
+        assert b'MAY_LOOPBACK_OK' in response, f'TCP payload did not complete ({len(response)} response bytes)'
 
 
 def wait_proxy_ready(proxy_port, target_port, ipv6=False):
@@ -294,8 +294,8 @@ def exercise_ss(binary, root, server, client, http_port, echo_port, mihomo=None,
         with running(binary, client_path, root, tcp_port, udp_port=udp_port):
             socks_http(tcp_port, http_port, ipv6)
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-                sock.settimeout(5); sock.sendto(b'MXH_UDP_OK', ('127.0.0.1', udp_port))
-                assert sock.recv(4096) == b'MXH_UDP_OK', 'SS UDP round trip failed'
+                sock.settimeout(5); sock.sendto(b'MAY_UDP_OK', ('127.0.0.1', udp_port))
+                assert sock.recv(4096) == b'MAY_UDP_OK', 'SS UDP round trip failed'
         if mihomo:
             mixed = port()
             outbound = client['outbounds'][-1]
@@ -322,7 +322,7 @@ def main():
     new_entry['source'] = f"https://github.com/SagerNet/sing-box/releases/download/v{catalog['sing_box']['version']}/{new_entry['name']}"
     mihomo_entry = dict(catalog['mihomo']['assets']['amd64'])
     mihomo_entry['source'] = f"https://github.com/MetaCubeX/mihomo/releases/download/v{catalog['mihomo']['version']}/{mihomo_entry['name']}"
-    with tempfile.TemporaryDirectory(prefix='mxh-linux-upgrade-') as temporary:
+    with tempfile.TemporaryDirectory(prefix='may-vps-manager-linux-upgrade-') as temporary:
         root = Path(temporary)
         assets = args.asset_directory or root / 'assets'; assets.mkdir(exist_ok=True)
         old_archive = fetch_asset(old_entry, assets); new_archive = fetch_asset(new_entry, assets)

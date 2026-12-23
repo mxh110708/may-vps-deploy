@@ -47,7 +47,7 @@
             if ($safeError) { throw $safeError }
             throw 'Certbot DNS-01 远程执行失败；敏感输出已隐藏，且远端未返回可公开的阶段错误。'
         }
-        if ($result.StdOut -notmatch 'VPSDEPLOY_CERTBOT_DNS_OK') {
+        if ($result.StdOut -notmatch 'VPSMANAGER_CERTBOT_DNS_OK') {
             throw 'Certbot DNS-01 未返回成功标记。'
         }
         $backup = Get-VpsMarkerValue $result.StdOut BACKUP_DIR -Required
@@ -58,7 +58,7 @@
             CertbotVersion = $version
             AnyTlsCertificate = if ($isAnyTls) { [string]$Context.Plan.TrustedTls.AnyTlsCertificateName } else { $null }
             RealityCertificate = if ($isLocalReality) { [string]$Context.Plan.TrustedTls.RealityCertificateName } else { $null }
-            RenewalTimer = 'mxh-certbot-renew.timer'
+            RenewalTimer = 'may-vps-manager-certbot-renew.timer'
             TestedAt = (Get-Date).ToString('o')
         }
         Save-VpsContext -Context $Context

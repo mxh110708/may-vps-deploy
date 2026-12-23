@@ -71,7 +71,7 @@ def udp_once(proxy,remote):
     finally:control.close()
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--sing-box',required=True);parser.add_argument('--xray',required=True);parser.add_argument('--output',required=True);parser.add_argument('--test-dll',type=Path);args=parser.parse_args()
-    dll=args.test_dll or ROOT/'desktop/May.VpsDeploy.Tests/bin/Release/net10.0/May.VpsDeploy.Tests.dll'
+    dll=args.test_dll or ROOT/'desktop/May.VpsManager.Tests/bin/Release/net10.0/May.VpsManager.Tests.dll'
     fixtures=json.loads(subprocess.check_output(['dotnet',str(dll),str(ROOT),'--address-policy-fixtures'],text=True))
     servers=[];processes=[];proof=[];root=None;sslog=None
     try:

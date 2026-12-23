@@ -10,4 +10,4 @@ if [[ -e "$baseline" || -L "$baseline" ]]; then
   if [[ -f "$baseline/baseline.complete" ]]; then phase=Ready; fi
   if [[ -f "$baseline/rollback.complete" ]]; then phase=RolledBack; fi
 fi
-printf 'VPSDEPLOY_DEPLOYMENT_BASELINE_STATUS_B64=%s\n' "$(printf '%s' "$phase" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_DEPLOYMENT_BASELINE_STATUS_B64=%s\n' "$(printf '%s' "$phase" | base64 | tr -d '\n')"

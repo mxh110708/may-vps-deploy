@@ -12,7 +12,7 @@
         [IO.Directory]::CreateDirectory($exportDir) | Out-Null
         $mixedPort = 17893
         $mihomoPath = Join-Path $exportDir 'mihomo-shadowsocks-test.yaml'
-        [IO.File]::WriteAllText($mihomoPath, (New-MxhLandingMihomoProfileText -Context $Context -MixedPort $mixedPort), [Text.UTF8Encoding]::new($false))
+        [IO.File]::WriteAllText($mihomoPath, (New-VpsLandingMihomoProfileText -Context $Context -MixedPort $mixedPort), [Text.UTF8Encoding]::new($false))
         Protect-VpsPrivateFile $mihomoPath
 
         $credentials = $Context.Secrets.Shadowsocks
@@ -20,7 +20,7 @@
         $outbounds = [Collections.Generic.List[object]]::new()
         $outbounds.Add([ordered]@{
                 type = 'shadowsocks'
-                tag = (Get-MxhLandingClientNodeName -Plan $Context.Plan -AddressFamily IPv4)
+                tag = (Get-VpsLandingClientNodeName -Plan $Context.Plan -AddressFamily IPv4)
                 server = [string]$Context.Plan.Server.IPv4
                 server_port = [int]$Context.Plan.Ports.LandingShadowsocks
                 method = [string]$Context.Plan.Shadowsocks.Method
@@ -30,7 +30,7 @@
         if ([bool]$Context.Plan.Shadowsocks.SecondaryIpv6Enabled) {
             $outbounds.Add([ordered]@{
                     type = 'shadowsocks'
-                    tag = (Get-MxhLandingClientNodeName -Plan $Context.Plan -AddressFamily IPv6)
+                    tag = (Get-VpsLandingClientNodeName -Plan $Context.Plan -AddressFamily IPv6)
                     server = [string]$Context.Plan.Server.IPv4
                     server_port = [int]$Context.Plan.Ports.LandingShadowsocks
                     method = [string]$Context.Plan.Shadowsocks.Method
@@ -41,10 +41,10 @@
         $singBoxPath = Join-Path $exportDir 'sing-box-shadowsocks-outbounds.private.json'
         Save-VpsJson -Value ([ordered]@{ outbounds = $outbounds }) -Path $singBoxPath -Private
         $singBoxTestPath = Join-Path $exportDir 'sing-box-shadowsocks-syntax-test.private.json'
-        $singTestOutbound = Copy-MxhHashtable -Value $outbounds[0]
+        $singTestOutbound = Copy-VpsHashtable -Value $outbounds[0]
         $singTestOutbound.tag = 'proxy'
         $singTestOutbound.detour = [string]$Context.Plan.Shadowsocks.ClientTransitTag
-        $singTestConfig = New-MxhSingBoxTestConfig -Outbound $singTestOutbound -MixedPort $mixedPort
+        $singTestConfig = New-VpsSingBoxTestConfig -Outbound $singTestOutbound -MixedPort $mixedPort
         $singTestConfig.outbounds += [ordered]@{ type = 'direct'; tag = [string]$Context.Plan.Shadowsocks.ClientTransitTag }
         Save-VpsJson -Value $singTestConfig -Path $singBoxTestPath -Private
 

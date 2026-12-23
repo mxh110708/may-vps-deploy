@@ -90,7 +90,7 @@ $entries = @($manifest.data_files | Where-Object consumer -eq 'sing-box')
 if($entries.Count -ne 5){throw '离线规则清单须包含五项规则。'}
 $missing=@()
 foreach ($entry in $entries) {
-    if ($entry.tag -notmatch '^geo(site|ip)-[a-z-]+$' -or $entry.file -ne "mxh-route-public-rules/$($entry.tag).srs" -or $entry.sha256 -notmatch '^[0-9a-f]{64}$') {throw '离线规则清单无效。'}
+    if ($entry.tag -notmatch '^geo(site|ip)-[a-z-]+$' -or $entry.file -ne "may-route-public-rules/$($entry.tag).srs" -or $entry.sha256 -notmatch '^[0-9a-f]{64}$') {throw '离线规则清单无效。'}
     $destination=Get-AssetDestination $entry.file
     if(Test-AssetHash $destination $entry.sha256){continue}
     $source=if($SourceDirectory){Join-Path $SourceDirectory $entry.file}else{''}

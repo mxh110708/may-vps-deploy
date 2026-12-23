@@ -42,7 +42,7 @@ if [[ "$check_only" == true ]]; then
   backup_dir='check-only'
   trap 'rm -f "$config"' EXIT
 else
-  config='/etc/sysctl.d/99-mxh-vps-deploy.conf'
+  config='/etc/sysctl.d/99-may-vps-manager.conf'
   stamp="$(date -u +%Y%m%d-%H%M%S)"
   backup_dir="/root/may-vps-manager-backups/${stamp}/sysctl"
   install -d -m 0700 "$backup_dir"
@@ -122,7 +122,7 @@ if [[ "$check_only" == true ]]; then
     grep -Fq "net.core.rmem_max = ${buffer_applied}" "$config"
     grep -Fq "net.core.wmem_max = ${buffer_applied}" "$config"
   fi
-  printf 'VPSDEPLOY_NETWORK_CHECK_OK\n'
+  printf 'VPSMANAGER_NETWORK_CHECK_OK\n'
   exit 0
 fi
 
@@ -141,8 +141,8 @@ if (( queue_applied > 0 )); then
   [[ "$(sysctl -n net.core.somaxconn)" == "$queue_applied" ]]
   [[ "$(sysctl -n net.ipv4.tcp_max_syn_backlog)" == "$queue_applied" ]]
 fi
-printf 'VPSDEPLOY_BBR_B64=%s\n' "$(printf '%s' "$bbr_available" | base64 | tr -d '\n')"
-printf 'VPSDEPLOY_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"
-printf 'VPSDEPLOY_BUFFER_MODE_B64=%s\n' "$(printf '%s' "$buffer_mode" | base64 | tr -d '\n')"
-printf 'VPSDEPLOY_BUFFER_APPLIED_B64=%s\n' "$(printf '%s' "$buffer_applied" | base64 | tr -d '\n')"
-printf 'VPSDEPLOY_QUEUE_APPLIED_B64=%s\n' "$(printf '%s' "$queue_applied" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_BBR_B64=%s\n' "$(printf '%s' "$bbr_available" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_BUFFER_MODE_B64=%s\n' "$(printf '%s' "$buffer_mode" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_BUFFER_APPLIED_B64=%s\n' "$(printf '%s' "$buffer_applied" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_QUEUE_APPLIED_B64=%s\n' "$(printf '%s' "$queue_applied" | base64 | tr -d '\n')"

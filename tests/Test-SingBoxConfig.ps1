@@ -8,8 +8,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-Import-Module (Join-Path $ProjectRoot 'src\VpsDeploy.Core.psm1') -Force
-$work = if($FixtureOutputDirectory){[IO.Path]::GetFullPath($FixtureOutputDirectory)}else{Join-Path ([IO.Path]::GetTempPath()) ('mxh-sing-box-check-' + [guid]::NewGuid().ToString('N'))}
+Import-Module (Join-Path $ProjectRoot 'src\VpsManager.Core.psm1') -Force
+$work = if($FixtureOutputDirectory){[IO.Path]::GetFullPath($FixtureOutputDirectory)}else{Join-Path ([IO.Path]::GetTempPath()) ('may-vps-manager-sing-box-check-' + [guid]::NewGuid().ToString('N'))}
 if(Test-Path -LiteralPath $work){throw '隔离夹具输出目录必须尚不存在。'}
 [IO.Directory]::CreateDirectory($work) | Out-Null
 try {
@@ -38,7 +38,7 @@ try {
         }
     }
     $serverPath = Join-Path $work 'server.json'
-    $serverConfig = New-MxhShadowsocksServerConfig -Context $context
+    $serverConfig = New-VpsShadowsocksServerConfig -Context $context
     if ($serverConfig.route.Contains('auto_detect_interface')) {
         throw 'Shadowsocks server must not require interface auto-detection under the default capability-free service account.'
     }
@@ -78,7 +78,7 @@ try {
     }
 
     $genericTemplate=Join-Path $ProjectRoot 'templates\client\sing-box-general.template.json'
-    $genericCheck = Invoke-MxhSingBoxCandidateCheck -ProjectRoot $ProjectRoot -CorePath $SingBoxPath -ConfigPath $genericTemplate
+    $genericCheck = Invoke-VpsSingBoxCandidateCheck -ProjectRoot $ProjectRoot -CorePath $SingBoxPath -ConfigPath $genericTemplate
     if($genericCheck.ExitCode-ne 0){throw "generic sing-box authority template check failed: $($genericCheck.StdErr)"}
     $genericConfig = Get-Content -Raw -LiteralPath $genericTemplate | ConvertFrom-Json -AsHashtable
     $genericMixed = @($genericConfig.inbounds | Where-Object { [string]$_.type -eq 'mixed' })
@@ -99,7 +99,7 @@ try {
 
     $echOutput = (& $SingBoxPath generate ech-keypair 'www.example.invalid' 2>&1) -join "`n"
     if ($LASTEXITCODE -ne 0) { throw 'sing-box ECH keypair generation failed' }
-    $ech = ConvertFrom-MxhEchKeyPairText -Text $echOutput
+    $ech = ConvertFrom-VpsEchKeyPairText -Text $echOutput
     $echKeyPath = Join-Path $work 'ech-key.pem'
     $echConfigPath = Join-Path $work 'ech-config.pem'
     [IO.File]::WriteAllText($echKeyPath, $ech.ServerKeyPem, [Text.UTF8Encoding]::new($false))
@@ -151,7 +151,7 @@ try {
             }
         }
     }
-    $anyTlsServer = New-MxhAnyTlsServerConfig -Context $anyTlsContext
+    $anyTlsServer = New-VpsAnyTlsServerConfig -Context $anyTlsContext
     if ($anyTlsServer.route.Contains('auto_detect_interface')) {
         throw 'AnyTLS server must not require interface auto-detection under the low-privilege service account.'
     }
@@ -167,7 +167,7 @@ try {
     $anyTlsClientPath = Join-Path $work 'anytls-client.json'
     $anyTlsClient = [ordered]@{
         log = [ordered]@{ level = 'warn' }
-        outbounds = @((New-MxhAnyTlsClientOutbound -Context $anyTlsContext -Server '192.0.2.40' -Tag 'anytls-out'))
+        outbounds = @((New-VpsAnyTlsClientOutbound -Context $anyTlsContext -Server '192.0.2.40' -Tag 'anytls-out'))
         route = [ordered]@{ final = 'anytls-out' }
     }
     [IO.File]::WriteAllText($anyTlsClientPath, ($anyTlsClient | ConvertTo-Json -Depth 30), [Text.UTF8Encoding]::new($false))

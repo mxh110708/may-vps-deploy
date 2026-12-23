@@ -13,8 +13,8 @@ import time
 from plan import FOCUSED, WINDOWS_CHECKS
 
 ROOT = Path(__file__).resolve().parents[2]
-TEST_PROJECT = "desktop/May.VpsDeploy.Tests/May.VpsDeploy.Tests.csproj"
-TEST_DLL = "desktop/May.VpsDeploy.Tests/bin/Release/net10.0/May.VpsDeploy.Tests.dll"
+TEST_PROJECT = "desktop/May.VpsManager.Tests/May.VpsManager.Tests.csproj"
+TEST_DLL = "desktop/May.VpsManager.Tests/bin/Release/net10.0/May.VpsManager.Tests.dll"
 
 
 def selected_groups(value):
@@ -66,7 +66,7 @@ def steps_for(suite, root, groups=None):
                 ("Fixed client cores and configurations", [pwsh, "-NoProfile", "-File",
                  "scripts/ci/Initialize-ClientCores.ps1", "-ProjectRoot", str(root), "-CheckConfigs"], 180)]
     if suite == "desktop":
-        project = "desktop/May.VpsDeploy.Desktop/May.VpsDeploy.Desktop.csproj"
+        project = "desktop/May.VpsManager.Desktop/May.VpsManager.Desktop.csproj"
         return [("WinUI locked restore", ["dotnet", "restore", project, "--locked-mode", "-p:Platform=x64"], 180),
                 ("WinUI compile", ["dotnet", "build", project, "-c", "Release", "--no-restore", "-p:Platform=x64", "-m:1", "-nr:false"], 180)]
     if suite == "installer":
@@ -103,7 +103,7 @@ def steps_for(suite, root, groups=None):
             else:
                 result.append((".NET " + group, ["dotnet", TEST_DLL, str(root), "--group", group], 480 if group == "chains" else 360))
         if platform.system() == "Windows" and "foundation" in groups:
-            project = "desktop/May.VpsDeploy.Windows.Tests/May.VpsDeploy.Windows.Tests.csproj"
+            project = "desktop/May.VpsManager.Windows.Tests/May.VpsManager.Windows.Tests.csproj"
             result += [("Windows adapters locked restore", ["dotnet", "restore", project, "--locked-mode"], 180),
                        ("Windows adapters and credentials", ["dotnet", "run", "--project", project,
                         "-c", "Release", "--no-restore", "--", str(root)], 180)]

@@ -42,7 +42,7 @@ class NetworkAuditTests(unittest.TestCase):
         output = io.StringIO()
         with patch('pathlib.Path', ReadPath), patch('subprocess.run', side_effect=run), patch('time.sleep'), patch.dict(os.environ, env, clear=True), contextlib.redirect_stdout(output):
             exec(compile(CODE, 'network-audit-fixture', 'exec'), {})
-        encoded = next(row.split('=', 1)[1] for row in output.getvalue().splitlines() if row.startswith('VPSDEPLOY_NETWORK_AUDIT_B64='))
+        encoded = next(row.split('=', 1)[1] for row in output.getvalue().splitlines() if row.startswith('VPSMANAGER_NETWORK_AUDIT_B64='))
         return json.loads(base64.b64decode(encoded)), calls
 
     @staticmethod

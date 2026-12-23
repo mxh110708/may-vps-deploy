@@ -54,7 +54,7 @@ systemctl(){
       echo true > "$state_file"
       [[ "$STALE_PID" == true ]] || ln -f "$binary" "$TEST_ROOT/proc/$pid/exe"
       if [[ "$VPS_PARAM_ACTION" == TunnelRotate ]]; then
-        if [[ "$TOKEN_FILE_LAYOUT" == true ]]; then printf 'cloudflared\0tunnel\0--token-file\0%s\0' "$TEST_NATIVE_ROOT/etc/cloudflared/mxh-token" > "$TEST_ROOT/proc/$pid/cmdline"
+        if [[ "$TOKEN_FILE_LAYOUT" == true ]]; then printf 'cloudflared\0tunnel\0--token-file\0%s\0' "$TEST_NATIVE_ROOT/etc/cloudflared/may-vps-manager-token" > "$TEST_ROOT/proc/$pid/cmdline"
         else printf 'cloudflared\0tunnel\0--token\0%s\0' "$VPS_PARAM_TUNNEL_TOKEN" > "$TEST_ROOT/proc/$pid/cmdline"; fi
       fi
       if [[ "$*" == *komari.service* ]] && grep -Fq 'new-upgrade' "$binary"; then
@@ -138,7 +138,7 @@ class KomariLifecycleTests(unittest.TestCase):
             if tunnel:
                 tunnel_binary.write_text('archived-tunnel-binary'); tunnel_binary.chmod(0o755)
                 tunnel_unit.write_text('archived-tunnel-unit')
-            managed_token = root / 'etc/cloudflared/mxh-token'
+            managed_token = root / 'etc/cloudflared/may-vps-manager-token'
             if token_file:
                 managed_token.parent.mkdir(parents=True)
                 managed_token.write_text('fixture-old-token')
@@ -208,7 +208,7 @@ class KomariLifecycleTests(unittest.TestCase):
                 backup_result = subprocess.run([BASH, '--noprofile', '--norc', '-s'], input=PREAMBLE + script,
                     capture_output=True, text=True, encoding='utf-8', timeout=20, env=backup_env)
                 self.assertEqual(backup_result.returncode, 0, backup_result.stderr)
-                marker = next(line for line in backup_result.stdout.splitlines() if line.startswith('VPSDEPLOY_KOMARI_BACKUP_B64='))
+                marker = next(line for line in backup_result.stdout.splitlines() if line.startswith('VPSMANAGER_KOMARI_BACKUP_B64='))
                 environment['VPS_PARAM_BACKUP_FILE'] = base64.b64decode(marker.split('=', 1)[1]).decode()
                 (root/'opt/komari/data/komari.db').write_text('new-db')
                 (root/'opt/komari/data/metrics.db').write_text('new-metrics')
@@ -229,7 +229,7 @@ class KomariLifecycleTests(unittest.TestCase):
             return result, calls, current, (root / 'opt/komari/data/metrics.db').exists(), before_token == token_config.read_bytes()
 
     def marker(self, output):
-        line = next(line for line in output.splitlines() if line.startswith('VPSDEPLOY_KOMARI_MIGRATION_REQUIRED_B64='))
+        line = next(line for line in output.splitlines() if line.startswith('VPSMANAGER_KOMARI_MIGRATION_REQUIRED_B64='))
         return base64.b64decode(line.split('=', 1)[1]).decode()
 
     def test_latest_tag_url_is_exact_and_untrusted_origin_is_refused(self):
@@ -268,7 +268,7 @@ class KomariLifecycleTests(unittest.TestCase):
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertEqual(database,'old-db');self.assertFalse(metrics)
         self.assertEqual(result.restore_quarantine_metrics,1)
-        line=next(line for line in result.stdout.splitlines() if line.startswith('VPSDEPLOY_KOMARI_RESTORED_VERSION_B64='))
+        line=next(line for line in result.stdout.splitlines() if line.startswith('VPSMANAGER_KOMARI_RESTORED_VERSION_B64='))
         self.assertEqual(base64.b64decode(line.split('=',1)[1]).decode(),'1.4.3')
 
     def test_failed_manual_restore_recovers_the_current_database_and_metrics(self):
@@ -321,7 +321,7 @@ class KomariLifecycleTests(unittest.TestCase):
     def test_full_restore_tunnel_restart_failure_rolls_back_current_files_and_data(self):
         result,_,database,metrics,_=self.run_case('ControllerRestore',tunnel=True,include_tunnel=True,tunnel_start_fails=True)
         self.assertNotEqual(result.returncode,0)
-        self.assertNotIn('VPSDEPLOY_KOMARI_LIFECYCLE_OK',result.stdout)
+        self.assertNotIn('VPSMANAGER_KOMARI_LIFECYCLE_OK',result.stdout)
         self.assertEqual(database,'new-db');self.assertTrue(metrics)
         self.assertEqual(result.tunnel_binary,'current-tunnel-binary')
         self.assertEqual(result.tunnel_unit,'current-tunnel-unit')
@@ -356,7 +356,7 @@ class KomariLifecycleTests(unittest.TestCase):
     def test_failed_tunnel_restart_cannot_commit_rotation(self):
         result,_,_,_,_=self.run_case('TunnelRotate',service_start_fails=True)
         self.assertNotEqual(result.returncode,0)
-        self.assertNotIn('VPSDEPLOY_KOMARI_LIFECYCLE_OK',result.stdout)
+        self.assertNotIn('VPSMANAGER_KOMARI_LIFECYCLE_OK',result.stdout)
 
     def test_new_tunnel_token_file_rotation_preserves_service_and_keeps_token_out_of_unit(self):
         result,calls,_,_,_=self.run_case('TunnelRotate', token_file=True)
@@ -482,14 +482,14 @@ class KomariLifecycleTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('restart komari-agent.service', calls)
         self.assertEqual(calls.count('sleep 1'), 20)
-        self.assertNotIn('VPSDEPLOY_KOMARI_LIFECYCLE_OK', result.stdout)
+        self.assertNotIn('VPSMANAGER_KOMARI_LIFECYCLE_OK', result.stdout)
         self.assertTrue(token_unchanged)
 
     def test_agent_restart_failure_is_not_reported_as_success(self):
         result, calls, _, _, token_unchanged = self.run_case('AgentUpgrade', service_start_fails=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('restart komari-agent.service', calls)
-        self.assertNotIn('VPSDEPLOY_KOMARI_LIFECYCLE_OK', result.stdout)
+        self.assertNotIn('VPSMANAGER_KOMARI_LIFECYCLE_OK', result.stdout)
         self.assertFalse(result.service_active)
         self.assertTrue(token_unchanged)
 
@@ -522,7 +522,7 @@ class KomariLifecycleTests(unittest.TestCase):
         result, _, database, _, _ = self.run_case('ControllerBackup', service_stop_still_active=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(database, 'old-db')
-        self.assertNotIn('VPSDEPLOY_KOMARI_BACKUP_B64=', result.stdout)
+        self.assertNotIn('VPSMANAGER_KOMARI_BACKUP_B64=', result.stdout)
 
     def test_restore_refuses_to_replace_database_if_service_did_not_stop(self):
         result, _, database, metrics, _ = self.run_case('ControllerRestore', service_stop_still_active=True)

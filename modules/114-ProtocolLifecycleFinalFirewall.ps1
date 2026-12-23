@@ -11,7 +11,7 @@
     Invoke    = {
         param($Context)
         $inventory = $Context.Plan.Migration.FinalInventory
-        Invoke-MxhProtocolFirewall -Context $Context -Inventory $inventory -BackupStateName 'ProtocolLifecycleFinalFirewall'
+        Invoke-VpsProtocolFirewall -Context $Context -Inventory $inventory -BackupStateName 'ProtocolLifecycleFinalFirewall'
         foreach ($port in @([int]$Context.Plan.Ports.SshPrimary, [int]$Context.Plan.Ports.SshRescue)) {
             if (-not (Test-VpsSshConnection -Context $Context -User 'root' -Port $port)) {
                 throw "最终防火墙加载后 root SSH $port 复验失败。"

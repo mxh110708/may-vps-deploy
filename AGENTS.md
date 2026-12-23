@@ -2,11 +2,11 @@
 
 ## Project Structure & Module Organization
 
-May VPS Manager uses a WinUI 3 Windows desktop frontend and a cross-platform .NET operations core for Debian 12/13 amd64 targets. `desktop/` contains Core, Infrastructure, Windows adapters, Desktop and behavior tests. Core must not reference Windows APIs, WinUI, WPF or PowerShell. Infrastructure connects using SSH.NET; Windows adapters own DPAPI, key-copy ACLs and installer updates. `Start-VPSDeploy.ps1` and `src/` retain the mature legacy CLI. `assets/remote/` contains Bash operations; `scripts/` contains specialized Python configuration helpers. Public templates, pinned versions and client assets remain under `templates/client/`, `config/` and `vendor/test-cores/`.
+May VPS Manager uses a WinUI 3 Windows desktop frontend and a cross-platform .NET operations core for Debian 12/13 amd64 targets. `desktop/` contains Core, Infrastructure, Windows adapters, Desktop and behavior tests. Core must not reference Windows APIs, WinUI, WPF or PowerShell. Infrastructure connects using SSH.NET; Windows adapters own DPAPI, key-copy ACLs and installer updates. `Start-VPSManager.ps1` and `src/` retain the mature legacy CLI. `assets/remote/` contains Bash operations; `scripts/` contains specialized Python configuration helpers. Public templates, pinned versions and client assets remain under `templates/client/`, `config/` and `vendor/test-cores/`.
 
-The old WPF shell and bridge are historical source and regression references. The new desktop EXE never loads them; `Start-VPSDeploy.cmd` must not fall back to that driver. Desktop navigation uses forms, selected instances, client schemes and task outcomes; do not add CLI menu input or a legacy archive import UI.
+The old WPF shell and bridge are historical source and regression references. The new desktop EXE never loads them; `Start-VPSManager.cmd` must not fall back to that driver. Desktop navigation uses forms, selected instances, client schemes and task outcomes; do not add CLI menu input or a legacy archive import UI.
 
-`src/desktop/` retains small native update/guard helpers; `desktop/May.VpsDeploy.Desktop` builds the actual WinUI application. `assets/installer/` defines optional keep/remove-data uninstall. Bundle .NET, WinUI and the YAML helper runtime without changing global PATH or installing services. Preserve private/local files, reject managed edits, unmanaged collisions and links. A lost remote acknowledgement must trigger identity/status reconciliation, never an automatic mutation replay. Restore only the chosen component scope; reject unknown or legacy transactions before writing.
+`src/desktop/` retains small native update/guard helpers; `desktop/May.VpsManager.Desktop` builds the actual WinUI application. `assets/installer/` defines optional keep/remove-data uninstall. Bundle .NET, WinUI and the YAML helper runtime without changing global PATH or installing services. Preserve private/local files, reject managed edits, unmanaged collisions and links. A lost remote acknowledgement must trigger identity/status reconciliation, never an automatic mutation replay. Restore only the chosen component scope; reject unknown or legacy transactions before writing.
 
 ## Build, Test, and Development Commands
 
@@ -14,15 +14,15 @@ Use PowerShell 7.4+ and Python 3.9+ from the repository root:
 
 ```powershell
 python -m pip install -r .\requirements-client-merge.txt
-dotnet restore .\desktop\May.VpsDeploy.Tests\May.VpsDeploy.Tests.csproj --locked-mode
-dotnet run --project .\desktop\May.VpsDeploy.Tests -c Release --no-restore -- $PWD
-pwsh -NoProfile -File .\Start-VPSDeploy.ps1 -Mode ValidateProject
+dotnet restore .\desktop\May.VpsManager.Tests\May.VpsManager.Tests.csproj --locked-mode
+dotnet run --project .\desktop\May.VpsManager.Tests -c Release --no-restore -- $PWD
+pwsh -NoProfile -File .\Start-VPSManager.ps1 -Mode ValidateProject
 pwsh -NoProfile -File .\tests\Test-AuditFixes.ps1 -ProjectRoot $PWD
 pwsh -NoProfile -File .\tests\Test-ClientCompatibility.ps1 -ProjectRoot $PWD
 pwsh -NoProfile -File .\scripts\Test-NoSecrets.ps1 -ProjectRoot $PWD
 ```
 
-`ValidateProject` runs the main regression entry, including GUI/update and available Python/Bash checks; do not run `Run-Tests.ps1` again merely to duplicate it. GUI checks need Windows STA and temporary current-user named pipes; restricted sandboxes may block the local credential bridge. Compatibility checks use fixed real client cores. Local tests create isolated temporary files and do not authorize production operations. `Start-VPSDeploy.cmd` opens the desktop shell; `Start-VPSDeploy.Cli.cmd` retains CLI navigation.
+`ValidateProject` runs the main regression entry, including GUI/update and available Python/Bash checks; do not run `Run-Tests.ps1` again merely to duplicate it. GUI checks need Windows STA and temporary current-user named pipes; restricted sandboxes may block the local credential bridge. Compatibility checks use fixed real client cores. Local tests create isolated temporary files and do not authorize production operations. `Start-VPSManager.cmd` opens the desktop shell; `Start-VPSManager.Cli.cmd` retains CLI navigation.
 
 Build a local preview with `scripts/New-VpsReleasePackage.ps1 -Destination <output> -Development`. Formal packaging requires a clean main tree and stable application metadata with the new version; package creation does not authorize pushing or releasing. Keep update ownership limited to the manifest; never reset Git history or overwrite private/local/unmanaged files.
 

@@ -223,6 +223,6 @@ with open(sys.argv[1], encoding="utf-8") as handle:
             "egress_family": "IPv6" if family == "6" else "IPv4", "udp": "Passed",
         })
 payload = json.dumps({"status": "Passed", "results": results}, separators=(",", ":")).encode()
-print("VPSDEPLOY_EXTERNAL_ACCEPTANCE_B64=" + base64.b64encode(payload).decode())
-print("VPSDEPLOY_EXTERNAL_ACCEPTANCE_OK")
+print("VPSMANAGER_EXTERNAL_ACCEPTANCE_B64=" + base64.b64encode(payload).decode())
+print("VPSMANAGER_EXTERNAL_ACCEPTANCE_OK")
 PY

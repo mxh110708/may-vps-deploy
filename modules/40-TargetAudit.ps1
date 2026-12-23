@@ -17,7 +17,7 @@
                 MAX_MEDIAN_MS = [string]$Context.Plan.Reality.TargetMaxMedianMs
             }
             $result = Invoke-VpsRemoteScript -Context $Context -Asset 'target-audit.sh' -Parameters $parameters -TimeoutSeconds 900
-            $encodedMatch = [regex]::Match($result.StdOut, '(?m)^VPSDEPLOY_TARGET_JSON_B64=([A-Za-z0-9+/=]+)$')
+            $encodedMatch = [regex]::Match($result.StdOut, '(?m)^VPSMANAGER_TARGET_JSON_B64=([A-Za-z0-9+/=]+)$')
             if (-not $encodedMatch.Success) { throw 'target 审计结果无法解析。' }
             $auditJson = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encodedMatch.Groups[1].Value))
             $audit = $auditJson | ConvertFrom-Json -AsHashtable
@@ -62,7 +62,7 @@
                 $newTarget = Read-VpsText '新的 target 域名' -AllowBack -Validate {
                     param($v) $v -match '^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$' -and $v.Contains('.')
                 }
-                Set-MxhRealityExternalTarget -Plan $Context.Plan -Target $newTarget
+                Set-VpsRealityExternalTarget -Plan $Context.Plan -Target $newTarget
                 Save-VpsJson -Value $Context.Plan -Path $Context.PlanPath -Private
                 continue
             }

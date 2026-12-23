@@ -202,8 +202,8 @@ def policy_main():
         if filename.stat().st_size > 65536:
             raise ValueError('Policy probe request exceeds its bound.')
         result = run_policy(Host(), json.loads(filename.read_text(encoding='utf-8')))
-        print('VPSDEPLOY_INBOUND_POLICY_RESULT_B64=' + base64.b64encode(encoded(result).encode()).decode())
-        print('VPSDEPLOY_INBOUND_POLICY_PASSED')
+        print('VPSMANAGER_INBOUND_POLICY_RESULT_B64=' + base64.b64encode(encoded(result).encode()).decode())
+        print('VPSMANAGER_INBOUND_POLICY_PASSED')
     except Exception:
         print('Inbound policy path verification failed; installed configuration was not changed by this probe.', file=sys.stderr)
         sys.exit(1)

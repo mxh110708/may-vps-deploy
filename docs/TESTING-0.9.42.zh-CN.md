@@ -1,6 +1,6 @@
 # v0.9.42 发行检查
 
-本版汇总主线第33至38轮，仅发布May VPS Deploy。它不安装桌面更新，不修改May Route、May Monitor、May Status仓库或生产实例。
+本版汇总主线第33至38轮，仅发布May VPS Manager。它不安装桌面更新，不修改May Route、May Monitor、May Status仓库或生产实例。
 
 ## 功能范围
 

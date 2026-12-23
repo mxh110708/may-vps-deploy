@@ -10,5 +10,5 @@ config="$(awk '/-----BEGIN ECH CONFIGS-----/{capture=1} capture{print} /-----END
 keys="$(awk '/-----BEGIN ECH KEYS-----/{capture=1} capture{print} /-----END ECH KEYS-----/{exit}' <<<"$output")"
 [[ "$config" == *'BEGIN ECH CONFIGS'* && "$config" == *'END ECH CONFIGS'* ]]
 [[ "$keys" == *'BEGIN ECH KEYS'* && "$keys" == *'END ECH KEYS'* ]]
-printf 'VPSDEPLOY_ECH_CONFIG_B64=%s\n' "$(printf '%s\n' "$config" | base64 | tr -d '\n')"
-printf 'VPSDEPLOY_ECH_KEYS_B64=%s\n' "$(printf '%s\n' "$keys" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_ECH_CONFIG_B64=%s\n' "$(printf '%s\n' "$config" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_ECH_KEYS_B64=%s\n' "$(printf '%s\n' "$keys" | base64 | tr -d '\n')"

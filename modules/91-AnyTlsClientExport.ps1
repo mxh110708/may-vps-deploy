@@ -18,16 +18,16 @@
         $dualStack = [bool]$Context.Plan.Server.IPv6
         foreach ($family in $families) {
             $server = if ($family -eq 'IPv6') { [string]$Context.Plan.Server.IPv6 } else { [string]$Context.Plan.Server.IPv4 }
-            $tag = Get-MxhAddressFamilyNodeName -BaseName $nodeBase -AddressFamily $family -DualStack $dualStack
-            $outbound = New-MxhAnyTlsClientOutbound -Context $Context -Server $server -Tag $tag
+            $tag = Get-VpsAddressFamilyNodeName -BaseName $nodeBase -AddressFamily $family -DualStack $dualStack
+            $outbound = New-VpsAnyTlsClientOutbound -Context $Context -Server $server -Tag $tag
             $outbounds.Add($outbound)
             $suffix = $family.ToLowerInvariant()
             $mihomoName = if ($family -eq 'IPv4') { 'mihomo-anytls-test.yaml' } else { "mihomo-anytls-test-$suffix.yaml" }
             $mihomoPath = Join-Path $exportDir $mihomoName
             $singBoxTestPath = Join-Path $exportDir "sing-box-anytls-test-$suffix.private.json"
-            [IO.File]::WriteAllText($mihomoPath, (New-MxhAnyTlsMihomoProfileText -Context $Context -MixedPort $mixedPort -AddressFamily $family), [Text.UTF8Encoding]::new($false))
+            [IO.File]::WriteAllText($mihomoPath, (New-VpsAnyTlsMihomoProfileText -Context $Context -MixedPort $mixedPort -AddressFamily $family), [Text.UTF8Encoding]::new($false))
             Protect-VpsPrivateFile $mihomoPath
-            Save-VpsJson -Value (New-MxhSingBoxTestConfig -Outbound $outbound -MixedPort $mixedPort) -Path $singBoxTestPath -Private
+            Save-VpsJson -Value (New-VpsSingBoxTestConfig -Outbound $outbound -MixedPort $mixedPort) -Path $singBoxTestPath -Private
             $targets.Add([ordered]@{ AddressFamily = $family; MixedPort = $mixedPort; MihomoProfile = $mihomoPath; SingBoxProfile = $singBoxTestPath })
             $mixedPort++
         }

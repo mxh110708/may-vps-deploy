@@ -24,13 +24,13 @@
 
 | 目录 | 责任 |
 | --- | --- |
-| `desktop/May.VpsDeploy.Desktop` | 当前 WinUI 3 桌面。 |
-| `desktop/May.VpsDeploy.Core` | 跨平台业务模型和操作边界，不引用 Windows UI。 |
+| `desktop/May.VpsManager.Desktop` | 当前 WinUI 3 桌面。 |
+| `desktop/May.VpsManager.Core` | 跨平台业务模型和操作边界，不引用 Windows UI。 |
 | `desktop/` 下适配与基础设施项目 | SSH.NET、Windows 凭据、文件权限与更新。 |
 | `assets/remote/` | 受管远端 Bash 操作。 |
 | `templates/client/`、`config/` | 公共模板、策略及固定资产。 |
 | `scripts/`、`tests/` | 专用转换、打包和验证。 |
-| `Start-VPSDeploy.ps1`、`src/`、`modules/` | 保留的 PowerShell CLI 与历史实现，不能当作桌面驱动。 |
+| `Start-VPSManager.ps1`、`src/`、`modules/` | 保留的 PowerShell CLI 与历史实现，不能当作桌面驱动。 |
 
 ## 准备和检查
 
@@ -40,8 +40,8 @@
 
 ```powershell
 python -m pip install -r .\requirements-client-merge.txt
-dotnet restore .\desktop\May.VpsDeploy.Tests\May.VpsDeploy.Tests.csproj --locked-mode
-dotnet run --project .\desktop\May.VpsDeploy.Tests -c Release --no-restore -- $PWD
+dotnet restore .\desktop\May.VpsManager.Tests\May.VpsManager.Tests.csproj --locked-mode
+dotnet run --project .\desktop\May.VpsManager.Tests -c Release --no-restore -- $PWD
 pwsh -NoProfile -File .\scripts\Test-NoSecrets.ps1 -ProjectRoot $PWD
 ```
 
@@ -50,7 +50,7 @@ pwsh -NoProfile -File .\scripts\Test-NoSecrets.ps1 -ProjectRoot $PWD
 ```powershell
 $groups = 'foundation', 'clients', 'xhttp', 'chains', 'quic', 'udp', 'server-stream', 'operations'
 foreach ($group in $groups) {
-    dotnet .\desktop\May.VpsDeploy.Tests\bin\Release\net10.0\May.VpsDeploy.Tests.dll $PWD --group $group
+    dotnet .\desktop\May.VpsManager.Tests\bin\Release\net10.0\May.VpsManager.Tests.dll $PWD --group $group
     if ($LASTEXITCODE -ne 0) { throw "Regression group failed: $group" }
 }
 ```
@@ -62,7 +62,7 @@ CI将 `server-stream` 组等价拆为 `--server-stream-only` 与 `--server-xhttp
 PowerShell 主入口的完整离线回归：
 
 ```powershell
-pwsh -NoProfile -File .\Start-VPSDeploy.ps1 -Mode ValidateProject
+pwsh -NoProfile -File .\Start-VPSManager.ps1 -Mode ValidateProject
 ```
 
 它已经包含主回归入口，不必再次运行同一批 `Run-Tests.ps1`。客户端生成变化还需固定核心兼容测试；更新或安装器变化需隔离真实生命周期测试。仅改文档时检查链接、示例、术语、源码合同和秘密即可，不需要借机安装应用或重跑生产部署。

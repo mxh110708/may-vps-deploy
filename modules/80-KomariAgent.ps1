@@ -25,7 +25,7 @@
             }
             $result = Invoke-VpsRemoteScript -Context $Context -Asset 'komari-agent.sh' -Parameters $parameters `
                 -TimeoutSeconds 900 -SensitiveOutput
-            if ($result.StdOut -notmatch 'VPSDEPLOY_KOMARI_OK') { throw 'Komari Agent 未返回成功标记。' }
+            if ($result.StdOut -notmatch 'VPSMANAGER_KOMARI_OK') { throw 'Komari Agent 未返回成功标记。' }
             $Context.State.KomariInstalled = $true
             Save-VpsContext -Context $Context
         }

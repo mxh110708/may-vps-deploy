@@ -567,7 +567,7 @@ def main():
         result = host.status()
     else:
         raise ValueError('Unknown address action.')
-    print('VPSDEPLOY_ADDRESS_STATE_B64=' + base64.b64encode(compact(result).encode()).decode())
+    print('VPSMANAGER_ADDRESS_STATE_B64=' + base64.b64encode(compact(result).encode()).decode())
 
 
 if __name__ == '__main__':

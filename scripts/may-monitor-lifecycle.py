@@ -290,7 +290,7 @@ class Lifecycle:
         owner = self.host.path(OWNER)
         if owner.exists():
             raise ValueError('Another operation owns the remote transaction.')
-        for unit in ('mxh-protocol-migration-rollback.timer', 'mxh-ssh-maintenance-rollback.timer'):
+        for unit in ('may-vps-manager-protocol-migration-rollback.timer', 'may-vps-manager-ssh-maintenance-rollback.timer'):
             if self.system('is-active', '--quiet', unit, required=False).returncode == 0:
                 raise ValueError('Another recovery timer is active.')
         before = self.inspect(expected)
@@ -931,7 +931,7 @@ def main():
                 result = {'Phase': record['Phase'], 'TaskId': record['TaskId'], 'Role': record['Role']}
         else:
             raise ValueError('Unsupported monitoring lifecycle command.')
-    print('VPSDEPLOY_MAY_MONITOR_RESULT_B64=' + base64.b64encode(canonical(result)).decode())
+    print('VPSMANAGER_MAY_MONITOR_RESULT_B64=' + base64.b64encode(canonical(result)).decode())
 
 
 if __name__ == '__main__':

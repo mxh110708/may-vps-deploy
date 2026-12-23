@@ -44,9 +44,27 @@ if [[ "$VPS_PARAM_REALITY_ENABLED" == 'true' ]]; then
   /usr/local/bin/xray run -test -config /usr/local/etc/xray/config.json
   systemctl is-enabled --quiet xray.service
   systemctl is-active --quiet xray.service
-  grep -q xray <<< "$(ss -H -lntp "sport = :${VPS_PARAM_XRAY_PRIMARY}")"
+  check_xray_listener() {
+    ss -H -lntp "sport = :$1" | python3 -c '
+import ipaddress, os, sys
+expected = {ipaddress.IPv4Address(os.environ["VPS_PARAM_XRAY_IPV4"])}
+if os.environ.get("VPS_PARAM_XRAY_IPV6"):
+    expected.add(ipaddress.IPv6Address(os.environ["VPS_PARAM_XRAY_IPV6"]))
+if any(ip.is_unspecified or getattr(ip, "ipv4_mapped", None) for ip in expected):
+    raise SystemExit("Invalid Xray listener address")
+actual = set()
+for row in sys.stdin:
+    fields = row.split()
+    if len(fields) < 6 or "\"xray\"" not in row:
+        raise SystemExit("Unexpected process on Xray port")
+    actual.add(ipaddress.ip_address(fields[3].rsplit(":", 1)[0].strip("[]")))
+if actual != expected:
+    raise SystemExit("Xray listeners differ from the selected addresses")
+'
+  }
+  check_xray_listener "$VPS_PARAM_XRAY_PRIMARY"
   if [[ -n "${VPS_PARAM_XRAY_BACKUP:-}" && "$VPS_PARAM_XRAY_BACKUP" != 0 ]]; then
-    grep -q xray <<< "$(ss -H -lntp "sport = :${VPS_PARAM_XRAY_BACKUP}")"
+    check_xray_listener "$VPS_PARAM_XRAY_BACKUP"
   fi
   if [[ "${VPS_PARAM_REALITY_TARGET_MODE:-ExternalAudited}" == 'LocalOwnedTls' ]]; then
     : "${VPS_PARAM_LOCAL_HTTPS_PORT:?}"
@@ -59,7 +77,7 @@ if [[ "$VPS_PARAM_REALITY_ENABLED" == 'true' ]]; then
       -servername "$VPS_PARAM_REALITY_SERVER_NAME" -alpn h2 \
       -verify_hostname "$VPS_PARAM_REALITY_SERVER_NAME" 2>/dev/null | \
       grep -F 'Verify return code: 0 (ok)' >/dev/null
-    systemctl is-active --quiet mxh-certbot-renew.timer
+    systemctl is-active --quiet may-vps-manager-certbot-renew.timer
   fi
 else
   ! systemctl is-active --quiet xray.service 2>/dev/null
@@ -82,10 +100,10 @@ PY
   systemctl is-active --quiet sing-box-anytls.service
   [[ "$VPS_PARAM_REALITY_ENABLED" == true ]] || ! systemctl is-active --quiet xray.service
   ss -H -lntp "sport = :${VPS_PARAM_ANYTLS_PORT}" | grep -F sing-box-anytl >/dev/null
-  openssl x509 -in /etc/mxh-tls/anytls/fullchain.pem -noout -checkhost "$VPS_PARAM_ANYTLS_SERVER_NAME" >/dev/null
+  openssl x509 -in /etc/may-vps-manager-tls/anytls/fullchain.pem -noout -checkhost "$VPS_PARAM_ANYTLS_SERVER_NAME" >/dev/null
   [[ "$(stat -c '%a' /etc/sing-box-anytls/config.json)" == '640' ]]
   [[ "$(stat -c '%a' /etc/sing-box-anytls/ech-key.pem)" == '640' ]]
-  systemctl is-active --quiet mxh-certbot-renew.timer
+  systemctl is-active --quiet may-vps-manager-certbot-renew.timer
 else
   ! systemctl is-active --quiet sing-box-anytls.service 2>/dev/null
 fi
@@ -119,5 +137,5 @@ if [[ "$VPS_PARAM_KOMARI_ENABLED" == 'true' ]]; then
 fi
 
 time_state="$(timedatectl show -p NTPSynchronized --value 2>/dev/null || true)"
-printf 'VPSDEPLOY_TIME_SYNC_B64=%s\n' "$(printf '%s' "$time_state" | base64 | tr -d '\n')"
-printf 'VPSDEPLOY_FINAL_OK\n'
+printf 'VPSMANAGER_TIME_SYNC_B64=%s\n' "$(printf '%s' "$time_state" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_FINAL_OK\n'

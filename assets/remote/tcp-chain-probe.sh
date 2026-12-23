@@ -14,6 +14,6 @@ with socket.socket(family, socket.SOCK_DGRAM if udp else socket.SOCK_STREAM) as 
     stream.connect((host, port))
     result = {'Address': host, 'Port': port, 'SourceAddress': stream.getsockname()[0],
               'Status': 'RouteAvailable' if udp else 'Connected', 'Scope': 'UdpRouteOnly' if udp else 'TcpConnectOnly', 'Milliseconds': round((time.monotonic()-started)*1000)}
-print('VPSDEPLOY_TCP_CHAIN_PROBE_B64=' + base64.b64encode(json.dumps(result).encode()).decode())
+print('VPSMANAGER_TCP_CHAIN_PROBE_B64=' + base64.b64encode(json.dumps(result).encode()).decode())
 PY
-printf '%s\n' VPSDEPLOY_TCP_CHAIN_PROBED
+printf '%s\n' VPSMANAGER_TCP_CHAIN_PROBED

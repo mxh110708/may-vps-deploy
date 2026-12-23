@@ -12,7 +12,7 @@ if ! grep -qxF "$VPS_PARAM_PUBLIC_KEY" /root/.ssh/authorized_keys; then
   printf '%s\n' "$VPS_PARAM_PUBLIC_KEY" >> /root/.ssh/authorized_keys
 fi
 
-managed=/etc/ssh/sshd_config.d/00-00-mxh-bootstrap-access.conf
+managed=/etc/ssh/sshd_config.d/00-00-may-vps-manager-bootstrap-access.conf
 # Ubuntu may use socket activation before the service has created its runtime directory.
 if [[ ! -e /run/sshd ]]; then install -d -o root -g root -m 0755 /run/sshd; fi
 effective="$(sshd -T)"
@@ -35,11 +35,11 @@ if [[ "$needs_update" -eq 1 ]]; then
   cleanup_bootstrap() { rm -f "$backup"; }
   trap cleanup_bootstrap EXIT
 
-  cat > "$managed" <<'VPSDEPLOY_SSH_EOF'
+  cat > "$managed" <<'VPSMANAGER_SSH_EOF'
 PubkeyAuthentication yes
 AuthorizedKeysFile .ssh/authorized_keys .ssh/authorized_keys2
 AuthenticationMethods any
-VPSDEPLOY_SSH_EOF
+VPSMANAGER_SSH_EOF
   chmod 644 "$managed"
   if ! sshd -t; then
     restore_managed
@@ -61,9 +61,9 @@ VPSDEPLOY_SSH_EOF
     systemctl reload ssh.service 2>/dev/null || systemctl reload sshd.service 2>/dev/null || true
     exit 43
   fi
-  printf 'VPSDEPLOY_BOOTSTRAP_SSH_CONFIG=updated\n'
+  printf 'VPSMANAGER_BOOTSTRAP_SSH_CONFIG=updated\n'
 else
-  printf 'VPSDEPLOY_BOOTSTRAP_SSH_CONFIG=preserved\n'
+  printf 'VPSMANAGER_BOOTSTRAP_SSH_CONFIG=preserved\n'
 fi
 
-printf 'VPSDEPLOY_BOOTSTRAP_OK\n'
+printf 'VPSMANAGER_BOOTSTRAP_OK\n'

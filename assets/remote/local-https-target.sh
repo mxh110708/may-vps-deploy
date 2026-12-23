@@ -5,7 +5,7 @@ set -euo pipefail
 : "${VPS_PARAM_PORT:?}"
 : "${VPS_PARAM_CERT_NAME:?}"
 
-cert_dir='/etc/mxh-tls/reality-target'
+cert_dir='/etc/may-vps-manager-tls/reality-target'
 [[ -s "$cert_dir/fullchain.pem" && -s "$cert_dir/privkey.pem" ]] || {
   echo 'Reality target certificate files are missing.' >&2
   exit 1
@@ -27,8 +27,8 @@ stamp="$(date -u +%Y%m%d-%H%M%S)"
 backup_dir="/root/may-vps-manager-backups/${stamp}/local-https-target"
 install -d -m 0700 "$backup_dir"
 for existing in \
-  /etc/nginx/sites-available/mxh-reality-target \
-  /etc/nginx/sites-enabled/mxh-reality-target \
+  /etc/nginx/sites-available/may-vps-manager-reality-target \
+  /etc/nginx/sites-enabled/may-vps-manager-reality-target \
   /etc/nginx/sites-enabled/default; do
   if [[ -e "$existing" || -L "$existing" ]]; then
     cp -a "$existing" "$backup_dir/$(basename "$existing")"
@@ -61,17 +61,17 @@ apt_get_retry install -y -qq nginx openssl curl >/dev/null
 ! ss -H -lntp "sport = :443" | grep -F nginx >/dev/null
 systemctl unmask nginx.service >/dev/null
 rm -f /etc/nginx/sites-enabled/default
-install -d -o root -g root -m 0755 /var/www/mxh-reality-target
-cat > /var/www/mxh-reality-target/index.html <<'EOF'
+install -d -o root -g root -m 0755 /var/www/may-vps-manager-reality-target
+cat > /var/www/may-vps-manager-reality-target/index.html <<'EOF'
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Service Portal</title></head>
 <body><main><h1>Service Portal</h1><p>This endpoint is operating normally.</p></main></body>
 </html>
 EOF
-chmod 0644 /var/www/mxh-reality-target/index.html
+chmod 0644 /var/www/may-vps-manager-reality-target/index.html
 
-cat > /etc/nginx/sites-available/mxh-reality-target <<EOF
+cat > /etc/nginx/sites-available/may-vps-manager-reality-target <<EOF
 server {
     # Debian 12 ships nginx 1.22, which requires the legacy listen-parameter
     # form. This remains valid on newer nginx releases as well.
@@ -85,11 +85,11 @@ server {
     ssl_session_tickets off;
     server_tokens off;
 
-    root /var/www/mxh-reality-target;
+    root /var/www/may-vps-manager-reality-target;
     location / { try_files \$uri /index.html; }
 }
 EOF
-ln -sfn /etc/nginx/sites-available/mxh-reality-target /etc/nginx/sites-enabled/mxh-reality-target
+ln -sfn /etc/nginx/sites-available/may-vps-manager-reality-target /etc/nginx/sites-enabled/may-vps-manager-reality-target
 nginx -t
 systemctl enable nginx.service >/dev/null
 systemctl restart nginx.service
@@ -109,5 +109,5 @@ curl --fail --silent --show-error --max-time 15 \
 
 nginx_install_guard='no'
 
-printf 'VPSDEPLOY_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"
-printf 'VPSDEPLOY_LOCAL_HTTPS_OK\n'
+printf 'VPSMANAGER_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_LOCAL_HTTPS_OK\n'

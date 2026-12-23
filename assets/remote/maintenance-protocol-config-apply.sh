@@ -36,4 +36,4 @@ case "$VPS_PARAM_ROLE" in
     ;;
   *) exit 1 ;;
 esac
-printf '%s\n' 'VPSDEPLOY_CREDENTIAL_CONFIG_APPLIED'
+printf '%s\n' 'VPSMANAGER_CREDENTIAL_CONFIG_APPLIED'

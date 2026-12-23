@@ -103,7 +103,7 @@ UDP DNS 回程不测量 UDP 公网出口 IP，不代表任意游戏／QUIC 业�
 | 独立下载与固定入口 | 四组：TLS HTTP/1.1 stream-up、HTTP/2 packet-up、HTTP/3 packet-up，以及 Reality HTTP/2 stream-up；69项断言通过。固定 Reality → 默认 SS／分类 XHTTP，覆盖双客户端 TCP／UDP、独立下载端点被使用、错误下载身份／端点、默认路径保持可用和恢复。 |
 | 相关 C# 回归 | `foundation` 275、`clients` 1,038、`chains` 3,782、`udp` 563、`server-stream` 893、`operations` 993、`xhttp` 144，合计7,688项断言通过。 |
 | Python 专项 | `test_server_xhttp.py` 7项通过；含版本／模式、独立下载身份、摘要顺序、Reality、严格字段和错误实际核心版本拒绝。已纳入主校验与跨平台CI。 |
-| 主校验 | `Start-VPSDeploy.ps1 -Mode ValidateProject` 最终退出0，包含原 PowerShell 主入口1,020项断言和其余可用检查；新的只读版本查询及既有写入保护 Bash 夹具20项运行，2项受权限限制跳过。 |
+| 主校验 | `Start-VPSManager.ps1 -Mode ValidateProject` 最终退出0，包含原 PowerShell 主入口1,020项断言和其余可用检查；新的只读版本查询及既有写入保护 Bash 夹具20项运行，2项受权限限制跳过。 |
 | 原生 WinUI | 最终 `suite.server-xhttp` 的37项结果通过；上／下行完整审阅、核心筛选、私密值隐藏、来源选择与取消隔离通过。离屏运行、激活窗口0、前台采样0、无托盘注册，未操作全局鼠标或剪贴板。已检查审阅截图的排版。 |
 | 构建与静态检查 | 最终测试构建0警告／0错误，原生预览构建通过；保密扫描、`git diff --check` 和10份相关文档的本地链接检查通过，明细随本机验证摘要保存。 |
 

@@ -30,20 +30,20 @@
         $credentialsChanged = $false
         foreach ($field in @('ServerKey', 'PrimaryUserKey')) {
             if (-not $credentials.Contains($field) -or [string]::IsNullOrWhiteSpace([string]$credentials[$field])) {
-                $credentials[$field] = New-MxhRandomBase64Key -Length 16
+                $credentials[$field] = New-VpsRandomBase64Key -Length 16
                 $credentialsChanged = $true
             }
         }
         if ([bool]$Context.Plan.Shadowsocks.SecondaryIpv6Enabled -and
             (-not $credentials.Contains('SecondaryUserKey') -or [string]::IsNullOrWhiteSpace([string]$credentials.SecondaryUserKey))) {
-            $credentials['SecondaryUserKey'] = New-MxhRandomBase64Key -Length 16
+            $credentials['SecondaryUserKey'] = New-VpsRandomBase64Key -Length 16
             $credentialsChanged = $true
         }
         if ($credentialsChanged) {
             Save-VpsContext -Context $Context
         }
 
-        $config = New-MxhShadowsocksServerConfig -Context $Context
+        $config = New-VpsShadowsocksServerConfig -Context $Context
         $configJson = $config | ConvertTo-Json -Depth 30
         $result = Invoke-VpsRemoteScript -Context $Context -Asset 'sing-box-apply-config.sh' -Parameters @{
             CONFIG_JSON = $configJson
@@ -52,7 +52,7 @@
         $backup = Get-VpsMarkerValue $result.StdOut BACKUP_DIR -Required
         $Context.State.BackupDirectories.SingBox = $backup
 
-        Invoke-MxhShadowsocksRealValidation -Context $Context | Out-Null
+        Invoke-VpsShadowsocksRealValidation -Context $Context | Out-Null
         $Context.State.SingBoxVersion = $version
         Save-VpsContext -Context $Context
     }

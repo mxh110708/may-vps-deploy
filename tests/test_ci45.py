@@ -38,14 +38,14 @@ class Selection(unittest.TestCase):
         result.check_gate(needs_for(p))
 
     def test_ui_does_not_run_installer_or_protocol_matrix(self):
-        p = plan.classify(["desktop/May.VpsDeploy.Desktop/MainWindow.xaml.cs"])
+        p = plan.classify(["desktop/May.VpsManager.Desktop/MainWindow.xaml.cs"])
         self.assertTrue(p["desktop"])
         self.assertFalse(p["installer"])
         self.assertEqual(p["core_groups"], ["foundation"])
         self.assertFalse(p["macos"])
 
     def test_shared_core_keeps_every_core_group(self):
-        p = plan.classify(["desktop/May.VpsDeploy.Core/Storage.cs"])
+        p = plan.classify(["desktop/May.VpsManager.Core/Storage.cs"])
         self.assertEqual(p["core_groups"], list(plan.GROUPS))
         self.assertTrue(p["contracts"])
         self.assertTrue(p["desktop"])
@@ -62,7 +62,7 @@ class Selection(unittest.TestCase):
         }
         for suffix, expected in cases.items():
             with self.subTest(suffix=suffix):
-                p = plan.classify(["desktop/May.VpsDeploy." + suffix])
+                p = plan.classify(["desktop/May.VpsManager." + suffix])
                 self.assertEqual(p["core_groups"], expected)
                 self.assertTrue(p["desktop"] and p["linux"] and p["macos"])
                 self.assertFalse(p["contracts"] or p["legacy"] or p["installer"] or p["full"])
@@ -84,7 +84,7 @@ class Selection(unittest.TestCase):
                              [{"shard": "foundation-forwarding", "groups": expected}])
             result.check_gate(needs_for(p))
         # A newly introduced client fixture still selects its parent family.
-        self.assertIn("clients", plan.classify(["desktop/May.VpsDeploy.Tests/ClientSchemeCatalogMoreTests.cs"])["core_groups"])
+        self.assertIn("clients", plan.classify(["desktop/May.VpsManager.Tests/ClientSchemeCatalogMoreTests.cs"])["core_groups"])
 
     def test_writes_recovery_and_unrecognised_implementation_paths_stay_broad(self):
         for suffix in ("Infrastructure/ClientWorkbench.cs", "Infrastructure/ClientWorkbench.OutputReview.cs",
@@ -92,13 +92,13 @@ class Selection(unittest.TestCase):
                        "Core/WorkflowEngine.Maintenance.cs", "Core/DiagnosticPathSelection.More.cs",
                        "Infrastructure/nested/ClientSchemeCatalog.cs"):
             with self.subTest(suffix=suffix):
-                p = plan.classify(list(plan.LOCAL_CHECKS) + ["desktop/May.VpsDeploy." + suffix])
+                p = plan.classify(list(plan.LOCAL_CHECKS) + ["desktop/May.VpsManager." + suffix])
                 self.assertEqual(p["core_groups"], list(plan.GROUPS))
                 self.assertTrue(p["contracts"] and p["linux"] and p["macos"] and p["desktop"])
                 result.check_gate(needs_for(p))
 
     def test_parent_absorbs_focused_checks_and_full_plan_keeps_original_groups(self):
-        partial = plan.classify(list(plan.LOCAL_CHECKS) + ["desktop/May.VpsDeploy.Tests/ClientRouteTests.cs"])
+        partial = plan.classify(list(plan.LOCAL_CHECKS) + ["desktop/May.VpsManager.Tests/ClientRouteTests.cs"])
         self.assertEqual(partial["core_groups"], ["foundation", "clients", "resources"])
         result.check_gate(needs_for(partial))
         for paths, forced in ((list(plan.LOCAL_CHECKS), True), (list(plan.LOCAL_CHECKS) + ["unknown"], False)):
@@ -111,7 +111,7 @@ class Selection(unittest.TestCase):
     def test_gate_rejects_missing_or_duplicated_targeted_checks(self):
         for groups in (["foundation"], ["foundation", "resources", "resources"], ["resources"],
                        ["foundation", "resources", "operations"]):
-            needs = needs_for(plan.classify(["desktop/May.VpsDeploy.Core/InstanceReplacement.cs"]))
+            needs = needs_for(plan.classify(["desktop/May.VpsManager.Core/InstanceReplacement.cs"]))
             outputs = needs["plan"]["outputs"]
             if groups != ["foundation"]:
                 outputs["core_groups"] = json.dumps(groups)
@@ -120,18 +120,18 @@ class Selection(unittest.TestCase):
                 result.check_gate(needs)
 
     def test_gate_rejects_switching_off_a_selected_core_job(self):
-        needs = needs_for(plan.classify(["desktop/May.VpsDeploy.Tests/InstanceReplacementTests.cs"]))
+        needs = needs_for(plan.classify(["desktop/May.VpsManager.Tests/InstanceReplacementTests.cs"]))
         needs["plan"]["outputs"]["core"] = "false"
         needs["core"]["result"] = "skipped"
         with self.assertRaises(ValueError):
             result.check_gate(needs)
 
     def test_installer_and_update_changes_select_lifecycle(self):
-        for path in ("assets/installer/Desktop.iss", "src/VpsDeploy.Update.psm1",
-                     "desktop/May.VpsDeploy.Windows/WindowsUpdates.cs", "scripts/New-VpsReleasePackage.ps1"):
+        for path in ("assets/installer/Desktop.iss", "src/VpsManager.Update.psm1",
+                     "desktop/May.VpsManager.Windows/WindowsUpdates.cs", "scripts/New-VpsReleasePackage.ps1"):
             with self.subTest(path=path):
                 self.assertTrue(plan.classify([path])["installer"])
-        self.assertTrue(plan.classify(["desktop/May.VpsDeploy.Windows/WindowsWindowPlacement.cs"])["desktop"])
+        self.assertTrue(plan.classify(["desktop/May.VpsManager.Windows/WindowsWindowPlacement.cs"])["desktop"])
 
     def test_remote_scripts_keep_both_supported_debian_versions(self):
         p = plan.classify(["assets/remote/tcp-forward-apply.sh"])
@@ -143,7 +143,7 @@ class Selection(unittest.TestCase):
 
     def test_global_and_unknown_changes_request_full(self):
         for path in ("requirements-test.txt",
-                     "desktop/global.json", "desktop/May.VpsDeploy.Core/packages.lock.json",
+                     "desktop/global.json", "desktop/May.VpsManager.Core/packages.lock.json",
                      "config/versions.json", "new-unclassified-file", "desktop/new-project/a.cs"):
             with self.subTest(path=path):
                 p = plan.classify([path])
@@ -164,12 +164,12 @@ class Selection(unittest.TestCase):
             self.assertFalse(any(p[k] for k in result.REQUIRED.values()))
 
     def test_protocol_fixture_edit_does_not_select_unrelated_native_matrices(self):
-        p = plan.classify(["desktop/May.VpsDeploy.Tests/TuicRuntimeTests.cs"])
+        p = plan.classify(["desktop/May.VpsManager.Tests/TuicRuntimeTests.cs"])
         self.assertEqual(p["core_groups"], ["foundation", "quic"])
         self.assertFalse(p["macos"] or p["linux"] or p["installer"])
 
     def test_installer_owns_the_winui_compilation(self):
-        p = plan.classify(["assets/installer/Desktop.iss", "desktop/May.VpsDeploy.Desktop/MainWindow.xaml.cs"])
+        p = plan.classify(["assets/installer/Desktop.iss", "desktop/May.VpsManager.Desktop/MainWindow.xaml.cs"])
         self.assertTrue(p["installer"])
         self.assertFalse(p["desktop"])
         result.check_gate(needs_for(p))
@@ -186,7 +186,7 @@ class Selection(unittest.TestCase):
 
     def test_group_shards_have_no_missing_or_duplicate_groups(self):
         for p in (plan.classify([], True), plan.classify(["templates/client/example.json"]),
-                  plan.classify(["desktop/May.VpsDeploy.Desktop/MainWindow.xaml"])):
+                  plan.classify(["desktop/May.VpsManager.Desktop/MainWindow.xaml"])):
             groups = [g for shard in p["windows_matrix"]["include"] for g in shard["groups"]]
             self.assertEqual(len(groups), len(set(groups)))
             self.assertEqual(set(groups), set(p["core_groups"]))
@@ -329,7 +329,7 @@ class GatesAndRunner(unittest.TestCase):
                 with self.assertRaises(ValueError): result.check_gate(needs)
 
     def test_partial_core_plan_cannot_silently_drop_windows_groups(self):
-        needs = needs_for(plan.classify(["desktop/May.VpsDeploy.Desktop/MainWindow.xaml.cs"]))
+        needs = needs_for(plan.classify(["desktop/May.VpsManager.Desktop/MainWindow.xaml.cs"]))
         needs["plan"]["outputs"]["windows_matrix"] = '{"include":[]}'
         with self.assertRaises(ValueError): result.check_gate(needs)
 
@@ -356,7 +356,7 @@ class GatesAndRunner(unittest.TestCase):
             self.assertTrue(env["MAY_TEST_XRAY"].endswith("xray.exe"))
 
     def test_focused_steps_are_real_entry_points_and_dont_download_unused_cores(self):
-        program = (ROOT / "desktop/May.VpsDeploy.Tests/Program.cs").read_text(encoding="utf-8")
+        program = (ROOT / "desktop/May.VpsManager.Tests/Program.cs").read_text(encoding="utf-8")
         with mock.patch.object(run.platform, "system", return_value="Windows"):
             for name, (_, flag) in plan.FOCUSED.items():
                 with self.subTest(name=name):

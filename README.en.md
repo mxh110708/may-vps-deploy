@@ -1,4 +1,4 @@
-> Current version: **v1.0.0** pins official sing-box to **1.14.8** and May Core/Route to **1.14.8-may.1**, retaining rounds 39–44, immutable HTTPS template/rule caches and separate direct/next-hop address-family policies. See the [synchronization record](docs/UPSTREAM-SING-BOX-1.14.8-2026-12-10.zh-CN.md). Updating Deploy does not install or reload proxy applications or upgrade VPS services.
+> Current version: **v1.0.0** pins official sing-box to **1.14.8** and May Core/Route to **1.14.8-may.1**, retaining rounds 39–44, immutable HTTPS template/rule caches and separate direct/next-hop address-family policies. See the [synchronization record](docs/UPSTREAM-SING-BOX-1.14.8-2026-12-10.zh-CN.md). Updating Manager does not install or reload proxy applications or upgrade VPS services.
 
 # May VPS Manager
 
@@ -61,7 +61,7 @@ See the [English walkthrough](docs/USER-GUIDE.en.md), [Chinese operational manua
 
 ## Related products
 
-Deploy changes servers and stores private maintenance records. [May Monitor](https://github.com/mxh110708/may-monitor-server) collects telemetry, history, probes and alerts; [May Status](https://github.com/mxh110708/may-monitor-theme-status) displays its public status page. [May Route](https://github.com/mxh110708/may-route-desktop) consumes client profiles and manages Windows traffic capture and failover. Monitoring alerts do not automatically authorize route changes.
+Manager changes servers and stores private maintenance records. [May Monitor](https://github.com/mxh110708/may-monitor-server) collects telemetry, history, probes and alerts; [May Status](https://github.com/mxh110708/may-monitor-theme-status) displays its public status page. [May Route](https://github.com/mxh110708/may-route-desktop) consumes client profiles and manages Windows traffic capture and failover. Monitoring alerts do not automatically authorize route changes.
 
 The desktop archive under `%USERPROFILE%/VPS-Archives/Manager/<application-path-hash>/data/` contains credentials, instance state, schemes and recovery material. Treat it as private data, not a disposable cache. Windows DPAPI material is tied to its protection context; copying encrypted files to another user does not establish a working recovery.
 

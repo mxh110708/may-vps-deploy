@@ -37,7 +37,7 @@ def main():
     def run(action):
         env = dict(os.environ, VPS_PARAM_ADDRESS_DOCUMENT_FILE=str(lab / 'document.json'), VPS_PARAM_ADDRESS_ACTION=action, VPS_ADDRESS_PROGRAM_FILE=str(lab / 'current.py'))
         out = cmd(['python3', str(root / 'scripts/instance-address-launcher.py')], env=env)
-        return json.loads(base64.b64decode(out.split('VPSDEPLOY_ADDRESS_STATE_B64=')[1].splitlines()[0]))
+        return json.loads(base64.b64decode(out.split('VPSMANAGER_ADDRESS_STATE_B64=')[1].splitlines()[0]))
     cmd(['ip', 'netns', 'add', ns])
     cmd(['ip', 'link', 'add', 'may39-host', 'type', 'veth', 'peer', 'name', 'may39-peer'])
     cmd(['ip', 'link', 'set', 'may39-peer', 'netns', ns])

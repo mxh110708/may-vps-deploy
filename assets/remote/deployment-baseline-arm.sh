@@ -6,7 +6,7 @@ set -euo pipefail
 phase='validate-input'
 report_failure() {
   local exit_status="$1"
-  printf 'VPSDEPLOY_BASELINE_FAILURE_PHASE=%s\n' "$phase" >&2
+  printf 'VPSMANAGER_BASELINE_FAILURE_PHASE=%s\n' "$phase" >&2
   exit "$exit_status"
 }
 trap 'report_failure "$?"' ERR
@@ -20,8 +20,8 @@ root='/root/may-vps-manager-transaction-baselines'
 baseline="$root/$VPS_PARAM_TRANSACTION_ID"
 install -d -m 0700 "$root"
 if [[ -f "$baseline/baseline.complete" ]]; then
-  printf 'VPSDEPLOY_BASELINE_DIR_B64=%s\n' "$(printf '%s' "$baseline" | base64 | tr -d '\n')"
-  printf '%s\n' 'VPSDEPLOY_DEPLOYMENT_BASELINE_OK'
+  printf 'VPSMANAGER_BASELINE_DIR_B64=%s\n' "$(printf '%s' "$baseline" | base64 | tr -d '\n')"
+  printf '%s\n' 'VPSMANAGER_DEPLOYMENT_BASELINE_OK'
   exit 0
 fi
 if [[ -e "$baseline" || -L "$baseline" ]]; then
@@ -51,33 +51,33 @@ paths=(
   etc/sing-box-anytls
   var/lib/sing-box-anytls
   etc/systemd/system/sing-box-anytls.service
-  etc/mxh-tls/anytls
-  etc/mxh-tls/reality-target
+  etc/may-vps-manager-tls/anytls
+  etc/may-vps-manager-tls/reality-target
   etc/letsencrypt/cloudflare.ini
-  etc/letsencrypt/cloudflare.ini.mxh-source
-  etc/letsencrypt/mxh-anytls-cloudflare.ini
-  etc/letsencrypt/mxh-anytls-cloudflare.ini.mxh-source
-  etc/letsencrypt/archive/mxh-anytls
-  etc/letsencrypt/live/mxh-anytls
-  etc/letsencrypt/renewal/mxh-anytls.conf
-  etc/letsencrypt/archive/mxh-reality-target
-  etc/letsencrypt/live/mxh-reality-target
-  etc/letsencrypt/renewal/mxh-reality-target.conf
-  usr/local/libexec/mxh-certbot-dns
-  usr/local/libexec/mxh-certbot-deploy
-  etc/systemd/system/mxh-certbot-renew.service
-  etc/systemd/system/mxh-certbot-renew.timer
-  etc/nginx/sites-available/mxh-reality-target
-  etc/nginx/sites-enabled/mxh-reality-target
+  etc/letsencrypt/cloudflare.ini.may-vps-manager-source
+  etc/letsencrypt/may-vps-manager-anytls-cloudflare.ini
+  etc/letsencrypt/may-vps-manager-anytls-cloudflare.ini.may-vps-manager-source
+  etc/letsencrypt/archive/may-vps-manager-anytls
+  etc/letsencrypt/live/may-vps-manager-anytls
+  etc/letsencrypt/renewal/may-vps-manager-anytls.conf
+  etc/letsencrypt/archive/may-vps-manager-reality-target
+  etc/letsencrypt/live/may-vps-manager-reality-target
+  etc/letsencrypt/renewal/may-vps-manager-reality-target.conf
+  usr/local/libexec/may-vps-manager-certbot-dns
+  usr/local/libexec/may-vps-manager-certbot-deploy
+  etc/systemd/system/may-vps-manager-certbot-renew.service
+  etc/systemd/system/may-vps-manager-certbot-renew.timer
+  etc/nginx/sites-available/may-vps-manager-reality-target
+  etc/nginx/sites-enabled/may-vps-manager-reality-target
   etc/nginx/sites-enabled/default
-  var/www/mxh-reality-target
+  var/www/may-vps-manager-reality-target
   var/log/xray
   usr/local/bin/komari-agent
   etc/komari-agent
   var/lib/komari-agent
   etc/systemd/system/komari-agent.service
 )
-if [[ "$network_managed" == true ]]; then paths+=(etc/sysctl.d/99-mxh-vps-deploy.conf); fi
+if [[ "$network_managed" == true ]]; then paths+=(etc/sysctl.d/99-may-vps-manager.conf); fi
 
 phase='capture-admin-account'
 if id "$VPS_PARAM_ADMIN_USER" >/dev/null 2>&1; then
@@ -121,7 +121,7 @@ fi
 services=(
   ssh.service ssh.socket nftables.service systemd-timesyncd.service
   xray.service sing-box.service sing-box-anytls.service nginx.service
-  certbot.timer mxh-certbot-renew.timer komari-agent.service
+  certbot.timer may-vps-manager-certbot-renew.timer komari-agent.service
 )
 phase='capture-services'
 : > "$baseline/services.tsv"
@@ -165,5 +165,5 @@ printf '%s\n' "$network_managed" > "$baseline/network.managed"
 date -u +%FT%TZ > "$baseline/baseline.complete"
 chmod -R go-rwx "$baseline"
 
-printf 'VPSDEPLOY_BASELINE_DIR_B64=%s\n' "$(printf '%s' "$baseline" | base64 | tr -d '\n')"
-printf '%s\n' 'VPSDEPLOY_DEPLOYMENT_BASELINE_OK'
+printf 'VPSMANAGER_BASELINE_DIR_B64=%s\n' "$(printf '%s' "$baseline" | base64 | tr -d '\n')"
+printf '%s\n' 'VPSMANAGER_DEPLOYMENT_BASELINE_OK'

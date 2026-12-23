@@ -15,13 +15,13 @@ install -d -m 0700 /var/lib/may-vps-manager
 exec 9>/var/lib/may-vps-manager/transaction.lock
 flock -n 9 || exit 1
 [[ ! -f /var/lib/may-vps-manager/transaction.owner ]]
-if systemctl is-active --quiet mxh-ssh-maintenance-rollback.timer; then exit 1; fi
-if systemctl is-active --quiet mxh-ssh-maintenance-rollback.service; then exit 1; fi
-if systemctl is-active --quiet mxh-protocol-migration-rollback.timer; then exit 1; fi
-if systemctl is-active --quiet mxh-protocol-migration-rollback.service; then exit 1; fi
+if systemctl is-active --quiet may-vps-manager-ssh-maintenance-rollback.timer; then exit 1; fi
+if systemctl is-active --quiet may-vps-manager-ssh-maintenance-rollback.service; then exit 1; fi
+if systemctl is-active --quiet may-vps-manager-protocol-migration-rollback.timer; then exit 1; fi
+if systemctl is-active --quiet may-vps-manager-protocol-migration-rollback.service; then exit 1; fi
 firewall_required="${VPS_PARAM_FIREWALL_REQUIRED:-false}"
 [[ "$firewall_required" == true || "$firewall_required" == false ]]
-if [[ "$firewall_required" == true ]]; then mxh_firewall check; fi
+if [[ "$firewall_required" == true ]]; then may_firewall check; fi
 stamp="$(date -u +%Y%m%d-%H%M%S)"; backup="/root/may-vps-manager-backups/${stamp}/ssh-maintenance"
 [[ ! -e "$backup" ]]
 install -d -m 0700 "$backup"
@@ -29,8 +29,8 @@ printf '%s\n' "$backup" > /var/lib/may-vps-manager/transaction.owner
 chmod 0600 /var/lib/may-vps-manager/transaction.owner
 cp -a /etc/ssh "$backup/etc-ssh"
 if [[ "$firewall_required" == true ]]; then
-  mxh_firewall snapshot "$backup/firewall-state.json"
-  declare -f mxh_firewall > "$backup/firewall-tools.sh"
+  may_firewall snapshot "$backup/firewall-state.json"
+  declare -f may_firewall > "$backup/firewall-tools.sh"
   cp -a /etc/nftables.conf "$backup/nftables.conf"
 fi
 cp -a /root/.ssh/authorized_keys "$backup/root-authorized_keys"
@@ -49,7 +49,7 @@ if [[ -f '$backup/nftables.conf' ]]; then
   [[ -f '$backup/firewall-state.json' && -f '$backup/firewall-tools.sh' ]] || { echo 'Legacy SSH firewall recovery needs ownership review.' >&2; exit 1; }
   # shellcheck disable=SC1091
   source '$backup/firewall-tools.sh'
-  mxh_firewall restore '$backup/firewall-state.json' '$backup/nftables.conf' '$backup/firewall.restore'
+  may_firewall restore '$backup/firewall-state.json' '$backup/nftables.conf' '$backup/firewall.restore'
 fi
 rm -rf /etc/ssh
 cp -a '$backup/etc-ssh' /etc/ssh
@@ -65,22 +65,22 @@ date -u +%FT%TZ > '$backup/rollback-executed'
 rm -f /var/lib/may-vps-manager/transaction.owner
 EOF
 chmod 0700 "$backup/rollback"
-cat > /etc/systemd/system/mxh-ssh-maintenance-rollback.service <<EOF
+cat > /etc/systemd/system/may-vps-manager-ssh-maintenance-rollback.service <<EOF
 [Service]
 Type=oneshot
 ExecStart=$backup/rollback
 EOF
-cat > /etc/systemd/system/mxh-ssh-maintenance-rollback.timer <<'EOF'
+cat > /etc/systemd/system/may-vps-manager-ssh-maintenance-rollback.timer <<'EOF'
 [Timer]
 OnActiveSec=10min
 AccuracySec=1s
-Unit=mxh-ssh-maintenance-rollback.service
+Unit=may-vps-manager-ssh-maintenance-rollback.service
 [Install]
 WantedBy=timers.target
 EOF
 systemctl daemon-reload
 printf '%s\n' "$(( $(date +%s) + 600 ))" > "$backup/deadline-epoch"
-systemctl enable --now mxh-ssh-maintenance-rollback.timer >/dev/null
+systemctl enable --now may-vps-manager-ssh-maintenance-rollback.timer >/dev/null
 date -u +%FT%TZ > "$backup/transaction-armed"
 
 for user in root "$VPS_PARAM_ADMIN_USER"; do
@@ -102,5 +102,5 @@ install -d -m 0755 /etc/ssh/sshd_config.d
 } > "$managed"
 chmod 0644 "$managed"; sshd -t
 systemctl reload ssh.service 2>/dev/null || systemctl reload sshd.service
-printf 'VPSDEPLOY_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup" | base64 | tr -d '\n')"
-printf '%s\n' 'VPSDEPLOY_SSH_MAINTENANCE_STAGED'
+printf 'VPSMANAGER_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup" | base64 | tr -d '\n')"
+printf '%s\n' 'VPSMANAGER_SSH_MAINTENANCE_STAGED'

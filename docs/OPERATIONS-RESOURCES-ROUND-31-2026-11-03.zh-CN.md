@@ -107,10 +107,10 @@ Reality 外部 target 使用对端证书，不是当前 VPS 自有证书，不�
 
 ## 6. 开发入口与隔离验证
 
-核心模型位于 [OperationsResources](../desktop/May.VpsDeploy.Core/OperationsResources.cs) 与[归档及关联图](../desktop/May.VpsDeploy.Core/OperationsResources.Archives.cs)；桌面入口见[资源页面](../desktop/May.VpsDeploy.Desktop/MainWindow.Resources.cs)，远端只读读取见[证书脚本](../scripts/resource-certificates.py)。
+核心模型位于 [OperationsResources](../desktop/May.VpsManager.Core/OperationsResources.cs) 与[归档及关联图](../desktop/May.VpsManager.Core/OperationsResources.Archives.cs)；桌面入口见[资源页面](../desktop/May.VpsManager.Desktop/MainWindow.Resources.cs)，远端只读读取见[证书脚本](../scripts/resource-certificates.py)。
 
 ```powershell
-dotnet run --project .\desktop\May.VpsDeploy.Tests -c Release -- $PWD --resources-only
+dotnet run --project .\desktop\May.VpsManager.Tests -c Release -- $PWD --resources-only
 python .\tests\test_resource_certificates.py
 ```
 

@@ -14,11 +14,11 @@
 
 | 事项 | 检查与结果 |
 | --- | --- |
-| 空目录、取消与草稿 | [目录检查](../desktop/May.VpsDeploy.Tests/ClientSchemeCatalogTests.cs)及[批量与差异审阅](../desktop/May.VpsDeploy.Tests/ClientBatch32Tests.cs)验证新建未提交时不落档、草稿与副本互不改写、取消不写目标、旧审阅不可复用。未通过界面实点验证导航返回。 |
+| 空目录、取消与草稿 | [目录检查](../desktop/May.VpsManager.Tests/ClientSchemeCatalogTests.cs)及[批量与差异审阅](../desktop/May.VpsManager.Tests/ClientBatch32Tests.cs)验证新建未提交时不落档、草稿与副本互不改写、取消不写目标、旧审阅不可复用。未通过界面实点验证导航返回。 |
 | 双格式读回 | EntryA、EntryB、Landing 在两种格式保留独立身份。落地依赖对应入口组，入口不串联。外部文件变更后拒绝两份旧输出。 |
 | 混合归档 | 业务组旧布局只在内存适配，候选失效，重复浏览文件内容与修改时间不变。未来布局、身份不符、文件占用、节点结构损坏和异常密文分别处理。方案浏览与诊断使用可读项，依赖完整清单的查询保持严格。目录或路径链接检查失败时仍整体停止。 |
-| 实例与恢复 | [换机预览](../desktop/May.VpsDeploy.Tests/InstanceReplacementTests.cs)覆盖共享资源、未确认事务、坏档和只读文件快照。实例计划错误逐项报告，依赖不可确认时阻止换址和私人目录迁移。换址不改写未知布局。 |
-| 双栈 | [固定期望](../desktop/May.VpsDeploy.Tests/OutboundAddress44Tests.cs)覆盖两核心的五种策略、直连和下一跳。sing-box 自动直连显式优先 IPv4，Xray 使用 AsIs，自动下一跳不附加策略。显式优先设置 300 ms 回退参数。没有修改拨号实现。 |
+| 实例与恢复 | [换机预览](../desktop/May.VpsManager.Tests/InstanceReplacementTests.cs)覆盖共享资源、未确认事务、坏档和只读文件快照。实例计划错误逐项报告，依赖不可确认时阻止换址和私人目录迁移。换址不改写未知布局。 |
+| 双栈 | [固定期望](../desktop/May.VpsManager.Tests/OutboundAddress44Tests.cs)覆盖两核心的五种策略、直连和下一跳。sing-box 自动直连显式优先 IPv4，Xray 使用 AsIs，自动下一跳不附加策略。显式优先设置 300 ms 回退参数。没有修改拨号实现。 |
 | 真实核心 | [回环矩阵](../tests/outbound-address-runtime44.py)通过 26 例，覆盖双栈、首选失败、重启、明确 IP 与下一跳。两核心在两种优先模式下，对不应答端点各发送一次 UDP，观察窗口内双栈收包总数均为一。 |
 | 人工体验 | WinUI Release x64 编译通过。尚无首次用户犹豫点、实际窗口及高缩放下的观察证据，不能将编译通过记作界面验收。 |
 

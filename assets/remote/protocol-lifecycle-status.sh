@@ -68,5 +68,5 @@ if (inventory['RealityEntry']['Enabled'] and inventory['AnyTlsEntry']['Enabled']
     if not a or not b or a & b: raise SystemExit('Reality and AnyTLS listener ports conflict')
 PY
 
-printf 'VPSDEPLOY_PROTOCOL_INVENTORY_B64=%s\n' "$(printf '%s' "$inventory" | base64 | tr -d '\n')"
-printf '%s\n' 'VPSDEPLOY_PROTOCOL_STATUS_OK'
+printf 'VPSMANAGER_PROTOCOL_INVENTORY_B64=%s\n' "$(printf '%s' "$inventory" | base64 | tr -d '\n')"
+printf '%s\n' 'VPSMANAGER_PROTOCOL_STATUS_OK'

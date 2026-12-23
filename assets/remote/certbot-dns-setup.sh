@@ -4,7 +4,7 @@ set -Eeuo pipefail
 phase='initialization'
 emit_safe_error() {
   local message="$1"
-  printf 'VPSDEPLOY_CERTBOT_SAFE_ERROR_B64=%s\n' "$(printf '%s' "$message" | base64 | tr -d '\n')"
+  printf 'VPSMANAGER_CERTBOT_SAFE_ERROR_B64=%s\n' "$(printf '%s' "$message" | base64 | tr -d '\n')"
 }
 report_failure() {
   local status="$?"
@@ -23,7 +23,7 @@ propagation_seconds="${VPS_PARAM_PROPAGATION_SECONDS:-30}"
 preserve_credentials="${VPS_PARAM_PRESERVE_EXISTING_CREDENTIALS:-false}"
 [[ "$preserve_credentials" == true || "$preserve_credentials" == false ]]
 credentials_path=/etc/letsencrypt/cloudflare.ini
-if [[ "$preserve_credentials" == true ]]; then credentials_path=/etc/letsencrypt/mxh-anytls-cloudflare.ini; fi
+if [[ "$preserve_credentials" == true ]]; then credentials_path=/etc/letsencrypt/may-vps-manager-anytls-cloudflare.ini; fi
 
 [[ "$anytls_enabled" == 'true' || "$reality_enabled" == 'true' ]] || {
   echo 'No trusted TLS certificate was requested.' >&2
@@ -34,9 +34,9 @@ work="$(mktemp -d)"
 cleanup() { rm -rf "$work"; }
 trap cleanup EXIT
 zone_json="$work/zone.json"
-runner_path=/usr/local/libexec/mxh-certbot-dns
+runner_path=/usr/local/libexec/may-vps-manager-certbot-dns
 if [[ -e "$runner_path" || -L "$runner_path" ]]; then
-  if [[ ! -f "$runner_path" || -L "$runner_path" ]] || ! grep -Fxq '# MXH managed Cloudflare DNS API transport' "$runner_path"; then
+  if [[ ! -f "$runner_path" || -L "$runner_path" ]] || ! grep -Fxq '# May VPS Manager managed Cloudflare DNS API transport' "$runner_path"; then
     emit_safe_error 'DNS API 执行器路径已被其他文件占用，未覆盖。'
     exit 22
   fi
@@ -110,10 +110,10 @@ backup_dir="/root/may-vps-manager-backups/${stamp}/certbot-dns"
 install -d -m 0700 "$backup_dir"
 for existing in \
   /etc/letsencrypt/cloudflare.ini \
-  /usr/local/libexec/mxh-certbot-dns \
-  /usr/local/libexec/mxh-certbot-deploy \
-  /etc/systemd/system/mxh-certbot-renew.service \
-  /etc/systemd/system/mxh-certbot-renew.timer; do
+  /usr/local/libexec/may-vps-manager-certbot-dns \
+  /usr/local/libexec/may-vps-manager-certbot-deploy \
+  /etc/systemd/system/may-vps-manager-certbot-renew.service \
+  /etc/systemd/system/may-vps-manager-certbot-renew.timer; do
   if [[ -f "$existing" ]]; then
     cp -a "$existing" "$backup_dir/$(basename "$existing")"
   fi
@@ -157,23 +157,23 @@ install -o root -g root -m 0600 "$credentials_tmp" "$credentials_path"
 
 if declare -F vps_transaction_check >/dev/null; then vps_transaction_check; fi
 install -d -o root -g root -m 0755 /usr/local/libexec
-[[ ! -L /usr/local/libexec/mxh-certbot-dns ]]
+[[ ! -L /usr/local/libexec/may-vps-manager-certbot-dns ]]
 # Migrate the historical global source to the original credential file before
 # replacing the runner. Each credential keeps its own transport thereafter.
 python3 - "$runner_path" "$credentials_path" "$zone_local_ip" <<'PY'
 import ipaddress, os, pathlib, re, sys
 runner, credentials, source = map(str, sys.argv[1:])
-old = pathlib.Path('/etc/letsencrypt/cloudflare.ini.mxh-source')
+old = pathlib.Path('/etc/letsencrypt/cloudflare.ini.may-vps-manager-source')
 if pathlib.Path(runner).exists() and not old.exists():
     match = re.search(r'^DNS_API_SOURCE = "([^"\n]+)"$', pathlib.Path(runner).read_text(), re.M)
     if match:
         old.write_text(str(ipaddress.ip_address(match[1])) + '\n'); os.chmod(old, 0o600)
-path = pathlib.Path(credentials + '.mxh-source')
+path = pathlib.Path(credentials + '.may-vps-manager-source')
 if path.is_symlink() or any(p.is_symlink() for p in path.parents): raise SystemExit('Linked DNS source metadata.')
 path.write_text(str(ipaddress.ip_address(source)) + '\n'); os.chmod(path, 0o600)
 PY
-certbot_runner="$work/mxh-certbot-dns"
-printf '#!/usr/bin/python3\n# MXH managed Cloudflare DNS API transport\n' > "$certbot_runner"
+certbot_runner="$work/may-vps-manager-certbot-dns"
+printf '#!/usr/bin/python3\n# May VPS Manager managed Cloudflare DNS API transport\n' > "$certbot_runner"
 cat >> "$certbot_runner" <<'RUNNER'
 import configparser
 import ipaddress
@@ -201,7 +201,7 @@ if credentials is None and option('--cert-name'):
     credentials = settings.get('renewalparams', 'dns_cloudflare_credentials', fallback=None)
 source_text = globals().get('DNS_API_SOURCE')  # compatibility with older saved runners
 if credentials:
-    metadata = Path(credentials + '.mxh-source')
+    metadata = Path(credentials + '.may-vps-manager-source')
     if metadata.is_symlink() or any(p.is_symlink() for p in metadata.parents): raise SystemExit('Linked DNS source metadata.')
     if metadata.exists():
         if metadata.stat().st_uid != 0 or metadata.stat().st_mode & 0o077: raise SystemExit('Unowned DNS source metadata.')
@@ -238,20 +238,20 @@ connection.create_connection = connect
 from certbot.main import main
 sys.exit(main())
 RUNNER
-install -o root -g root -m 0750 "$certbot_runner" /usr/local/libexec/mxh-certbot-dns
-cat > /usr/local/libexec/mxh-certbot-deploy <<'HOOK'
+install -o root -g root -m 0750 "$certbot_runner" /usr/local/libexec/may-vps-manager-certbot-dns
+cat > /usr/local/libexec/may-vps-manager-certbot-deploy <<'HOOK'
 #!/usr/bin/env bash
 set -euo pipefail
 
 : "${RENEWED_LINEAGE:?}"
 cert_name="$(basename "$RENEWED_LINEAGE")"
 case "$cert_name" in
-  mxh-anytls)
-    destination='/etc/mxh-tls/anytls'
+  may-vps-manager-anytls)
+    destination='/etc/may-vps-manager-tls/anytls'
     group='sing-box-anytls'
     ;;
-  mxh-reality-target)
-    destination='/etc/mxh-tls/reality-target'
+  may-vps-manager-reality-target)
+    destination='/etc/may-vps-manager-tls/reality-target'
     group='root'
     ;;
   *)
@@ -270,34 +270,34 @@ install -o root -g "$group" -m 0640 "$RENEWED_LINEAGE/privkey.pem" "$privkey_tmp
 mv -f "$fullchain_tmp" "$destination/fullchain.pem"
 mv -f "$privkey_tmp" "$destination/privkey.pem"
 
-if [[ "$cert_name" == 'mxh-anytls' ]] && systemctl is-active --quiet sing-box-anytls.service; then
+if [[ "$cert_name" == 'may-vps-manager-anytls' ]] && systemctl is-active --quiet sing-box-anytls.service; then
   /usr/local/bin/sing-box-anytls check -c /etc/sing-box-anytls/config.json
   systemctl restart sing-box-anytls.service
 fi
-if [[ "$cert_name" == 'mxh-reality-target' ]] && systemctl is-active --quiet nginx.service; then
+if [[ "$cert_name" == 'may-vps-manager-reality-target' ]] && systemctl is-active --quiet nginx.service; then
   nginx -t
   systemctl reload nginx.service
 fi
 HOOK
-chmod 0750 /usr/local/libexec/mxh-certbot-deploy
+chmod 0750 /usr/local/libexec/may-vps-manager-certbot-deploy
 
-cat > /etc/systemd/system/mxh-certbot-renew.service <<'EOF'
+cat > /etc/systemd/system/may-vps-manager-certbot-renew.service <<'EOF'
 [Unit]
-Description=MXH Certbot DNS-01 certificate renewal
+Description=May VPS Manager Certbot DNS-01 certificate renewal
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/libexec/mxh-certbot-dns renew --quiet --no-random-sleep-on-renew --deploy-hook /usr/local/libexec/mxh-certbot-deploy
+ExecStart=/usr/local/libexec/may-vps-manager-certbot-dns renew --quiet --no-random-sleep-on-renew --deploy-hook /usr/local/libexec/may-vps-manager-certbot-deploy
 Nice=10
 IOSchedulingClass=best-effort
 IOSchedulingPriority=7
 EOF
 
-cat > /etc/systemd/system/mxh-certbot-renew.timer <<'EOF'
+cat > /etc/systemd/system/may-vps-manager-certbot-renew.timer <<'EOF'
 [Unit]
-Description=Run MXH Certbot renewal twice daily
+Description=Run May VPS Manager Certbot renewal twice daily
 
 [Timer]
 OnCalendar=*-*-* 03,15:17:00
@@ -307,7 +307,7 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 EOF
-chmod 0644 /etc/systemd/system/mxh-certbot-renew.service /etc/systemd/system/mxh-certbot-renew.timer
+chmod 0644 /etc/systemd/system/may-vps-manager-certbot-renew.service /etc/systemd/system/may-vps-manager-certbot-renew.timer
 
 issue_certificate() {
   local cert_name="$1"
@@ -323,7 +323,7 @@ issue_certificate() {
 
   phase='certificate-issuance'
   if declare -F vps_transaction_check >/dev/null; then vps_transaction_check; fi
-  /usr/local/libexec/mxh-certbot-dns certonly \
+  /usr/local/libexec/may-vps-manager-certbot-dns certonly \
     --non-interactive --agree-tos --email "$VPS_PARAM_EMAIL" \
     --dns-cloudflare --dns-cloudflare-credentials "$credentials_path" \
     --dns-cloudflare-propagation-seconds "$propagation_seconds" \
@@ -341,12 +341,12 @@ path = pathlib.Path('/etc/letsencrypt/renewal') / (name + '.conf')
 if path.is_symlink() or any(p.is_symlink() for p in path.parents) or path.stat().st_uid != 0: raise SystemExit('Unowned renewal configuration.')
 text = path.read_text(); parser = configparser.ConfigParser(interpolation=None); parser.read_string('[lineage]\n'+text)
 section = parser['renewalparams']
-allowed = ('/etc/letsencrypt/cloudflare.ini', '/etc/letsencrypt/mxh-anytls-cloudflare.ini')
+allowed = ('/etc/letsencrypt/cloudflare.ini', '/etc/letsencrypt/may-vps-manager-anytls-cloudflare.ini')
 if section.get('authenticator') != 'dns-cloudflare' or section.get('dns_cloudflare_credentials') not in allowed or credentials not in allowed: raise SystemExit('Unmanaged DNS renewal configuration.')
 head, body = text.split('[renewalparams]', 1)
 updated, count = re.subn(r'(?m)^dns_cloudflare_credentials\s*=.*$', 'dns_cloudflare_credentials = '+credentials, body)
 if count != 1: raise SystemExit('Ambiguous renewal credentials.')
-temporary = path.with_suffix('.mxh-write')
+temporary = path.with_suffix('.may-vps-manager-write')
 if temporary.exists() or temporary.is_symlink(): raise SystemExit('Renewal update path occupied.')
 with temporary.open('x') as file: file.write(head+'[renewalparams]'+updated)
 os.chmod(temporary, path.stat().st_mode & 0o777); os.replace(temporary, path)
@@ -354,9 +354,9 @@ RENEWAL
   phase='certificate-deploy-hook'
   if declare -F vps_transaction_check >/dev/null; then vps_transaction_check; fi
   RENEWED_LINEAGE="/etc/letsencrypt/live/$cert_name" \
-    RENEWED_DOMAINS="$domains_csv" /usr/local/libexec/mxh-certbot-deploy
+    RENEWED_DOMAINS="$domains_csv" /usr/local/libexec/may-vps-manager-certbot-deploy
   phase='certificate-renewal-dry-run'
-  /usr/local/libexec/mxh-certbot-dns renew --cert-name "$cert_name" --dry-run --quiet --no-random-sleep-on-renew >/dev/null
+  /usr/local/libexec/may-vps-manager-certbot-dns renew --cert-name "$cert_name" --dry-run --quiet --no-random-sleep-on-renew >/dev/null
 }
 
 if [[ "$anytls_enabled" == 'true' ]]; then
@@ -373,13 +373,13 @@ fi
 phase='renewal-timer-validation'
 if declare -F vps_transaction_check >/dev/null; then vps_transaction_check; fi
 systemctl daemon-reload
-systemctl enable --now mxh-certbot-renew.timer >/dev/null
-systemctl is-enabled --quiet mxh-certbot-renew.timer
-systemctl is-active --quiet mxh-certbot-renew.timer
+systemctl enable --now may-vps-manager-certbot-renew.timer >/dev/null
+systemctl is-enabled --quiet may-vps-manager-certbot-renew.timer
+systemctl is-active --quiet may-vps-manager-certbot-renew.timer
 ! systemctl is-active --quiet certbot.timer
 [[ "$(stat -c '%a' "$credentials_path")" == '600' ]]
 
 certbot_version="$(certbot --version 2>&1 | awk '{print $2}')"
-printf 'VPSDEPLOY_CERTBOT_VERSION_B64=%s\n' "$(printf '%s' "$certbot_version" | base64 | tr -d '\n')"
-printf 'VPSDEPLOY_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"
-printf 'VPSDEPLOY_CERTBOT_DNS_OK\n'
+printf 'VPSMANAGER_CERTBOT_VERSION_B64=%s\n' "$(printf '%s' "$certbot_version" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_CERTBOT_DNS_OK\n'

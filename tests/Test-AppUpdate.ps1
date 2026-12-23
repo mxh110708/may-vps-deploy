@@ -3,8 +3,8 @@
 param([Parameter(Mandatory)][string]$ProjectRoot)
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
-Import-Module (Join-Path $ProjectRoot 'src/VpsDeploy.Update.psm1') -Force
-$updateModule=Get-Module VpsDeploy.Update
+Import-Module (Join-Path $ProjectRoot 'src/VpsManager.Update.psm1') -Force
+$updateModule=Get-Module VpsManager.Update
 $passed=0
 function Assert-Update { param([bool]$Condition,[string]$Message) if(-not $Condition){throw "UPDATE ASSERT: $Message"};$script:passed++ }
 function Assert-UpdateThrows { param([scriptblock]$Action,[string]$Message) $thrown=$false;try{& $Action}catch{$thrown=$true};Assert-Update $thrown $Message }
@@ -33,7 +33,7 @@ try {
     Assert-UpdateThrows {Assert-VpsUpdateAssetUri 'https://example.invalid/mxh110708/may-vps-manager/releases/download/v1.1.0/app.zip' 'v1.1.0'} 'foreign download rejected'
     & {
         # Execute the real origin gate with an isolated transport; never fetch a remote in this test.
-        $ast=[Management.Automation.Language.Parser]::ParseFile((Join-Path $ProjectRoot 'src/VpsDeploy.Update.psm1'),[ref]$null,[ref]$null)
+        $ast=[Management.Automation.Language.Parser]::ParseFile((Join-Path $ProjectRoot 'src/VpsManager.Update.psm1'),[ref]$null,[ref]$null)
         $function=$ast.Find({param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-VpsGitApplicationRelease'},$false)
         if(-not $function){throw 'Git release gate missing.'}
         $gitOriginState=@{Remote='';Fetches=0}
@@ -185,15 +185,15 @@ try {
     if($IsWindows){
         $helperRoot=Join-Path $fixture 'helper-app';$helperPackage=Join-Path $fixture 'helper-package'
         $launcher="[IO.File]::WriteAllText((Join-Path `$PSScriptRoot 'private/restarted.txt'),'restarted')"
-        New-UpdateFixture $helperRoot '1.0.0' @{'Start-VPSDeploy.Gui.ps1'=$launcher}
-        New-UpdateFixture $helperPackage '1.1.0' @{'Start-VPSDeploy.Gui.ps1'=$launcher}
+        New-UpdateFixture $helperRoot '1.0.0' @{'Start-VPSManager.Gui.ps1'=$launcher}
+        New-UpdateFixture $helperPackage '1.1.0' @{'Start-VPSManager.Gui.ps1'=$launcher}
         [IO.Directory]::CreateDirectory((Join-Path $helperRoot 'private'))|Out-Null
         'keep helper private'|Set-Content (Join-Path $helperRoot 'private/record.txt')
         $stage=Join-Path $helperRoot ('.tmp/app-update-'+[guid]::NewGuid().ToString('N'))
         [IO.Directory]::CreateDirectory($stage)|Out-Null
         Copy-Item -LiteralPath $helperPackage -Destination (Join-Path $stage 'package') -Recurse
         Copy-Item -LiteralPath (Join-Path $ProjectRoot 'scripts/Complete-VpsAppUpdate.ps1') -Destination $stage
-        Copy-Item -LiteralPath (Join-Path $ProjectRoot 'src/VpsDeploy.Update.psm1') -Destination $stage
+        Copy-Item -LiteralPath (Join-Path $ProjectRoot 'src/VpsManager.Update.psm1') -Destination $stage
         $exitStart=[Diagnostics.ProcessStartInfo]::new((Join-Path $PSHOME 'pwsh.exe'));$exitStart.UseShellExecute=$false;$exitStart.CreateNoWindow=$true
         foreach($argument in @('-NoProfile','-Command','exit 0')){$exitStart.ArgumentList.Add($argument)}
         $exited=[Diagnostics.Process]::Start($exitStart);[void]$exited.WaitForExit(10000);$parentPid=$exited.Id;$exited.Dispose()

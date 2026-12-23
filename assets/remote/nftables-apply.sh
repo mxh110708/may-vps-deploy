@@ -25,8 +25,8 @@ if [[ -n "${VPS_PARAM_UDP_PORTS:-}" ]]; then
 fi
 
 restricted_rules=''
-hysteria_rules="$(mxh_firewall render-hysteria)"
-wireguard_rules="$(mxh_firewall render-wireguard)"
+hysteria_rules="$(may_firewall render-hysteria)"
+wireguard_rules="$(may_firewall render-wireguard)"
 if [[ -n "$restricted_port" ]]; then
   [[ "$restricted_port" =~ ^[0-9]+$ ]] && (( restricted_port >= 1 && restricted_port <= 65535 )) || exit 1
   [[ -n "$allowed_ipv4s" || -n "$allowed_ipv6s" ]] || {
@@ -101,20 +101,20 @@ ${hysteria_rules}
 EOF
 
 if [[ -f /etc/nftables.conf ]] && grep -qE "may-relay-v1|may_relay_" /etc/nftables.conf; then
-  mxh_firewall relay-preserve "$temporary"
+  may_firewall relay-preserve "$temporary"
 fi
 nft -c -f "$temporary"
 if [[ "$check_only" == 'true' ]]; then
-  printf 'VPSDEPLOY_NFT_CHECK_OK\n'
+  printf 'VPSMANAGER_NFT_CHECK_OK\n'
   exit 0
 fi
 
 config='/etc/nftables.conf'
 if [[ -n "${VPS_PARAM_EXPECTED_TRANSACTION:-}" ]]; then
-  mxh_firewall intent "$VPS_PARAM_EXPECTED_TRANSACTION/firewall-state.json" "$temporary"
+  may_firewall intent "$VPS_PARAM_EXPECTED_TRANSACTION/firewall-state.json" "$temporary"
 elif [[ -n "${VPS_PARAM_DEPLOYMENT_BASELINE:-}" ]]; then
-  mxh_firewall deployment-intent "$VPS_PARAM_DEPLOYMENT_BASELINE" "$temporary"
-  declare -f mxh_firewall > "$VPS_PARAM_DEPLOYMENT_BASELINE/firewall-tools.sh"
+  may_firewall deployment-intent "$VPS_PARAM_DEPLOYMENT_BASELINE" "$temporary"
+  declare -f may_firewall > "$VPS_PARAM_DEPLOYMENT_BASELINE/firewall-tools.sh"
   chmod 0600 "$VPS_PARAM_DEPLOYMENT_BASELINE/firewall-tools.sh"
 fi
 stamp="$(date -u +%Y%m%d-%H%M%S)"
@@ -140,4 +140,4 @@ if [[ -n "$restricted_port" ]]; then
   grep -Eq "(^|[^0-9])${restricted_port}([^0-9]|$)" <<<"$tcp_rules" || exit 1
   grep -Eq "(^|[^0-9])${restricted_port}([^0-9]|$)" <<<"$udp_rules" || exit 1
 fi
-printf 'VPSDEPLOY_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"

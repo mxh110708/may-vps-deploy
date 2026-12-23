@@ -144,5 +144,5 @@ result["automatic_pass"] = all([
     tcp_median <= int(max_median),
 ])
 payload = json.dumps(result, ensure_ascii=False, separators=(",", ":")).encode()
-print("VPSDEPLOY_TARGET_JSON_B64=" + base64.b64encode(payload).decode())
+print("VPSMANAGER_TARGET_JSON_B64=" + base64.b64encode(payload).decode())
 PY

@@ -6,6 +6,8 @@
 
 v1.0.0 新增[使用者与授权](docs/LOCAL-ACCESS.zh-CN.md)和[可选 nftables 转发、Ubuntu 与 ARM64 部署验收](docs/NETWORK-EXTENSIONS.zh-CN.md)。[验收记录](docs/DEPLOY-S3-S8-ACCEPTANCE.zh-CN.md)列出支持范围、实测数据和未完成项。
 
+开发版说明：本地构建使用新的实例文件名，已发布的 v1.0.0 无法读取改名后的归档。请保留配套程序与备份。管理跳板和 IPv6 验收选项见[使用手册](docs/USER-GUIDE.zh-CN.md#指定管理跳板和-ipv6-验收路径)。
+
 ## 从 May VPS Deploy 迁移
 
 1.0.0 使用新应用标识。请安装或解压到独立的新目录，先保留旧程序和私人归档。不要用第三方卸载工具清理旧目录。新版本不会自动认领旧数据。升级 Manager 时保持程序路径不变。详见[私人归档与恢复](docs/USER-GUIDE.zh-CN.md#私人归档与恢复)。
@@ -14,7 +16,7 @@ v1.0.0 新增[使用者与授权](docs/LOCAL-ACCESS.zh-CN.md)和[可选 nftables
 
 正式桌面控制端为 Windows 10 2004 及以上／Windows 11 amd64；支持 Debian 12／13 amd64、Debian 12／13 ARM64 固定组件及 Ubuntu 24.04 LTS amd64。预编译 BBR 内核仅限 Debian amd64。安装版自带 .NET、WinUI 及专用配置转换运行时，日常使用不需要另外安装 PowerShell、Python 或 .NET SDK。其他系统、架构与自定义服务器布局需要独立验证。
 
-当前发行版为 [v1.0.0](https://github.com/mxh110708/may-vps-manager/releases/tag/v1.0.0)，内置 [sing-box 1.14.8 与 May Core 1.14.8-may.1](docs/UPSTREAM-SING-BOX-1.14.8-2026-12-10.zh-CN.md)。更新 Deploy 不会自动更新已部署的服务或重载本机代理。
+当前发行版为 [v1.0.0](https://github.com/mxh110708/may-vps-manager/releases/tag/v1.0.0)，内置 [sing-box 1.14.8 与 May Core 1.14.8-may.1](docs/UPSTREAM-SING-BOX-1.14.8-2026-12-10.zh-CN.md)。更新 Manager 不会自动更新已部署的服务或重载本机代理。
 
 ## 从任务开始
 
@@ -58,9 +60,9 @@ Hysteria2 的部署与验收不代表 TCP 转发支持 QUIC。TUIC 与限定 UDP
 
 ## 项目如何配合
 
-- **Deploy** 操作服务器并保存私人运维档案；关闭桌面不应停止已部署服务。
+- **Manager** 操作服务器并保存私人运维档案；关闭桌面不应停止已部署服务。
 - [**May Monitor**](https://github.com/mxh110708/may-monitor-server) 负责采集、历史、探测与告警；[May Status](https://github.com/mxh110708/may-monitor-theme-status) 是其公开展示主题。
-- [**May Route**](https://github.com/mxh110708/may-route-desktop) 在 Windows 使用代理配置、接管流量并按实际使用入口进行故障切换。监控告警不会自动授予 Deploy 或 Route 改路由的权限。
+- [**May Route**](https://github.com/mxh110708/may-route-desktop) 在 Windows 使用代理配置、接管流量并按实际使用入口进行故障切换。监控告警不会自动授予 Manager 或 Route 改路由的权限。
 
 账号、协议名和上游 Go 模块名是不同于产品名称的标识；`mxh110708` 仍是仓库所属账号。
 

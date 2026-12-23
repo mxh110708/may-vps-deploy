@@ -8,11 +8,11 @@
 
 | 阶段与范围 | 交付与迁移影响 | 证据及限制 |
 | --- | --- | --- |
-| S3 · F47、F48、F49 | [本地目录和授权](../desktop/May.VpsDeploy.Core/LocalAccess.cs)、[桌面入口](../desktop/May.VpsDeploy.Desktop/MainWindow.Access.cs)。新增独立身份，旧身份不上报、不按名称认人。审阅、加密未决记录、原入站工作流、失败核对，撤销终态。 | [授权专项](../desktop/May.VpsDeploy.Tests/AccessTests.cs)和来宾两核心生命周期。共享服务变更会打断该服务的存量连接。 |
-| S4 · F35、F37、F38、F41、F45 | [最小文件](../desktop/May.VpsDeploy.Core/PersonalDelivery.cs)、[核心校验](../desktop/May.VpsDeploy.Infrastructure/PersonalValidation.cs)、[节点组刷新](../desktop/May.VpsDeploy.Core/ClientNodeGroups.cs)、[组类型保留](../scripts/build_client_authority.py)。脱离自用模板，按已核验身份和地址族显式选择。 | 授权专项、客户端组及 [Python 测试](../tests/test_client_compatibility.py)。只开放直达。仅中转无法证明不可直达时停止。旧脚本曾重建测速组，现保留两核心测速类型和字段。 |
-| S5 · F50、F51、F53 | [个人账本](../desktop/May.VpsDeploy.Core/AccessMeter.cs)、[独立规则计数](../desktop/May.VpsDeploy.Core/ForwardMeter.cs)。个人专用 TCP 监听与独立 TCP／UDP 转发分账。服务器端保留 400 天左右的按日汇总；本地保留采样、校正、重置记录。 | 读数含网络开销，不能当作精确业务载荷。共享端口不计人，转发不重复扣个人额度。未将一次已知业务载荷跨三个实际网络运营商进行对账。 |
-| S6 · F52、F56 | [管理通道](../desktop/May.VpsDeploy.Core/WorkflowEngine.Budget.cs)、[服务器执行](../scripts/access-budget.py)、首页待办。受控开放 AnyTLS 单人专用 TCP 监听，默认仅提醒。 | 两版 Debian 验证了真实限制与重启。来宾直接调用同一脚本，桌面策略回执丢失由模拟通道注入，没有把二者合称为图形界面到生产的端到端验证。 |
-| S7 · F09、F11、F57 | [换机预览](../desktop/May.VpsDeploy.Core/InstanceReplacement.cs)、[备份恢复](../desktop/May.VpsDeploy.Core/AccessRecovery.cs)。按主机指纹及独立身份核对。原凭据不复制。只支持已确认的固定总额转移。 | 模拟两台实例，已用 501 B 的 1000 B 额度仅能转 499 B。验证拒绝重复发满、停用前拆限制、未核验新机发放，以及从旧备份恢复已撤销身份。两台隔离来宾实测迁出与退回，见下表后说明。 |
+| S3 · F47、F48、F49 | [本地目录和授权](../desktop/May.VpsManager.Core/LocalAccess.cs)、[桌面入口](../desktop/May.VpsManager.Desktop/MainWindow.Access.cs)。新增独立身份，旧身份不上报、不按名称认人。审阅、加密未决记录、原入站工作流、失败核对，撤销终态。 | [授权专项](../desktop/May.VpsManager.Tests/AccessTests.cs)和来宾两核心生命周期。共享服务变更会打断该服务的存量连接。 |
+| S4 · F35、F37、F38、F41、F45 | [最小文件](../desktop/May.VpsManager.Core/PersonalDelivery.cs)、[核心校验](../desktop/May.VpsManager.Infrastructure/PersonalValidation.cs)、[节点组刷新](../desktop/May.VpsManager.Core/ClientNodeGroups.cs)、[组类型保留](../scripts/build_client_authority.py)。脱离自用模板，按已核验身份和地址族显式选择。 | 授权专项、客户端组及 [Python 测试](../tests/test_client_compatibility.py)。只开放直达。仅中转无法证明不可直达时停止。旧脚本曾重建测速组，现保留两核心测速类型和字段。 |
+| S5 · F50、F51、F53 | [个人账本](../desktop/May.VpsManager.Core/AccessMeter.cs)、[独立规则计数](../desktop/May.VpsManager.Core/ForwardMeter.cs)。个人专用 TCP 监听与独立 TCP／UDP 转发分账。服务器端保留 400 天左右的按日汇总；本地保留采样、校正、重置记录。 | 读数含网络开销，不能当作精确业务载荷。共享端口不计人，转发不重复扣个人额度。未将一次已知业务载荷跨三个实际网络运营商进行对账。 |
+| S6 · F52、F56 | [管理通道](../desktop/May.VpsManager.Core/WorkflowEngine.Budget.cs)、[服务器执行](../scripts/access-budget.py)、首页待办。受控开放 AnyTLS 单人专用 TCP 监听，默认仅提醒。 | 两版 Debian 验证了真实限制与重启。来宾直接调用同一脚本，桌面策略回执丢失由模拟通道注入，没有把二者合称为图形界面到生产的端到端验证。 |
+| S7 · F09、F11、F57 | [换机预览](../desktop/May.VpsManager.Core/InstanceReplacement.cs)、[备份恢复](../desktop/May.VpsManager.Core/AccessRecovery.cs)。按主机指纹及独立身份核对。原凭据不复制。只支持已确认的固定总额转移。 | 模拟两台实例，已用 501 B 的 1000 B 额度仅能转 499 B。验证拒绝重复发满、停用前拆限制、未核验新机发放，以及从旧备份恢复已撤销身份。两台隔离来宾实测迁出与退回，见下表后说明。 |
 | S8 · A01–A15 | [操作指南](LOCAL-ACCESS.zh-CN.md)、本地预览和分组回归。 | 仍缺人工窗口试用和同提交发布门禁。保留未完成状态。 |
 
 ## 独立验收表
@@ -58,7 +58,7 @@
 
 ## 复验与恢复
 
-- Windows 工作树执行 `dotnet build desktop/May.VpsDeploy.Tests -c Release --no-restore` 后，运行测试 DLL，传入项目根目录及 `--inbounds-only`。设置 MAY_TEST_XRAY 指向校验过的测试核心。最新专项 213 项，含模拟授权、真实客户端文件校验、策略确认、跨机余额、备份与恢复。
+- Windows 工作树执行 `dotnet build desktop/May.VpsManager.Tests -c Release --no-restore` 后，运行测试 DLL，传入项目根目录及 `--inbounds-only`。设置 MAY_TEST_XRAY 指向校验过的测试核心。最新专项 213 项，含模拟授权、真实客户端文件校验、策略确认、跨机余额、备份与恢复。
 - 八组历史结果在 `.tmp/access/`，foundation 283、clients 1240、chains 4542、operations 1128、quic 194、xhttp 144、udp 563、server-stream 893，合计 8987。QUIC 使用 quic-recheck.log。计数包含组内旧版专项，不另加 213。Windows 跳过两项符号链接权限检查和一项 POSIX 文件模式检查。测试构建出现 NU1900，本地依赖可用，无法在线获取 NuGet 审计数据。
 - 兼容专项执行 `python -m unittest discover -s tests -p test_client_compatibility.py`。Debian 复验使用 [S1 命令](DEPLOY-S1-ACCEPTANCE.zh-CN.md)，将参数改成 `--access`，每次使用新的隔离目录。早期夹具未进入计量分支、未认证长连接等待超时和回显结束与采样重叠均已修订。最终用例在越限前确认真实回显，超额后检查存量会话和新连接。安装夹具首轮缺少无界面运行时证明目录，补齐目录后重跑。
 - 回退前先核对未决任务，停止转发计量，暂停并移除专用策略，再撤销受管授权。旧程序不认识这些约束，不能用覆盖旧程序或还原旧目录解除服务器端限制。没有操作计划重排、权限放宽或线上资源变更。

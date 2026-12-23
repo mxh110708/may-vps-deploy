@@ -116,7 +116,7 @@ class Model:
 class NetworkRuntimeTests(unittest.TestCase):
     def test_private_backup_does_not_change_restored_sysctl_permissions(self):
         model = Model()
-        filename = '/etc/sysctl.d/99-mxh-vps-deploy.conf'
+        filename = '/etc/sysctl.d/99-may-vps-manager.conf'
         original = b'# Managed by May VPS Manager.\nnet.core.default_qdisc = fq_codel\n'
         model.files[filename] = original
         model.modes[filename] = 0o644
@@ -126,11 +126,19 @@ class NetworkRuntimeTests(unittest.TestCase):
         self.assertEqual(model.files[filename], original)
         self.assertEqual(model.modes[filename], 0o644)
 
+    def test_prior_network_files_are_not_adopted(self):
+        for legacy in ('/etc/sysctl.d/99-mxh-vps-deploy.conf', '/etc/systemd/system/mxh-network-queue.service'):
+            model = Model()
+            model.files[legacy] = b'external'
+            with self.assertRaises(SystemExit):
+                model.execute('snapshot')
+            self.assertNotIn(BACKUP + '/network-state.json', model.files)
+
     def test_previous_owned_queue_snapshot_remains_recoverable(self):
         model = Model(); model.execute('snapshot')
         filename = BACKUP + '/network-state.json'
         state = json.loads(model.files[filename])
-        state['Files'].pop('/etc/sysctl.d/99-mxh-vps-deploy.conf')
+        state['Files'].pop('/etc/sysctl.d/99-may-vps-manager.conf')
         model.files[filename] = json.dumps(state).encode()
         model.execute('apply'); model.execute('restore')
         self.assertEqual(model.values, KEYS)
@@ -177,12 +185,12 @@ class NetworkRuntimeTests(unittest.TestCase):
         model = Model(); queues = copy.deepcopy(model.queues)
         model.execute('snapshot'); model.execute('apply'); model.execute('verify')
         model.set_owned('net.core.default_qdisc', 'fq'); model.set_owned('net.ipv4.tcp_congestion_control', 'bbr')
-        for name in ('/usr/local/libexec/mxh-network-queue', '/etc/systemd/system/mxh-network-queue.service'):
-            model.write_owned(name, b'# Managed by May VPS Manager.\n', 0o750 if name.endswith('mxh-network-queue') else 0o644)
+        for name in ('/usr/local/libexec/may-vps-manager-network-queue', '/etc/systemd/system/may-vps-manager-network-queue.service'):
+            model.write_owned(name, b'# Managed by May VPS Manager.\n', 0o750 if name.endswith('may-vps-manager-network-queue') else 0o644)
         model.execute('restore')
         self.assertEqual(KEYS, model.values); self.assertEqual(queues, model.queues)
-        self.assertNotIn('/usr/local/libexec/mxh-network-queue', model.files)
-        self.assertNotIn('/etc/systemd/system/mxh-network-queue.service', model.files)
+        self.assertNotIn('/usr/local/libexec/may-vps-manager-network-queue', model.files)
+        self.assertNotIn('/etc/systemd/system/may-vps-manager-network-queue.service', model.files)
 
     def test_multiqueue_keeps_root_and_only_replaces_leaves(self):
         model = Model(); model.queues = [{'kind': 'mq', 'root': True, 'handle': '0:', 'options': {}},
@@ -205,7 +213,7 @@ class NetworkRuntimeTests(unittest.TestCase):
         with self.assertRaises(SystemExit): model.execute('apply')
         with self.assertRaises(SystemExit): model.execute('restore')
         model = Model(); model.execute('snapshot'); model.execute('apply')
-        model.files['/etc/systemd/system/mxh-network-queue.service'] = b'External administrator service'
+        model.files['/etc/systemd/system/may-vps-manager-network-queue.service'] = b'External administrator service'
         model.values['net.core.default_qdisc'] = 'fq'; before = copy.deepcopy(model.values)
         with self.assertRaises(SystemExit): model.execute('restore')
         self.assertEqual(before, model.values)
@@ -231,7 +239,7 @@ class NetworkRuntimeTests(unittest.TestCase):
         self.assertFalse(any(c[:3] == ['tc', 'qdisc', 'replace'] for c in model.calls[calls:]))
 
     def test_managed_marker_does_not_allow_overwriting_external_edit(self):
-        model = Model(); name = '/etc/sysctl.d/99-mxh-vps-deploy.conf'
+        model = Model(); name = '/etc/sysctl.d/99-may-vps-manager.conf'
         model.files[name] = b'# Managed by May VPS Manager.\nnet.ipv4.tcp_fastopen = 3\n'; model.modes[name] = 0o644
         model.execute('snapshot'); model.write_owned(name, b'# Managed by May VPS Manager.\nnet.core.default_qdisc = fq\n')
         external = b'# Managed by May VPS Manager.\nnet.ipv4.tcp_fastopen = 0\n'; model.files[name] = external

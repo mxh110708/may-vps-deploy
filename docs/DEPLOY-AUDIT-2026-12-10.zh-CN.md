@@ -49,7 +49,7 @@
 
 ### 1. 同一个“落地”有几种部署方式
 
-[方案设计](../desktop/May.VpsDeploy.Desktop/MainWindow.Designer.cs)已有四步。节点页在空列表提示之前就提供受管、手动、分享、转发、独立入站、订阅、来源中心等入口。[节点拓扑](../desktop/May.VpsDeploy.Core/ClientTopology.cs)能识别多种来源，界面仍要求使用者预先做分类。
+[方案设计](../desktop/May.VpsManager.Desktop/MainWindow.Designer.cs)已有四步。节点页在空列表提示之前就提供受管、手动、分享、转发、独立入站、订阅、来源中心等入口。[节点拓扑](../desktop/May.VpsManager.Core/ClientTopology.cs)能识别多种来源，界面仍要求使用者预先做分类。
 
 | 实际目的 | 应先选择 | 默认不需要 |
 | --- | --- | --- |
@@ -62,19 +62,19 @@
 
 ### 2. 换 IP、换机器、换客户端默认出口是三件不同的事
 
-[换址逻辑](INSTANCE-ADDRESS-ROUND-39-2026-11-16.zh-CN.md)要求原 SSH 身份。新购落地机替换旧机时，不能复用该信任。现有[资源总览](../desktop/May.VpsDeploy.Desktop/MainWindow.Resources.cs)能跳转关联对象，仍需把一次替换所需的动作组织到一起。
+[换址逻辑](INSTANCE-ADDRESS-ROUND-39-2026-11-16.zh-CN.md)要求原 SSH 身份。新购落地机替换旧机时，不能复用该信任。现有[资源总览](../desktop/May.VpsManager.Desktop/MainWindow.Resources.cs)能跳转关联对象，仍需把一次替换所需的动作组织到一起。
 
 建议先做只读替换预览。选择旧、新两个实例后，列出直接引用、间接引用、未纳管文件及无法确认项。将客户端方案、服务器下一跳、白名单和共享线路分开审阅。没有引用的功能不出现。保留旧出口直至新链路核验完毕，旧机退役始终是独立操作。若只改客户端默认值，预览中应显示远端写入为零。
 
 ### 3. 浏览方案原来会写入旧归档
 
-[ClientWorkbench](../desktop/May.VpsDeploy.Infrastructure/ClientWorkbench.cs) 原 List 在读取旧布局后立即调用 Save。v0.9.33 已有此路径。[概述](../desktop/May.VpsDeploy.Desktop/MainWindow.cs)仅为统计数量便触发解密与迁移，诊断、转发候选等也使用 List。一次不兼容的方案还可能中断整个列表。用旧布局和已校验候选在临时目录复现，原实现未通过归档字节不变检查。
+[ClientWorkbench](../desktop/May.VpsManager.Infrastructure/ClientWorkbench.cs) 原 List 在读取旧布局后立即调用 Save。v0.9.33 已有此路径。[概述](../desktop/May.VpsManager.Desktop/MainWindow.cs)仅为统计数量便触发解密与迁移，诊断、转发候选等也使用 List。一次不兼容的方案还可能中断整个列表。用旧布局和已校验候选在临时目录复现，原实现未通过归档字节不变检查。
 
 **本地试改，尚未发布。** 概述只统计匹配的归档文件，保留路径检查，数量不表示全部可读。列表、运维资源跳转和模板应用后重读走同一内存适配，校对文件名与方案身份。旧候选在适配后失效，保存时才持久化新布局。生成和校验仍会保存方案。未知版本及身份冲突拒绝读取。本次只限定方案浏览，未宣称整个应用启动零写入。后续应逐项报告不可读档案，依赖关系不完整时继续阻止变更，不能把跳过的记录视为没有使用者。
 
 ### 4. “自动”没有说明实际生成的策略
 
-[地址族逻辑](../desktop/May.VpsDeploy.Core/OutboundAddressPolicy.cs)的标签称自动沿用核心默认。运行测试入口 --address-policy-fixtures，sing-box 直连 Auto 输出显式 prefer_ipv4，PreferIPv4 另带 300ms 回退，PreferIPv6 为 prefer_ipv6 并带同样回退。[现有测试](../desktop/May.VpsDeploy.Tests/OutboundAddress44Tests.cs)有一处直接用同一映射函数作预期，不能独立证明文案准确。
+[地址族逻辑](../desktop/May.VpsManager.Core/OutboundAddressPolicy.cs)的标签称自动沿用核心默认。运行测试入口 --address-policy-fixtures，sing-box 直连 Auto 输出显式 prefer_ipv4，PreferIPv4 另带 300ms 回退，PreferIPv6 为 prefer_ipv6 并带同样回退。[现有测试](../desktop/May.VpsManager.Tests/OutboundAddress44Tests.cs)有一处直接用同一映射函数作预期，不能独立证明文案准确。
 
 建议先解释“沿用既有 IPv4 优先解析，拨号回退间隔沿用默认”，并为不同核心、直连和下一跳分别写独立期望。若要切换到完全跟随核心，先比较旧方案生成差异并显式迁移。本次未改拨号参数，也没有证据将此差异归为实际断网原因。
 
@@ -82,13 +82,13 @@
 
 [选择器](../scripts/ci/plan.py)实算，单改 ClientWorkbench.cs 会选九个核心组、WinUI、Linux/macOS 和 Debian 契约，不选安装生命周期。单改 MainWindow.cs 只选基础组和编译，单改 ClientRouteTests.cs 选基础与客户端组。共享读写、发布和验证集中在同一个文件，使选择器难以判断影响。
 
-上次[完整运行](https://github.com/mxh110708/may-vps-deploy/actions/runs/48498761868)的本地作业记录中，Windows clients-quic 用时 564 秒、安装生命周期 497 秒、streams-udp 477 秒。三者并行，不可相加当总耗时。完整回执当时被跳过，后续 ae87d2c 修正条件，首次真实完整回执与标签复用仍待观察。
+上次[完整运行](https://github.com/mxh110708/may-vps-manager/actions/runs/48498761868)的本地作业记录中，Windows clients-quic 用时 564 秒、安装生命周期 497 秒、streams-udp 477 秒。三者并行，不可相加当总耗时。完整回执当时被跳过，后续 ae87d2c 修正条件，首次真实完整回执与标签复用仍待观察。
 
 下一步将独立的归档目录查询与写入、导出事务分离，再用已知路径和反例证明可以缩小测试范围。锁、恢复、归档格式、公共接口及未知文件继续保守覆盖。比较相同修改前后实际执行的测试、最长作业、排队和总耗时。保留跨平台文件与 SSH/SFTP 预警。本轮没有调整 CI 或触发远端运行。
 
 ## 代码重构顺序与停止条件
 
-桌面 MainWindow*.cs 从 39 个增加到 101 个，其中名称含 Regression 的从 8 个增至 40 个。Core 的 WorkflowEngine*.cs 从 9 个增加到 21 个。文件拆分有助于定位，仍共享窗口字段或执行上下文。[设计器](../desktop/May.VpsDeploy.Desktop/MainWindow.Designer.cs)负责草稿、失效、保存和导航，[工作台](../desktop/May.VpsDeploy.Infrastructure/ClientWorkbench.cs)同时处理读取、核心选择、生成、验证和发布准备。没有充分理由更换 WinUI、重写 CLI 或批量改存储格式。
+桌面 MainWindow*.cs 从 39 个增加到 101 个，其中名称含 Regression 的从 8 个增至 40 个。Core 的 WorkflowEngine*.cs 从 9 个增加到 21 个。文件拆分有助于定位，仍共享窗口字段或执行上下文。[设计器](../desktop/May.VpsManager.Desktop/MainWindow.Designer.cs)负责草稿、失效、保存和导航，[工作台](../desktop/May.VpsManager.Infrastructure/ClientWorkbench.cs)同时处理读取、核心选择、生成、验证和发布准备。没有充分理由更换 WinUI、重写 CLI 或批量改存储格式。
 
 | 顺序 | 可独立交付的改动 | 如何判断是否值得继续 |
 | --- | --- | --- |
@@ -115,8 +115,8 @@
 ### 本轮验证记录
 
 - WinUI x64 Release 与测试项目编译成功。测试项目使用已还原依赖，NuGet 审计源不可达，出现 NU1900。
-- [方案与线路](../desktop/May.VpsDeploy.Tests/ClientRouteTests.cs) 71 项、来源同步 73 项、输出 69 项、模板 45 项、批量 45 项、资源 67 项，共 370 项断言。包含临时旧档、锁定文件计数、旧候选失效、身份错配、双格式核心验收和本机回环。沙箱内回环曾失败，最终六组在允许回环的隔离夹具中通过。
-- 测试入口为 May.VpsDeploy.Tests，使用项目根目录参数，分别运行 --client-routes-only、--source-sync-only、--client-output-only、--client-templates-only、--client-batch-only、--resources-only。设置 MAY_TEST_PYTHON 使用本机 Python。
+- [方案与线路](../desktop/May.VpsManager.Tests/ClientRouteTests.cs) 71 项、来源同步 73 项、输出 69 项、模板 45 项、批量 45 项、资源 67 项，共 370 项断言。包含临时旧档、锁定文件计数、旧候选失效、身份错配、双格式核心验收和本机回环。沙箱内回环曾失败，最终六组在允许回环的隔离夹具中通过。
+- 测试入口为 May.VpsManager.Tests，使用项目根目录参数，分别运行 --client-routes-only、--source-sync-only、--client-output-only、--client-templates-only、--client-batch-only、--resources-only。设置 MAY_TEST_PYTHON 使用本机 Python。
 - 未启动已安装应用、操作界面、连接生产 VPS、改动在用配置、执行全量远端 CI 或发布。首次使用体验、真实公网线路和长期收益仍待验证。
 
 ## 第一阶段实施记录（本地，未发布）
@@ -126,10 +126,10 @@
 | 只有“开始新的部署”说明起点，容易误以为必须先有 VPS | 空白概述直接创建本地方案，独立列出新机部署、已有 VPS 接入。实例空页共用同一组选择 | 打开表单不执行任务，原审阅和确认保留 |
 | 创建方案后空列表先讲拖动排序 | 第一个节点前提示如何添加入口，双跳再选落地，有节点后才显示排序提示 | 不更改节点结构和生成方式 |
 | 从诊断页缺少方案时要自己找入口 | 诊断页可新建，空方案可进入节点步骤，有正在编辑的草稿时优先返回 | 不自动选择落地、保存或启动诊断 |
-| 导航、标题和页面渲染分散，诊断需要单独补标题 | [导航声明](../desktop/May.VpsDeploy.Desktop/MainWindow.Navigation.cs)统一十个页面的注册、分组和切换，跨页面回到顶部，同页更新不强制回顶 | 保留旧页面 ID 和执行中禁止切换的约束 |
-| 最近任务阶段以内部代码显示，单一读取异常影响首页 | [概述](../desktop/May.VpsDeploy.Desktop/MainWindow.Overview.cs)显示任务类型、时间和阶段。最近任务待核对时前置，读取失败分区提示 | 只展示最近一条记录，不推断之前的事务已恢复 |
+| 导航、标题和页面渲染分散，诊断需要单独补标题 | [导航声明](../desktop/May.VpsManager.Desktop/MainWindow.Navigation.cs)统一十个页面的注册、分组和切换，跨页面回到顶部，同页更新不强制回顶 | 保留旧页面 ID 和执行中禁止切换的约束 |
+| 最近任务阶段以内部代码显示，单一读取异常影响首页 | [概述](../desktop/May.VpsManager.Desktop/MainWindow.Overview.cs)显示任务类型、时间和阶段。最近任务待核对时前置，读取失败分区提示 | 只展示最近一条记录，不推断之前的事务已恢复 |
 
-复演使用隔离方案和两种真实核心。[客户端批量测试](../desktop/May.VpsDeploy.Tests/ClientBatch32Tests.cs)在原有预览不写入、外部目标变化后停止、完整导出检查后，增加双格式读回，核对同前缀入口、落地依赖和入口未被串联。48 项断言通过，包含原来的 45 项。WinUI 回归中补充导航、草稿返回和新机／接入入口断言，仅编译，未执行界面回归。首用者能否快速完成操作和真实窗口排版尚待验证。
+复演使用隔离方案和两种真实核心。[客户端批量测试](../desktop/May.VpsManager.Tests/ClientBatch32Tests.cs)在原有预览不写入、外部目标变化后停止、完整导出检查后，增加双格式读回，核对同前缀入口、落地依赖和入口未被串联。48 项断言通过，包含原来的 45 项。WinUI 回归中补充导航、草稿返回和新机／接入入口断言，仅编译，未执行界面回归。首用者能否快速完成操作和真实窗口排版尚待验证。
 
 使用方法见[首次本地试用](USER-GUIDE.zh-CN.md#只试配置设计)。后续观察重点为从创建方案到首次添加入口还需要几次选择，以及用户能否在导出前看懂实际链路。
 
@@ -137,19 +137,19 @@
 
 保留四步方案设计与原有 JSON 格式。节点页将来源收为“已有资源”“文件或链接”“手动添加”，批量操作跟随节点列表。连接页先给出需要确认的入口组，再展示拓扑和按需诊断。导出页先显示完整配置的节点数量和校验进度，分享与片段单独收起。使用说明见[配置与线路](CLIENT-AND-LINES.zh-CN.md#生成配置)。
 
-- [草稿状态](../desktop/May.VpsDeploy.Core/ClientDraftState.cs)统一处理保存基线、重开、候选匹配、来源合并和导出前提示。方案列表、资源跳转、模板应用与来源同步回读沿用同一打开逻辑。只改名称或输出位置不改变生成规格。发布仍复核来源、内容摘要和外部文件变化。
-- [来源解析](../scripts/inspect_client_sources.py)与[方案编辑](../desktop/May.VpsDeploy.Desktop/MainWindow.Designer.cs)配合，修正双端读取时丢失入口组、随后默认写成美西的问题。无法定位唯一归属时留给用户选择。已有同名节点保留。文件在读取过程中变化则放弃整个暂存结果。
-- [隔离回归](../desktop/May.VpsDeploy.Tests/ClientBatch32Tests.cs)覆盖从美西和欧洲两组生成双格式、重新读入、重新生成、校验、模拟入口冲突和显式修正后再导出候选，同时覆盖未保存草稿、改名、目标路径、旧校验和取消。72 项通过。未在已安装应用中执行交互检查，未修改真实客户端、服务器或在线订阅。
+- [草稿状态](../desktop/May.VpsManager.Core/ClientDraftState.cs)统一处理保存基线、重开、候选匹配、来源合并和导出前提示。方案列表、资源跳转、模板应用与来源同步回读沿用同一打开逻辑。只改名称或输出位置不改变生成规格。发布仍复核来源、内容摘要和外部文件变化。
+- [来源解析](../scripts/inspect_client_sources.py)与[方案编辑](../desktop/May.VpsManager.Desktop/MainWindow.Designer.cs)配合，修正双端读取时丢失入口组、随后默认写成美西的问题。无法定位唯一归属时留给用户选择。已有同名节点保留。文件在读取过程中变化则放弃整个暂存结果。
+- [隔离回归](../desktop/May.VpsManager.Tests/ClientBatch32Tests.cs)覆盖从美西和欧洲两组生成双格式、重新读入、重新生成、校验、模拟入口冲突和显式修正后再导出候选，同时覆盖未保存草稿、改名、目标路径、旧校验和取消。72 项通过。未在已安装应用中执行交互检查，未修改真实客户端、服务器或在线订阅。
 
 ## 第三阶段实施记录（本地，未发布）
 
 | 原有问题 | 处理与边界 |
 | --- | --- |
-| 连接图和诊断工作台分别选择路径，切入口会丢落地 | [路径选择](../desktop/May.VpsDeploy.Core/DiagnosticPathSelection.cs)按方案与节点身份匹配。重命名保留选择，换组或删除后要求确认。未保存草稿可以轻量检查。 |
+| 连接图和诊断工作台分别选择路径，切入口会丢落地 | [路径选择](../desktop/May.VpsManager.Core/DiagnosticPathSelection.cs)按方案与节点身份匹配。重命名保留选择，换组或删除后要求确认。未保存草稿可以轻量检查。 |
 | 轻量检查写入方案，可能触发保存提示 | 当前编辑会话仅在内存保留最近结果。旧轻量记录继续可读，工作台沿用独立加密历史。 |
 | 不同路径的历史容易混看 | 按所选入口和落地筛选，再按原有条件比较。其他路径折叠保留，来源仍有效时可以选回复测，不自动发起请求。 |
 | 实测出口不符合预期时丢失有效观测值 | 两条诊断实现共用地址判定。合法 IP 与地址族不符合预期时保留观测值，不标为验证成功。无效或过长响应不作为出口证据。 |
-| 审阅到执行之间配置可能变化 | [工作台](../desktop/May.VpsDeploy.Desktop/MainWindow.Diagnostics.cs)在执行前复查方案与路径指纹，结束后复核来源。检测期间网络变化与来源变化分别标注。 |
+| 审阅到执行之间配置可能变化 | [工作台](../desktop/May.VpsManager.Desktop/MainWindow.Diagnostics.cs)在执行前复查方案与路径指纹，结束后复核来源。检测期间网络变化与来源变化分别标注。 |
 
 连接及实际回程按已有探测能力展示。代理协议与 HTTPS 仍为合并验收，不从连接耗时推算纯远端 RTT，也不凭一次业务请求判定某项凭据错误。详见[使用手册](USER-GUIDE.zh-CN.md#从连接图检查指定路径)。
 
@@ -157,20 +157,20 @@
 
 ## 第四阶段实施记录（本地，未发布）
 
-[换机预览](../desktop/May.VpsDeploy.Core/InstanceReplacement.cs)和[实例页入口](../desktop/May.VpsDeploy.Desktop/MainWindow.Replacement.cs)把同机换址、不同主机替换和调整客户端默认出口分开。选择新旧实例后只展示影响清单，不生成任何可执行的换机任务。具体操作见[维护手册](MAINTENANCE.zh-CN.md#更换服务器前的只读预览)。
+[换机预览](../desktop/May.VpsManager.Core/InstanceReplacement.cs)和[实例页入口](../desktop/May.VpsManager.Desktop/MainWindow.Replacement.cs)把同机换址、不同主机替换和调整客户端默认出口分开。选择新旧实例后只展示影响清单，不生成任何可执行的换机任务。具体操作见[维护手册](MAINTENANCE.zh-CN.md#更换服务器前的只读预览)。
 
 - 从同一次本地资源读取结果出发，反向查找方案、复用组、服务器出站与独立入站的使用者。另查线路三端、隧道两端、主备与多目标地址、白名单网段和预期出口。不把同一个消费者的其他上游都当成需要迁移的资源。
 - 固定协议和独立入站使用同一套协议对照说明。新机有同类归档仍须独立核验。现有执行与恢复事务保持分离。
 - 方案或实例归档损坏、引用缺失、参与方待恢复时提示影响不完整。实例页发现未确认线路或隧道后优先提供对应恢复操作，暂停普通维护与删除。跨实例恢复只列出选中的未完成记录。预览不执行恢复。
-- [合成测试](../desktop/May.VpsDeploy.Tests/InstanceReplacementTests.cs)核对预览前后的文件清单、摘要和修改时间，并用缺失目标、旧地址引用、双栈、多目标、共享节点、无关实例、来源和导出事务、损坏档案验证边界。未覆盖实际公网切换、桌面交互或未登记的外部配置。
+- [合成测试](../desktop/May.VpsManager.Tests/InstanceReplacementTests.cs)核对预览前后的文件清单、摘要和修改时间，并用缺失目标、旧地址引用、双栈、多目标、共享节点、无关实例、来源和导出事务、损坏档案验证边界。未覆盖实际公网切换、桌面交互或未登记的外部配置。
 
 本轮验证共 1,580 项断言通过，包含资源与换机 91、换址 76、跨实例 TCP 193、共享线路 926、WireGuard 238、部署 56。部署测试中的 Windows 符号链接删除保护夹具因权限不足跳过，沙箱外重试仍跳过。WinUI x64 Release 编译通过，测试项目使用已还原依赖，NuGet 审计源不可达（NU1900）。
 
 ## 第五阶段实施记录（本地，未发布）
 
-[实例页](../desktop/May.VpsDeploy.Desktop/MainWindow.Instances.cs)把健康检查、资源、协议与核心维护放在前面。[归档使用情况](../desktop/May.VpsDeploy.Core/InstanceFeatureUsage.cs)决定哪些项目常显，未配置的高级项目集中收起。已停用转发、旧版单线路、共享线路、第二隧道槽位、独立用户或证书、监控待核对状态均保留入口。没有引入使用频次采集。没有足够的真实使用证据支持删除协议、数据格式或恢复流程。
+[实例页](../desktop/May.VpsManager.Desktop/MainWindow.Instances.cs)把健康检查、资源、协议与核心维护放在前面。[归档使用情况](../desktop/May.VpsManager.Core/InstanceFeatureUsage.cs)决定哪些项目常显，未配置的高级项目集中收起。已停用转发、旧版单线路、共享线路、第二隧道槽位、独立用户或证书、监控待核对状态均保留入口。没有引入使用频次采集。没有足够的真实使用证据支持删除协议、数据格式或恢复流程。
 
-[方案目录查询](../desktop/May.VpsDeploy.Infrastructure/ClientSchemeCatalog.cs)只接收路径与解密读取函数。方案锁、保存、删除、生成、校验和导出仍由原工作台及事务逻辑负责。目录测试可独立执行，不依赖 Python、真实代理核心或远端。首次拆分同时修改工作台，仍会触发共享层检查。
+[方案目录查询](../desktop/May.VpsManager.Infrastructure/ClientSchemeCatalog.cs)只接收路径与解密读取函数。方案锁、保存、删除、生成、校验和导出仍由原工作台及事务逻辑负责。目录测试可独立执行，不依赖 Python、真实代理核心或远端。首次拆分同时修改工作台，仍会触发共享层检查。
 
 ### CI 对照
 

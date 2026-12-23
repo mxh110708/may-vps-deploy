@@ -74,13 +74,13 @@ systemctl() {
     def test_arm_refuses_active_legacy_timer(self):
         self.owner.unlink()
         result = self.run_script('protocol-migration-arm-rollback.sh', prefix_only=True,
-                                 active='mxh-protocol-migration-rollback.timer')
+                                 active='may-vps-manager-protocol-migration-rollback.timer')
         self.assertNotEqual(result.returncode, 0)
 
     def test_arm_refuses_ssh_timer(self):
         self.owner.unlink()
         result = self.run_script('protocol-migration-arm-rollback.sh', prefix_only=True,
-                                 active='mxh-ssh-maintenance-rollback.timer')
+                                 active='may-vps-manager-ssh-maintenance-rollback.timer')
         self.assertNotEqual(result.returncode, 0)
 
     def test_arm_lock_failure(self):
@@ -112,7 +112,7 @@ systemctl() {
         self.assertTrue(self.owner.exists())
 
     def test_running_rollback_blocks_commit(self):
-        result = self.run_script('maintenance-transaction-commit.sh', active='mxh-protocol-migration-rollback.service')
+        result = self.run_script('maintenance-transaction-commit.sh', active='may-vps-manager-protocol-migration-rollback.service')
         self.assertNotEqual(result.returncode, 0)
         self.assertTrue(self.owner.exists())
 
@@ -134,11 +134,11 @@ systemctl() {
         result = self.run_script('maintenance-transaction-status.sh')
         self.assertEqual(result.returncode, 0, result.stderr)
         encoded = next(line.split('=', 1)[1] for line in result.stdout.splitlines()
-                       if line.startswith('VPSDEPLOY_TRANSACTION_PHASE_B64='))
+                       if line.startswith('VPSMANAGER_TRANSACTION_PHASE_B64='))
         self.assertEqual(base64.b64decode(encoded).decode('utf-8'), 'Armed')
 
     def test_active_ssh_lock_cannot_release(self):
-        result = self.run_script('maintenance-transaction-status.sh', action='ReleaseUnarmed', active='mxh-ssh-maintenance-rollback.timer')
+        result = self.run_script('maintenance-transaction-status.sh', action='ReleaseUnarmed', active='may-vps-manager-ssh-maintenance-rollback.timer')
         self.assertNotEqual(result.returncode, 0)
         self.assertTrue(self.owner.exists())
 
@@ -146,13 +146,13 @@ systemctl() {
         self.owner.unlink()
         result = self.run_script('maintenance-transaction-status.sh', action='VerifyUnowned')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('VPSDEPLOY_UNOWNED_TRANSACTION_CLEAR', result.stdout)
+        self.assertIn('VPSMANAGER_UNOWNED_TRANSACTION_CLEAR', result.stdout)
 
     def test_unowned_verification_refuses_owner_active_rollback_and_lock_failure(self):
         self.assertNotEqual(self.run_script('maintenance-transaction-status.sh', action='VerifyUnowned').returncode, 0)
         self.assertTrue(self.owner.exists())
         self.owner.unlink()
-        for unit in ['mxh-protocol-migration-rollback.timer', 'mxh-protocol-migration-rollback.service', 'mxh-ssh-maintenance-rollback.timer', 'mxh-ssh-maintenance-rollback.service']:
+        for unit in ['may-vps-manager-protocol-migration-rollback.timer', 'may-vps-manager-protocol-migration-rollback.service', 'may-vps-manager-ssh-maintenance-rollback.timer', 'may-vps-manager-ssh-maintenance-rollback.service']:
             self.assertNotEqual(self.run_script('maintenance-transaction-status.sh', action='VerifyUnowned', active=unit).returncode, 0)
         self.assertNotEqual(self.run_script('maintenance-transaction-status.sh', action='VerifyUnowned', lock_fail=True).returncode, 0)
 
@@ -162,19 +162,19 @@ systemctl() {
         units = self.root / 'units'
         units.mkdir()
         directory = shell_path(self.backup) if matching else '/unknown/transaction'
-        (units / 'mxh-protocol-migration-rollback.service').write_text('ExecStart=' + shell_path(self.root / 'helpers') + '/mxh-protocol-migration-rollback ' + directory + ' --transaction\n')
+        (units / 'may-vps-manager-protocol-migration-rollback.service').write_text('ExecStart=' + shell_path(self.root / 'helpers') + '/may-vps-manager-protocol-migration-rollback ' + directory + ' --transaction\n')
 
     def test_completed_rollback_disarms_only_its_own_elapsed_timer(self):
         self.completed_rollback()
-        result = self.run_script('protocol-migration-trigger-rollback.sh', active='mxh-protocol-migration-rollback.timer')
+        result = self.run_script('protocol-migration-trigger-rollback.sh', active='may-vps-manager-protocol-migration-rollback.timer')
         self.assertEqual(result.returncode, 0, result.stderr)
         calls = (self.root / 'calls').read_text()
-        self.assertIn('disable --now mxh-protocol-migration-rollback.timer', calls)
-        self.assertNotIn('start mxh-protocol-migration-rollback.service', calls)
+        self.assertIn('disable --now may-vps-manager-protocol-migration-rollback.timer', calls)
+        self.assertNotIn('start may-vps-manager-protocol-migration-rollback.service', calls)
 
     def test_completed_rollback_refuses_another_timer_owner(self):
         self.completed_rollback(matching=False)
-        result = self.run_script('protocol-migration-trigger-rollback.sh', active='mxh-protocol-migration-rollback.timer')
+        result = self.run_script('protocol-migration-trigger-rollback.sh', active='may-vps-manager-protocol-migration-rollback.timer')
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn('disable --now', (self.root / 'calls').read_text())
 
@@ -201,7 +201,7 @@ systemctl() {
     def test_prune_refuses_unarmed_owner_running_restore_and_concurrent_writer(self):
         self.assertNotEqual(self.run_script('protocol-backup-prune.sh').returncode, 0)
         self.assertTrue(self.backup.exists()); self.owner.unlink()
-        for unit in ('mxh-protocol-migration-rollback.service', 'mxh-ssh-maintenance-rollback.service'):
+        for unit in ('may-vps-manager-protocol-migration-rollback.service', 'may-vps-manager-ssh-maintenance-rollback.service'):
             self.assertNotEqual(self.run_script('protocol-backup-prune.sh', active=unit).returncode, 0)
             self.assertTrue(self.backup.exists())
         self.assertNotEqual(self.run_script('protocol-backup-prune.sh', lock_fail=True).returncode, 0)
@@ -231,7 +231,7 @@ class MaintenanceRuntimeTests(unittest.TestCase):
             backup = root / 'root/may-vps-manager-backups/20260910-010101/protocol-lifecycle'
             backup.mkdir(parents=True)
             (backup / 'protocol-files.tar.gz').touch()
-            rollback = root / 'usr/local/libexec/mxh-protocol-migration-rollback'
+            rollback = root / 'usr/local/libexec/may-vps-manager-protocol-migration-rollback'
             rollback.parent.mkdir(parents=True)
             rollback.write_text('#!/usr/bin/env bash\nexit 0\n', encoding='utf-8')
             rollback.chmod(0o755)

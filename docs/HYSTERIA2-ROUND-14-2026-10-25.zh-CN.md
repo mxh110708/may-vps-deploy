@@ -63,9 +63,9 @@ Hysteria2 不能作为既有**仅 TCP 透明转发**的目标。QUIC 不会因�
 普通测试入口：
 
 ```powershell
-dotnet run --project desktop/May.VpsDeploy.Tests -c Release --no-restore -- $PWD --hysteria-only
+dotnet run --project desktop/May.VpsManager.Tests -c Release --no-restore -- $PWD --hysteria-only
 python tests/test_inbound_host.py
-pwsh -NoProfile -File Start-VPSDeploy.ps1 -Mode ValidateProject
+pwsh -NoProfile -File Start-VPSManager.ps1 -Mode ValidateProject
 ```
 
 实际回环使用进程私有的测试 CA，不安装到操作系统信任库；生产默认继续使用系统信任与 SNI 检查。WinUI 使用合成私人工作区，通过 `suite.hysteria` 检查，不抢前台、不注册托盘、不注入全局输入。NuGet 漏洞元数据源在本机不可达，测试项目构建存在 NU1900 警告；没有更换依赖版本或据此宣称完成依赖漏洞扫描。

@@ -10,4 +10,4 @@ if ! grep -qxF "$VPS_PARAM_PUBLIC_KEY" "$home/.ssh/authorized_keys"; then
   [[ ! -s "$home/.ssh/authorized_keys" ]] || printf '\n' >> "$home/.ssh/authorized_keys"
   printf '%s\n' "$VPS_PARAM_PUBLIC_KEY" >> "$home/.ssh/authorized_keys"
 fi
-printf '%s\n' 'VPSDEPLOY_IMPORT_ADMIN_KEY_OK'
+printf '%s\n' 'VPSMANAGER_IMPORT_ADMIN_KEY_OK'

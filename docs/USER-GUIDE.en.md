@@ -41,7 +41,7 @@ The default installation directory is `C:\Programs\May VPS Manager`. Existing in
 | Situation | Workflow |
 | --- | --- |
 | Fresh dedicated Debian 12/13 amd64 machine | New deployment, after confirming recovery-console access and absence of unrelated workloads. |
-| Existing supported service without a Deploy archive | Adopt the existing instance through read-only discovery first. |
+| Existing supported service without a Manager archive | Adopt the existing instance through read-only discovery first. |
 | Managed machine needs another component | Instance maintenance / additional installation. |
 | A previous operation lost its acknowledgement | Reconcile recovery status before retrying any change. |
 | Only client files are needed | Configuration Design; generating candidates does not apply remote changes. |
@@ -91,7 +91,7 @@ The desktop archive under `%USERPROFILE%/VPS-Archives/Manager/<application-path-
 
 Before updates, back up the entire private set. Application updates, remote core updates, certificate replacement, monitoring maintenance and client-file export have different scopes. Restore only the matching instance/component/transaction and verify file digests. A controller-only restore must not silently restore a tunnel or proxy.
 
-May Monitor runs independently of the Windows app. Use scoped, expiring read credentials for Deploy, not administrator keys. Email needs a private SMTP configuration plus an explicitly enabled notification channel; deployment alone does not enable real delivery.
+May Monitor runs independently of the Windows app. Use scoped, expiring read credentials for Manager, not administrator keys. Email needs a private SMTP configuration plus an explicitly enabled notification channel; deployment alone does not enable real delivery.
 
 ## Troubleshooting
 
@@ -121,7 +121,7 @@ Review pins both peers and their remote resource digests. Execution checks fresh
 
 Save the current draft, then open the source center from the Nodes step. Fetch a staged encrypted cache, select schemes and node groups, review additions, removals, renames and conflicts, and explicitly confirm the batch. Any conflict blocks the entire batch. Incomplete local transactions have a recovery entry; independent later edits are not overwritten. Regenerate and validate outputs after synchronization.
 
-Scheduling is opt-in, with a 15–1440 minute interval while Deploy is running. It stages caches and notices only, never automatically rewrites schemes, exported configurations or servers. Closing the app cancels downloads; unused sources are disabled at the next due check. Downloads retain bounded redirects, size/time limits and the selected proxy. See [round 25](SOURCE-SYNC-ROUND-25-2026-11-01.zh-CN.md).
+Scheduling is opt-in, with a 15–1440 minute interval while Manager is running. It stages caches and notices only, never automatically rewrites schemes, exported configurations or servers. Closing the app cancels downloads; unused sources are disabled at the next due check. Downloads retain bounded redirects, size/time limits and the selected proxy. See [round 25](SOURCE-SYNC-ROUND-25-2026-11-01.zh-CN.md).
 
 ## Versioned server classifications (round 26, v0.9.40)
 

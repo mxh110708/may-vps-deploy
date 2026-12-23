@@ -6,4 +6,4 @@ if ! command -v wg >/dev/null; then
   timeout 90 apt-get -o DPkg::Lock::Timeout=20 install -y --no-install-recommends wireguard-tools
 fi
 command -v wg >/dev/null
-printf '%s\n' VPSDEPLOY_WIREGUARD_TOOLS_READY
+printf '%s\n' VPSMANAGER_WIREGUARD_TOOLS_READY

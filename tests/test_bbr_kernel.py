@@ -140,7 +140,7 @@ class KernelContract(unittest.TestCase):
     def test_uploaded_prebuilt_is_verified_before_copy_and_staging_cleanup(self):
         payload = b'prebuilt copy contract'; cat = json.loads((ROOT/'config/kernel-catalog.json').read_text())
         cat['Prebuilt']['Sha256'] = hashlib.sha256(payload).hexdigest(); cat['Prebuilt']['Bytes'] = len(payload)
-        upload = mock.MagicMock(); upload.__str__.return_value='/tmp/mxh-vps.ABCDEF1234/kernel.deb'
+        upload = mock.MagicMock(); upload.__str__.return_value='/tmp/may-vps-manager.ABCDEF1234/kernel.deb'
         upload.stat.return_value=types.SimpleNamespace(st_uid=0,st_mode=0o100600,st_size=len(payload))
         upload.parent.stat.return_value=types.SimpleNamespace(st_uid=0,st_mode=0o40700)
         upload.open.side_effect=lambda *a:io.BytesIO(payload)

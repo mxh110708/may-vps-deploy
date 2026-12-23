@@ -1,4 +1,4 @@
-# May VPS Deploy v0.9.41 发行验证
+# May VPS Manager v0.9.41 发行验证
 
 日期：2026-11-03。汇总第二十八至三十二轮，只发布 Deploy；不安装桌面更新，不向生产应用配置，不发布其他项目。
 
@@ -16,7 +16,7 @@
 
 ## 本地验证
 
-- `Start-VPSDeploy.ps1 -Mode ValidateProject` 通过：主入口 1005 断言，以及其已纳入的交互、更新、Python／Bash 等检查；没有重复调用同一 `Run-Tests.ps1`。
+- `Start-VPSManager.ps1 -Mode ValidateProject` 通过：主入口 1005 断言，以及其已纳入的交互、更新、Python／Bash 等检查；没有重复调用同一 `Run-Tests.ps1`。
 - 8 组 .NET 回归均通过：foundation 275、clients 1031、xhttp 144、chains 3782、quic 194、udp 257、server-stream 473、operations 975。该次客户端组已包含最初的第32轮专项；其后补入的候选／来源文件变化、大文件反例和批量上游与两种原生片段的一致性，由最终专项 45 断言验证。
 - 第32轮 Python 辅助 6 项通过：计数与脱敏、原生序列化、高级字段、缺失文件／摘要、重复键、循环／深度／别名膨胀、超大文件与解析错误保护。Windows 上不能创建符号链接的反例由后续 Unix CI 执行，不算本机已经覆盖。
 - 原生片段经过导入、重新生成及两个固定客户端核心校验；本轮不声称公网出口或任意第三方客户端互通。

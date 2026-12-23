@@ -39,4 +39,4 @@ done
 if command -v timeout >/dev/null 2>&1; then
   timeout 30 /usr/local/bin/xray tls ping "$VPS_PARAM_TARGET" >/dev/null 2>&1 || true
 fi
-printf 'VPSDEPLOY_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"

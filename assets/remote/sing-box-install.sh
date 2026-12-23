@@ -96,5 +96,5 @@ fi
 systemctl daemon-reload
 actual="$(/usr/local/bin/sing-box version | awk 'NR==1 {print $3}')"
 [[ "${actual#v}" == "${VPS_PARAM_VERSION#v}" ]] || { echo 'Unexpected sing-box version.' >&2; exit 1; }
-printf 'VPSDEPLOY_SING_BOX_VERSION_B64=%s\n' "$(printf '%s' "$actual" | base64 | tr -d '\n')"
-printf 'VPSDEPLOY_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_SING_BOX_VERSION_B64=%s\n' "$(printf '%s' "$actual" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"

@@ -25,13 +25,13 @@
 3. 在项目目录运行：
 
    ```powershell
-   pwsh -File .\Start-VPSDeploy.ps1 -Mode ValidateProject
+   pwsh -File .\Start-VPSManager.ps1 -Mode ValidateProject
    ```
 
-4. 自检通过后双击 `Start-VPSDeploy.cmd`，或运行：
+4. 自检通过后双击 `Start-VPSManager.cmd`，或运行：
 
    ```powershell
-   pwsh -File .\Start-VPSDeploy.ps1
+   pwsh -File .\Start-VPSManager.ps1
    ```
 
 5. 根据目标选择主菜单入口：新机器选 1；已有协议但没有计划选 3；已经纳管后增加/切换协议选 4。
@@ -51,7 +51,7 @@
 
 ### 1.2 继续未完成部署
 
-只用于已经生成 `deployment-plan.json`、但某些模块因网络或其他原因尚未完成的同一任务。工具读取 `deployment-state.json` 后提供两条路径：跳过成功模块继续执行，或放弃未完成计划并恢复到本次部署/协议变更前。
+只用于已经生成 `instance-plan.json`、但某些模块因网络或其他原因尚未完成的同一任务。工具读取 `instance-state.json` 后提供两条路径：跳过成功模块继续执行，或放弃未完成计划并恢复到本次部署/协议变更前。
 
 放弃不是删除 JSON：必须先找到可信回滚基线、恢复远端受管状态并复验 SSH，随后才删除本次远端和本地快照及未完成计划。恢复失败、SSH 失败或快照删除失败时，计划与快照全部保留。已有 SSH 密钥和外部 Cloudflare/Komari Token 文件不会删除。
 
@@ -59,7 +59,7 @@
 
 ### 1.3 导入/纳管
 
-适用于 VPS 已经配置好标准 Reality、AnyTLS 或 Shadowsocks，但没有本工具的 `deployment-plan.json`。导入器会：
+适用于 VPS 已经配置好标准 Reality、AnyTLS 或 Shadowsocks，但没有本工具的 `instance-plan.json`。导入器会：
 
 - 复验当前 SSH；
 - 默认复用现有私钥，不轮换服务器公钥；
@@ -196,7 +196,7 @@ python -m pip install -r .\requirements-client-merge.txt
 ### 5.4 先做离线自检
 
 ```powershell
-pwsh -File .\Start-VPSDeploy.ps1 -Mode ValidateProject
+pwsh -File .\Start-VPSManager.ps1 -Mode ValidateProject
 ```
 
 它会检查 PowerShell 代码、远端 Bash 语法、模板、测试夹具、客户端生成逻辑和秘密扫描，不连接任何 VPS。
@@ -448,7 +448,7 @@ AnyTLS 密码与 ECH 服务端密钥由服务器生成并进入私有归档，�
 
 ### 8.1 继续未完成部署
 
-选择主菜单 2，输入已有 `deployment-plan.json`。脚本会显示摘要并让你确认。
+选择主菜单 2，输入已有 `instance-plan.json`。脚本会显示摘要并让你确认。
 
 不要拿另一台 VPS 的计划继续。计划中的服务器地址、归档目录、管理密钥和当前管理端口必须一致。
 
@@ -814,10 +814,10 @@ config/client-layout.local.json
 
 ```text
 <实例受管目录>\
-├─ deployment-plan.json                 # 已确认的计划，不应手改
-├─ deployment-state.json                # 模块状态、当前管理端口、基线
-├─ deployment-secrets.private.json      # 当前受管秘密
-├─ deployment.log                       # 已脱敏执行日志
+├─ instance-plan.json                 # 已确认的计划，不应手改
+├─ instance-state.json                # 模块状态、当前管理端口、基线
+├─ instance-secrets.private.json      # 当前受管秘密
+├─ instance.log                       # 已脱敏执行日志
 ├─ ssh\                                 # 管理密钥副本
 ├─ client-exports\                      # 客户端测试与片段
 ├─ server-configs\                      # 服务端配置快照
@@ -904,18 +904,18 @@ AnyTLS 的 IPv6 验收路径不可用时遵循与 Reality 相同的外部验收�
 
 1. 不要立即删除本地归档或远端备份；
 2. 不要并行启动第二次协议/SSH/防火墙变更；
-3. 阅读最后一个 `[错误]` 和 `<实例受管目录>\deployment.log`；
+3. 阅读最后一个 `[错误]` 和 `<实例受管目录>\instance.log`；
 4. 确认服务商控制台仍可进入；
 5. 等待或检查 VPS 端自动回滚 timer；
 6. 恢复后使用“继续未完成部署”，不要重新新建实例计划。
 
-从交互主菜单进入的功能若运行失败，程序会保留计划与状态，并提示按任意键返回主菜单；不会再退出到 `Start-VPSDeploy.cmd` 的进程级暂停。显式命令行模式和非交互模式仍以非零状态退出，便于自动化识别失败。
+从交互主菜单进入的功能若运行失败，程序会保留计划与状态，并提示按任意键返回主菜单；不会再退出到 `Start-VPSManager.cmd` 的进程级暂停。显式命令行模式和非交互模式仍以非零状态退出，便于自动化识别失败。
 
 ### 15.2 SSH 失败
 
 - `Permission denied`：检查用户名、私钥格式、口令和公钥是否仍在服务器；受管私钥会自动设置 Windows OpenSSH 所需的最低 ACL，复用模式不会修改服务商源私钥，若源文件因权限被 OpenSSH 拒绝会自动尝试受管副本；
 - OpenSSH 密码提示不会回显字符或星号；Windows Terminal 通常可用鼠标右键或 `Ctrl+Shift+V` 粘贴。粘贴后看不到内容是正常现象，但应确认剪贴板不含首尾空格或换行；
-- 初始密码认证失败后，向导允许重新打开密码提示。若已经显示 `VPSDEPLOY_BOOTSTRAP_OK`，说明密码登录成功；随后失败属于新管理公钥复验，不应继续反复修改密码；
+- 初始密码认证失败后，向导允许重新打开密码提示。若已经显示 `VPSMANAGER_BOOTSTRAP_OK`，说明密码登录成功；随后失败属于新管理公钥复验，不应继续反复修改密码；
 - 部分服务商 Debian 镜像允许 root 密码登录，却在 sshd 有效配置中关闭公钥认证。新部署引导会用最小兼容 drop-in 恢复标准公钥入口，并依次执行 `sshd -t`、有效配置检查和 reload；失败会恢复原文件。此阶段不会提前关闭密码或旧端口；
 - `REMOTE HOST IDENTIFICATION HAS CHANGED`：确认确实是重装后的同一 IP，再清理该地址对应的 known_hosts 条目；
 - 新高位端口超时：同时检查服务商安全组、sshd 监听和 nftables；
@@ -961,14 +961,14 @@ AnyTLS 的 IPv6 验收路径不可用时遵循与 Reality 相同的外部验收�
 ### 16.1 各模式
 
 ```powershell
-pwsh -File .\Start-VPSDeploy.ps1 -Mode New
-pwsh -File .\Start-VPSDeploy.ps1 -Mode Resume -PlanPath '<计划路径>'
-pwsh -File .\Start-VPSDeploy.ps1 -Mode Import
-pwsh -File .\Start-VPSDeploy.ps1 -Mode Migrate -PlanPath '<计划路径>'
-pwsh -File .\Start-VPSDeploy.ps1 -Mode Maintain -PlanPath '<计划路径>'
-pwsh -File .\Start-VPSDeploy.ps1 -Mode TuneNetwork -PlanPath '<计划路径>'
-pwsh -File .\Start-VPSDeploy.ps1 -Mode ClientConfig
-pwsh -File .\Start-VPSDeploy.ps1 -Mode ValidateProject
+pwsh -File .\Start-VPSManager.ps1 -Mode New
+pwsh -File .\Start-VPSManager.ps1 -Mode Resume -PlanPath '<计划路径>'
+pwsh -File .\Start-VPSManager.ps1 -Mode Import
+pwsh -File .\Start-VPSManager.ps1 -Mode Migrate -PlanPath '<计划路径>'
+pwsh -File .\Start-VPSManager.ps1 -Mode Maintain -PlanPath '<计划路径>'
+pwsh -File .\Start-VPSManager.ps1 -Mode TuneNetwork -PlanPath '<计划路径>'
+pwsh -File .\Start-VPSManager.ps1 -Mode ClientConfig
+pwsh -File .\Start-VPSManager.ps1 -Mode ValidateProject
 ```
 
 `Migrate` 是兼容旧命令保留的模式名，界面含义是协议管理。
@@ -976,7 +976,7 @@ pwsh -File .\Start-VPSDeploy.ps1 -Mode ValidateProject
 ### 16.2 DryRun
 
 ```powershell
-pwsh -File .\Start-VPSDeploy.ps1 -Mode New -DryRun
+pwsh -File .\Start-VPSManager.ps1 -Mode New -DryRun
 ```
 
 DryRun 用于预览计划和模块，不连接 VPS、不创建正式秘密、不执行远端修改。它不能代替真实测试。

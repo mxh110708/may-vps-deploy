@@ -27,7 +27,7 @@
 
 项目主校验、双客户端完整候选和各16项实际分类检查、Windows 存储／ACL／更新元数据检查均执行于隔离目录。新远程来源专项覆盖20项缓存、版本、审阅、取消及恢复断言。地址族专项覆盖29项模型与出口观测断言；真实回环脚本覆盖两核心共26项场景，包括直连及 SS 下一跳、首选族失败、明确 IP、进程重启和无响应 UDP 不重放。
 
-完整 .NET 回归分 foundation、clients、xhttp、chains、quic、udp、server-stream、operations 执行，覆盖旧协议与第39至44轮。测试使用固定验证资产，不拿解析成功代替业务路径。Linux 所有者／符号链接与 Debian 远端脚本契约由对应 CI 检查，Windows 本地权限不具备的用例明确保留跳过。最终提交的两组 CI 必须全部成功才发布，结果见[GitHub Actions](https://github.com/mxh110708/may-vps-deploy/actions)。
+完整 .NET 回归分 foundation、clients、xhttp、chains、quic、udp、server-stream、operations 执行，覆盖旧协议与第39至44轮。测试使用固定验证资产，不拿解析成功代替业务路径。Linux 所有者／符号链接与 Debian 远端脚本契约由对应 CI 检查，Windows 本地权限不具备的用例明确保留跳过。最终提交的两组 CI 必须全部成功才发布，结果见[GitHub Actions](https://github.com/mxh110708/may-vps-manager/actions)。
 
 首次基线回归暴露旧测试把合成升级目标写死为1.14.3；更新正式基线后该版本不再更高。已改为从固定基线计算合成下一补丁版本，仅用于模拟升级／失败恢复，不下载或宣称这个合成版本是上游已发布版本。
 

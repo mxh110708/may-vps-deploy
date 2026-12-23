@@ -44,7 +44,7 @@ pathlib.Path(target).write_bytes(pathlib.Path(source).read_bytes())
         result = self.run_operation()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.marker.read_text(), 'local')
-        self.assertIn('VPSDEPLOY_XRAY_VERSION_B64=', result.stdout)
+        self.assertIn('VPSMANAGER_XRAY_VERSION_B64=', result.stdout)
 
     def test_package_hash_failure_never_invokes_installer(self):
         self.env['VPS_PARAM_SHA256'] = 'a'*64

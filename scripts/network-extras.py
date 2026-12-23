@@ -271,8 +271,8 @@ def main():
     with os.fdopen(os.open('/run/may-network-extras.lock', os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600), 'w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         result = execute(json.loads(os.environ['VPS_PARAM_EXTRA']))
-        print('VPSDEPLOY_EXTRA_STATE_B64=' + base64.b64encode(json.dumps(result).encode()).decode())
-        print('VPSDEPLOY_EXTRA_OK')
+        print('VPSMANAGER_EXTRA_STATE_B64=' + base64.b64encode(json.dumps(result).encode()).decode())
+        print('VPSMANAGER_EXTRA_OK')
 
 
 if __name__ == '__main__':

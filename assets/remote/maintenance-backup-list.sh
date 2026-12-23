@@ -17,6 +17,6 @@ if root.is_dir():
           'SizeBytes': sum(p.stat().st_size for p in path.rglob('*') if p.is_file())
         })
 payload=json.dumps(items,separators=(',',':')).encode()
-print('VPSDEPLOY_BACKUP_LIST_B64='+base64.b64encode(payload).decode())
+print('VPSMANAGER_BACKUP_LIST_B64='+base64.b64encode(payload).decode())
 PY
-printf '%s\n' 'VPSDEPLOY_BACKUP_LIST_OK'
+printf '%s\n' 'VPSMANAGER_BACKUP_LIST_OK'

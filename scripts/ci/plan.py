@@ -24,17 +24,17 @@ WINDOWS_CHECKS = GROUPS + tuple(FOCUSED)
 # Match complete paths only. Storage, locks, publication, transport and recovery
 # implementations are deliberately absent. Review consumers before adding a path.
 LOCAL_CHECKS = {
-    "desktop/May.VpsDeploy.Infrastructure/ClientSchemeCatalog.cs": "scheme-catalog",
-    "desktop/May.VpsDeploy.Core/DiagnosticPathSelection.cs": "diagnostics",
-    "desktop/May.VpsDeploy.Core/InstanceReplacement.cs": "resources",
-    "desktop/May.VpsDeploy.Core/InstanceFeatureUsage.cs": "foundation",
+    "desktop/May.VpsManager.Infrastructure/ClientSchemeCatalog.cs": "scheme-catalog",
+    "desktop/May.VpsManager.Core/DiagnosticPathSelection.cs": "diagnostics",
+    "desktop/May.VpsManager.Core/InstanceReplacement.cs": "resources",
+    "desktop/May.VpsManager.Core/InstanceFeatureUsage.cs": "foundation",
 }
 FIXTURE_CHECKS = {
-    "desktop/May.VpsDeploy.Tests/ClientSchemeCatalogTests.cs": "scheme-catalog",
-    "desktop/May.VpsDeploy.Tests/InstanceReplacementTests.cs": "resources",
-    "desktop/May.VpsDeploy.Tests/OperationsResource31Tests.cs": "resources",
-    "desktop/May.VpsDeploy.Tests/RouteDiagnostic37Tests.cs": "diagnostics",
-    "desktop/May.VpsDeploy.Tests/MaintenanceExperienceTests.cs": "foundation",
+    "desktop/May.VpsManager.Tests/ClientSchemeCatalogTests.cs": "scheme-catalog",
+    "desktop/May.VpsManager.Tests/InstanceReplacementTests.cs": "resources",
+    "desktop/May.VpsManager.Tests/OperationsResource31Tests.cs": "resources",
+    "desktop/May.VpsManager.Tests/RouteDiagnostic37Tests.cs": "diagnostics",
+    "desktop/May.VpsManager.Tests/MaintenanceExperienceTests.cs": "foundation",
 }
 RECEIPT = "Full validation receipt"
 SHARDS = {
@@ -106,29 +106,29 @@ def classify(paths, full=False, reason=None):
               or path.startswith("requirements-") or path in (".gitignore", ".gitattributes")
               or name.endswith(".csproj") or path.startswith("config/")):
             full = True
-        elif path.startswith("desktop/May.VpsDeploy.Desktop/"):
+        elif path.startswith("desktop/May.VpsManager.Desktop/"):
             desktop = True
             groups.add("foundation")
-        elif path.startswith("desktop/May.VpsDeploy.Windows/"):
+        elif path.startswith("desktop/May.VpsManager.Windows/"):
             desktop = True
             groups.update(("foundation", "operations"))
             if "Update" in name or "Private" in name or "Services" in name:
                 installer = True
-        elif path.startswith("desktop/May.VpsDeploy.Windows.Tests/"):
+        elif path.startswith("desktop/May.VpsManager.Windows.Tests/"):
             groups.add("foundation")
         elif path in LOCAL_CHECKS:
             groups.add(LOCAL_CHECKS[path])
             desktop = linux = macos = True
         elif path in FIXTURE_CHECKS:
             groups.add(FIXTURE_CHECKS[path])
-        elif path.startswith(("desktop/May.VpsDeploy.Core/", "desktop/May.VpsDeploy.Infrastructure/")):
+        elif path.startswith(("desktop/May.VpsManager.Core/", "desktop/May.VpsManager.Infrastructure/")):
             # These layers cross protocol, archive and recovery boundaries. Run every core
             # group, but don't repeat the minimum-runtime/installer matrix for an ordinary fix.
             groups.update(GROUPS)
             desktop = True
             remote = True
             linux = macos = True
-        elif path.startswith("desktop/May.VpsDeploy.Tests/"):
+        elif path.startswith("desktop/May.VpsManager.Tests/"):
             groups.update(test_groups(name))
             if name in ("Program.cs", "Fixtures.cs", "ProcessIdentityTests.cs", "TestProcessIdentity.cs", "PrivateDirectoryTests.cs", "SshConfirmationTests.cs"):
                 linux = macos = True
@@ -140,7 +140,7 @@ def classify(paths, full=False, reason=None):
             groups.add("foundation")
         elif path.startswith("assets/gui/"):
             desktop = True
-        elif path.startswith(("src/", "modules/")) or name.startswith("Start-VPSDeploy"):
+        elif path.startswith(("src/", "modules/")) or name.startswith("Start-VPSManager"):
             legacy = remote = True
             if "Update" in name:
                 installer = True

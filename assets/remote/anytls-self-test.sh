@@ -121,5 +121,5 @@ else:
     raise SystemExit("UDP DNS failed through AnyTLS primary and fallback endpoints.")
 PY
 
-printf 'VPSDEPLOY_EGRESS_B64=%s\n' "$(printf '%s' "$egress" | base64 | tr -d '\n')"
-printf 'VPSDEPLOY_UDP_B64=%s\n' "$(printf '%s' 'yes' | base64 | tr -d '\n')"
+printf 'VPSMANAGER_EGRESS_B64=%s\n' "$(printf '%s' "$egress" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_UDP_B64=%s\n' "$(printf '%s' 'yes' | base64 | tr -d '\n')"

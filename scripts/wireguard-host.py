@@ -176,14 +176,14 @@ def wireguard_host_main():
         if os.environ.get('VPS_PARAM_CANDIDATE_JSON'):
             value = host.preflight(json.loads(os.environ['VPS_PARAM_CANDIDATE_JSON']))
         else: value = host.read()
-        print('VPSDEPLOY_WIREGUARD_STATE_B64=' + base64.b64encode(encoded({k: v for k, v in value.items() if k not in ('Files', 'Table')} ).encode()).decode())
+        print('VPSMANAGER_WIREGUARD_STATE_B64=' + base64.b64encode(encoded({k: v for k, v in value.items() if k not in ('Files', 'Table')} ).encode()).decode())
     elif action == 'verify':
         if host.read()['Hash'] != sys.argv[2]: raise ValueError('WireGuard archive differs.')
     elif action == 'snapshot': host.snapshot(Path(sys.argv[2]), os.environ['VPS_PARAM_WIREGUARD_EXPECTED_HASH'])
     elif action == 'paths': print('\n'.join(host.read()['Files']))
     elif action == 'key':
         public = host.prepare_key(Path(os.environ['VPS_PARAM_EXPECTED_TRANSACTION']))
-        print('VPSDEPLOY_WIREGUARD_PUBLIC_B64=' + base64.b64encode(public.encode()).decode())
+        print('VPSMANAGER_WIREGUARD_PUBLIC_B64=' + base64.b64encode(public.encode()).decode())
     elif action == 'apply': host.apply(json.loads(os.environ['VPS_PARAM_CONFIG_JSON']), os.environ['VPS_PARAM_WIREGUARD_EXPECTED_HASH'], os.environ['VPS_PARAM_ACTION'], Path(os.environ['VPS_PARAM_EXPECTED_TRANSACTION']))
     elif action == 'rollback-check': host.rollback_check(Path(sys.argv[2]))
     elif action == 'rollback-prepare': host.rollback_prepare(Path(sys.argv[2]))
@@ -210,7 +210,7 @@ def wireguard_host_main():
             if host.state(unit)['Active']: raise ValueError('Proof unit still active.')
         else:
             value = wg_probe(c, port, nonce)
-            print('VPSDEPLOY_WIREGUARD_PROOF_B64=' + base64.b64encode(encoded(value).encode()).decode())
+            print('VPSMANAGER_WIREGUARD_PROOF_B64=' + base64.b64encode(encoded(value).encode()).decode())
     else: raise ValueError('Unknown WireGuard component operation.')
 
 

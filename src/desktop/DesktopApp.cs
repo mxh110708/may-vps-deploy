@@ -15,7 +15,7 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyCompany("May")]
 [assembly: AssemblyDescription("Windows desktop for VPS deployment and maintenance")]
 
-namespace May.VpsDeploy.Desktop
+namespace May.VpsManager.Desktop
 {
     internal static class DesktopApp
     {
@@ -52,8 +52,8 @@ namespace May.VpsDeploy.Desktop
                     try
                     {
                         var start = CreateStart(root, runtime);
-                        start.EnvironmentVariables["MXH_VPS_DESKTOP_PARENT"] = Process.GetCurrentProcess().Id.ToString();
-                        start.Arguments = "-NoLogo -NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File " + Quote(Path.Combine(root, "Start-VPSDeploy.Gui.ps1"));
+                        start.EnvironmentVariables["MAY_VPS_MANAGER_DESKTOP_PARENT"] = Process.GetCurrentProcess().Id.ToString();
+                        start.Arguments = "-NoLogo -NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File " + Quote(Path.Combine(root, "Start-VPSManager.Gui.ps1"));
                         using (var process = Process.Start(start)) { process.WaitForExit(); return process.ExitCode; }
                     }
                     finally { mutex.ReleaseMutex(); }

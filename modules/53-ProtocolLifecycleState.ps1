@@ -17,7 +17,7 @@
             ANYTLS_ENABLED = ([bool]$inventory.AnyTlsEntry.Enabled).ToString().ToLowerInvariant()
             SHADOWSOCKS_ENABLED = ([bool]$inventory.ShadowsocksLanding.Enabled).ToString().ToLowerInvariant()
         } -TimeoutSeconds 300
-        if ($result.StdOut -notmatch 'VPSDEPLOY_PROTOCOL_STATE_APPLIED') {
+        if ($result.StdOut -notmatch 'VPSMANAGER_PROTOCOL_STATE_APPLIED') {
             throw '远端未返回协议状态切换成功标记。'
         }
         $Context.State.Migration.Status = 'StateApplied'

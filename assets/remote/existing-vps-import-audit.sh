@@ -149,7 +149,7 @@ if inventory["AnyTlsEntry"]["Installed"]:
     server_name = str(tls.get("server_name") or "")
     if not server_name:
         raise RuntimeError("AnyTLS server_name is missing")
-    cert_text = run("openssl", "x509", "-in", "/etc/mxh-tls/anytls/fullchain.pem", "-noout", "-ext", "subjectAltName", check=True).stdout
+    cert_text = run("openssl", "x509", "-in", "/etc/may-vps-manager-tls/anytls/fullchain.pem", "-noout", "-ext", "subjectAltName", check=True).stdout
     names = re.findall(r"DNS:([^,\s]+)", cert_text)
     public_names = [name for name in names if name != server_name]
     if not public_names:
@@ -269,14 +269,14 @@ audit = {
     "PermitRootLogin": ssh_values.get("permitrootlogin", ""),
     "NftablesPresent": nft_present,
     "NftablesValid": nft_valid,
-    "ManagedCertbot": Path("/etc/systemd/system/mxh-certbot-renew.timer").is_file() and Path("/usr/local/libexec/mxh-certbot-deploy").is_file(),
+    "ManagedCertbot": Path("/etc/systemd/system/may-vps-manager-certbot-renew.timer").is_file() and Path("/usr/local/libexec/may-vps-manager-certbot-deploy").is_file(),
     "ProtocolInventory": inventory,
     "Komari": komari_services,
 }
 private = {"Audit": audit, "Protocols": protocols, "KomariAgent": komari_private}
 for name, value in (("IMPORT_AUDIT", audit), ("IMPORT_PRIVATE", private)):
     payload = json.dumps(value, separators=(",", ":")).encode()
-    print(f"VPSDEPLOY_{name}_B64=" + base64.b64encode(payload).decode())
+    print(f"VPSMANAGER_{name}_B64=" + base64.b64encode(payload).decode())
 PY
 
-printf '%s\n' 'VPSDEPLOY_EXISTING_IMPORT_OK'
+printf '%s\n' 'VPSMANAGER_EXISTING_IMPORT_OK'

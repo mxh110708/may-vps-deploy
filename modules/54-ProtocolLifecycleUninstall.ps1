@@ -18,7 +18,7 @@
         $result = Invoke-VpsRemoteScript -Context $Context -Asset 'protocol-lifecycle-uninstall.sh' -Parameters @{
             REMOVE_ROLE = $role
         } -TimeoutSeconds 300
-        if ($result.StdOut -notmatch 'VPSDEPLOY_PROTOCOL_UNINSTALLED') {
+        if ($result.StdOut -notmatch 'VPSMANAGER_PROTOCOL_UNINSTALLED') {
             throw '远端未返回协议卸载成功标记。'
         }
         $Context.State.Migration.Status = 'RuntimeRemoved'

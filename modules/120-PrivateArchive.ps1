@@ -9,31 +9,31 @@
         param($Context)
         Write-VpsUi '下载配置并生成最终私有归档可能需要数分钟；长时间下载会显示已运行时间，请勿关闭窗口。' Info
         $serverDir = Join-Path $Context.ArchivePath 'server-configs'
-        $realityInstalled = Test-MxhProtocolInstalled -Plan $Context.Plan -Role 'RealityEntry'
-        $anyTlsInstalled = Test-MxhProtocolInstalled -Plan $Context.Plan -Role 'AnyTlsEntry'
-        $shadowsocksInstalled = Test-MxhProtocolInstalled -Plan $Context.Plan -Role 'ShadowsocksLanding'
+        $realityInstalled = Test-VpsProtocolInstalled -Plan $Context.Plan -Role 'RealityEntry'
+        $anyTlsInstalled = Test-VpsProtocolInstalled -Plan $Context.Plan -Role 'AnyTlsEntry'
+        $shadowsocksInstalled = Test-VpsProtocolInstalled -Plan $Context.Plan -Role 'ShadowsocksLanding'
         $importedExisting = $Context.Plan.Contains('Import') -and [bool]$Context.Plan.Import.Enabled
         $downloads = [ordered]@{ '/etc/ssh/sshd_config' = (Join-Path $serverDir 'sshd_config') }
         if ($importedExisting) {
             if ($Context.Plan.Import.Contains('ManagedKeyOnlyDropIn') -and [bool]$Context.Plan.Import.ManagedKeyOnlyDropIn) {
-                $downloads['/etc/ssh/sshd_config.d/00-00-mxh-import-key-only.conf'] = Join-Path $serverDir 'sshd-00-00-mxh-import-key-only.conf'
+                $downloads['/etc/ssh/sshd_config.d/00-00-may-vps-manager-import-key-only.conf'] = Join-Path $serverDir 'sshd-00-00-may-vps-manager-import-key-only.conf'
             }
             if ($Context.State.Audit.NftRuleLines -gt 0) { $downloads['/etc/nftables.conf'] = Join-Path $serverDir 'nftables.conf' }
             if ($Context.State.Contains('NetworkTuning')) {
-                $downloads['/etc/sysctl.d/99-mxh-vps-deploy.conf'] = Join-Path $serverDir 'sysctl-99-mxh-vps-deploy.conf'
+                $downloads['/etc/sysctl.d/99-may-vps-manager.conf'] = Join-Path $serverDir 'sysctl-99-may-vps-manager.conf'
             }
         }
         else {
             $downloads['/etc/ssh/sshd_config.d/00-00-local-access.conf'] = Join-Path $serverDir 'sshd-00-00-local-access.conf'
             $downloads['/etc/nftables.conf'] = Join-Path $serverDir 'nftables.conf'
-            $downloads['/etc/sysctl.d/99-mxh-vps-deploy.conf'] = Join-Path $serverDir 'sysctl-99-mxh-vps-deploy.conf'
+            $downloads['/etc/sysctl.d/99-may-vps-manager.conf'] = Join-Path $serverDir 'sysctl-99-may-vps-manager.conf'
         }
         if ($realityInstalled) {
             $downloads['/usr/local/etc/xray/config.json'] = Join-Path $serverDir 'xray-config.json'
             if ($Context.Plan.Reality.Contains('TargetMode') -and $Context.Plan.Reality.TargetMode -eq 'LocalOwnedTls') {
-                $downloads['/etc/nginx/sites-available/mxh-reality-target'] = Join-Path $serverDir 'nginx-reality-target.conf'
-                $downloads['/etc/mxh-tls/reality-target/fullchain.pem'] = Join-Path $serverDir 'reality-target-fullchain.pem'
-                $downloads['/etc/mxh-tls/reality-target/privkey.pem'] = Join-Path $serverDir 'reality-target-privkey.private.pem'
+                $downloads['/etc/nginx/sites-available/may-vps-manager-reality-target'] = Join-Path $serverDir 'nginx-reality-target.conf'
+                $downloads['/etc/may-vps-manager-tls/reality-target/fullchain.pem'] = Join-Path $serverDir 'reality-target-fullchain.pem'
+                $downloads['/etc/may-vps-manager-tls/reality-target/privkey.pem'] = Join-Path $serverDir 'reality-target-privkey.private.pem'
             }
         }
         if ($anyTlsInstalled) {
@@ -41,8 +41,8 @@
             $downloads['/etc/sing-box-anytls/ech-key.pem'] = Join-Path $serverDir 'anytls-ech-key.private.pem'
             $downloads['/etc/sing-box-anytls/ech-config.pem'] = Join-Path $serverDir 'anytls-ech-client-config.pem'
             $downloads['/etc/systemd/system/sing-box-anytls.service'] = Join-Path $serverDir 'sing-box-anytls.service'
-            $downloads['/etc/mxh-tls/anytls/fullchain.pem'] = Join-Path $serverDir 'anytls-fullchain.pem'
-            $downloads['/etc/mxh-tls/anytls/privkey.pem'] = Join-Path $serverDir 'anytls-privkey.private.pem'
+            $downloads['/etc/may-vps-manager-tls/anytls/fullchain.pem'] = Join-Path $serverDir 'anytls-fullchain.pem'
+            $downloads['/etc/may-vps-manager-tls/anytls/privkey.pem'] = Join-Path $serverDir 'anytls-privkey.private.pem'
         }
         if ($shadowsocksInstalled) {
             $downloads['/etc/sing-box/config.json'] = Join-Path $serverDir 'sing-box-config.private.json'
@@ -56,9 +56,9 @@
             $downloads['/etc/systemd/system/komari-agent.service'] = Join-Path $serverDir 'komari-agent.service'
         }
         if ($Context.Plan.Contains('TrustedTls') -and [bool]$Context.Plan.TrustedTls.Enabled) {
-            $downloads['/etc/systemd/system/mxh-certbot-renew.service'] = Join-Path $serverDir 'mxh-certbot-renew.service'
-            $downloads['/etc/systemd/system/mxh-certbot-renew.timer'] = Join-Path $serverDir 'mxh-certbot-renew.timer'
-            $downloads['/usr/local/libexec/mxh-certbot-deploy'] = Join-Path $serverDir 'mxh-certbot-deploy'
+            $downloads['/etc/systemd/system/may-vps-manager-certbot-renew.service'] = Join-Path $serverDir 'may-vps-manager-certbot-renew.service'
+            $downloads['/etc/systemd/system/may-vps-manager-certbot-renew.timer'] = Join-Path $serverDir 'may-vps-manager-certbot-renew.timer'
+            $downloads['/usr/local/libexec/may-vps-manager-certbot-deploy'] = Join-Path $serverDir 'may-vps-manager-certbot-deploy'
         }
         $downloadStopwatch = [Diagnostics.Stopwatch]::StartNew()
         $downloadIndex = 0
@@ -79,7 +79,7 @@
         $anyTlsEgressJson = ConvertTo-VpsOptionalStateJson -State $Context.State -Name 'AnyTlsEgressTest' -Depth 5
         $shadowsocksSelfTestJson = ConvertTo-VpsOptionalStateJson -State $Context.State -Name 'ShadowsocksSelfTest' -Depth 5
         $xrayBlock = if ($realityInstalled) {
-            $targetSettings = Get-MxhRealityTargetSettings -Plan $Context.Plan
+            $targetSettings = Get-VpsRealityTargetSettings -Plan $Context.Plan
 @"
 Xray Version: $($Context.Plan.Reality.XrayVersion)
 Xray Primary Port: $($Context.Plan.Ports.XrayPrimary)
@@ -109,7 +109,7 @@ ECH Client Config PEM: $($anyTls.EchClientConfigPem)
 ECH Client Config Base64: $($anyTls.EchClientConfigBase64)
 Force IPv4 Egress: $($Context.Plan.AnyTls.ForceIpv4Egress)
 Padding Scheme Mode: $(if ($Context.Plan.AnyTls.Contains('PaddingSchemeMode')) { $Context.Plan.AnyTls.PaddingSchemeMode } else { 'OfficialDefault' })
-Padding Scheme: $((Get-MxhAnyTlsPaddingScheme -Plan $Context.Plan) | ConvertTo-Json -Compress)
+Padding Scheme: $((Get-VpsAnyTlsPaddingScheme -Plan $Context.Plan) | ConvertTo-Json -Compress)
 AnyTLS Validation: $anyTlsValidationJson
 AnyTLS Client Egress Test: $anyTlsEgressJson
 "@
@@ -162,7 +162,7 @@ Remote Rollback Backup: $($Context.State.Migration.RemoteBackupDirectory)
         }
         else { 'Protocol Migration: Not applicable.' }
         $content = @"
-MXH VPS DEPLOY - PRIVATE FINAL ARCHIVE
+MAY VPS MANAGER - PRIVATE FINAL ARCHIVE
 Generated: $((Get-Date).ToString('o'))
 
 Provider: $($Context.Plan.Provider)

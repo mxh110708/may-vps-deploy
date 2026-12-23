@@ -23,7 +23,7 @@
             $Context.Plan.Migration.InitialInventory
         }
         else {
-            Get-MxhProtocolInventory -Plan $Context.Plan -State $Context.State
+            Get-VpsProtocolInventory -Plan $Context.Plan -State $Context.State
         }
         $result = Invoke-VpsRemoteScript -Context $Context -Asset 'protocol-migration-preflight.sh' -Parameters @{
             SOURCE_ROLE = [string]$Context.Plan.Migration.SourceRole
@@ -40,7 +40,7 @@
             XRAY_BACKUP_PORT = if ($Context.Plan.Ports.XrayBackup) { [string]$Context.Plan.Ports.XrayBackup } else { '' }
             SHADOWSOCKS_PORT = if ($Context.Plan.Ports.LandingShadowsocks) { [string]$Context.Plan.Ports.LandingShadowsocks } else { '' }
         } -TimeoutSeconds 300
-        if ($result.StdOut -notmatch 'VPSDEPLOY_MIGRATION_PREFLIGHT_OK') {
+        if ($result.StdOut -notmatch 'VPSMANAGER_MIGRATION_PREFLIGHT_OK') {
             throw '协议生命周期变更前置审计未返回成功标记。'
         }
         $Context.State.Migration.Status = 'PreflightPassed'

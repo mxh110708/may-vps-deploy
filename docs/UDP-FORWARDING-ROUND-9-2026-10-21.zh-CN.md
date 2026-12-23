@@ -90,11 +90,11 @@ Windows 不能执行 Linux 工作进程会话测试，会明确跳过这些条�
 
 ## 实现入口
 
-- `desktop/May.VpsDeploy.Core/UdpForwarding.cs`、`WorkflowEngine.UdpForwarding.cs`：规则、审阅、工作流及结果契约。
-- `desktop/May.VpsDeploy.Infrastructure/UdpForwardValidation.cs`：真实 UDP DNS／回显验收。
+- `desktop/May.VpsManager.Core/UdpForwarding.cs`、`WorkflowEngine.UdpForwarding.cs`：规则、审阅、工作流及结果契约。
+- `desktop/May.VpsManager.Infrastructure/UdpForwardValidation.cs`：真实 UDP DNS／回显验收。
 - `scripts/udp-forward-worker.py`：来源隔离、会话和本地目的地址保留。
 - `scripts/udp-forwarding.py`、`scripts/forwarding-host.py`、`assets/remote/udp-forward-*.sh`：组件资源、归属与冻结恢复。
-- `desktop/May.VpsDeploy.Desktop/MainWindow.UdpForwarding.cs`：竖排编辑与审阅。
-- `desktop/May.VpsDeploy.Tests/UdpForwardTests.cs`、`tests/test_udp_forwarding.py`、`MainWindow.UdpForwardRegression.cs`：控制端、Linux 会话／资源及原生界面检查。
+- `desktop/May.VpsManager.Desktop/MainWindow.UdpForwarding.cs`：竖排编辑与审阅。
+- `desktop/May.VpsManager.Tests/UdpForwardTests.cs`、`tests/test_udp_forwarding.py`、`MainWindow.UdpForwardRegression.cs`：控制端、Linux 会话／资源及原生界面检查。
 
 参见[第八轮 TCP](TCP-FORWARDING-ROUND-8-2026-10-21.zh-CN.md)及[实施索引](FLYX-DESIGN-REVIEW-2026-10-20.zh-CN.md)。FlyX 的对照范围沿用设计评估中的固定提交，未将后续上游变化算作本轮完成项。

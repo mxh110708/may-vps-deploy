@@ -10,8 +10,8 @@ remove_xray() {
   rm -rf /usr/local/etc/xray /usr/local/share/xray
   rm -f /etc/systemd/system/xray.service /etc/systemd/system/xray@.service
   rm -rf /etc/systemd/system/xray.service.d
-  rm -f /etc/nginx/sites-enabled/mxh-reality-target /etc/nginx/sites-available/mxh-reality-target
-  rm -rf /var/www/mxh-reality-target
+  rm -f /etc/nginx/sites-enabled/may-vps-manager-reality-target /etc/nginx/sites-available/may-vps-manager-reality-target
+  rm -rf /var/www/may-vps-manager-reality-target
   if command -v nginx >/dev/null 2>&1; then
     enabled_site="$(find /etc/nginx/sites-enabled -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null)"
     if grep -q . <<< "$enabled_site"; then
@@ -60,4 +60,4 @@ case "$VPS_PARAM_REMOVE_ROLE" in
 esac
 
 systemctl daemon-reload
-printf '%s\n' 'VPSDEPLOY_PROTOCOL_UNINSTALLED'
+printf '%s\n' 'VPSMANAGER_PROTOCOL_UNINSTALLED'

@@ -2,8 +2,8 @@
 param([Parameter(Mandatory)][string]$ProjectRoot)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $ProjectRoot 'src/VpsDeploy.Core.psm1') -Force
-$module = Get-Module VpsDeploy.Core
+Import-Module (Join-Path $ProjectRoot 'src/VpsManager.Core.psm1') -Force
+$module = Get-Module VpsManager.Core
 & $module {
     param($root)
     $script:checks = 0
@@ -22,7 +22,7 @@ $module = Get-Module VpsDeploy.Core
         if ($AsSecureString) { return ConvertTo-SecureString $answer -AsPlainText -Force }
         return $answer
     }
-    function Start-MxhMaintenanceTransaction { throw 'Cancellation must not start a transaction' }
+    function Start-VpsMaintenanceTransaction { throw 'Cancellation must not start a transaction' }
     function Invoke-VpsRemoteScript { throw 'Cancellation must not access the server' }
     function Expect-Back([scriptblock]$action) {
         $returned = $false
@@ -55,52 +55,52 @@ $module = Get-Module VpsDeploy.Core
         Expect-Back { Read-VpsNetworkTuningSettings RealityEntry -AllowBack }
         $context = @{DryRun=$false; State=@{}; Plan=@{Firewall=@{Mode='PreserveExisting'};Shadowsocks=@{TrustedEntryIPv4s=@();TrustedEntryIPv6s=@()}}}
         Set-InputQueue @('2','0','0')
-        Expect-Back { Invoke-MxhFirewallMaintenance $context }
+        Expect-Back { Invoke-VpsFirewallMaintenance $context }
         Check ($context.Plan.Firewall.Mode -eq 'PreserveExisting') 'cancelled adoption leaves plan unchanged'
         Set-InputQueue @('9','0','9','WRONG','0')
-        Expect-Back { Invoke-MxhKomariLifecycle $context }
-        function Get-MxhProtocolInventory { return @{RealityEntry=@{Installed=$true;Active=$true}} }
-        function Get-MxhManagedProtocolRoles { return @('RealityEntry') }
+        Expect-Back { Invoke-VpsKomariLifecycle $context }
+        function Get-VpsProtocolInventory { return @{RealityEntry=@{Installed=$true;Active=$true}} }
+        function Get-VpsManagedProtocolRoles { return @('RealityEntry') }
         Set-InputQueue @('1','0','0')
-        Expect-Back { Invoke-MxhCredentialRotation $context }
+        Expect-Back { Invoke-VpsCredentialRotation $context }
         $context.Plan.Reality=@{XrayVersion='test'}
         $context.State=@{}
         $context.Versions=@{xray=@{version='test'}}
         Set-InputQueue @('1','0','0')
-        Expect-Back { Invoke-MxhControlledUpgrade $context }
+        Expect-Back { Invoke-VpsControlledUpgrade $context }
         $context.Plan.Ports=@{SshPrimary=30123;SshRescue=31234}
         Set-InputQueue @('2','0','0')
-        Expect-Back { Invoke-MxhSshMaintenance $context }
-        function Get-MxhHealthAudit { return @{} }
-        function Show-MxhHealthAudit {}
+        Expect-Back { Invoke-VpsSshMaintenance $context }
+        function Get-VpsHealthAudit { return @{} }
+        function Show-VpsHealthAudit {}
         Set-InputQueue @('2','0','0')
-        Expect-Back { Invoke-MxhDecommission $context }
+        Expect-Back { Invoke-VpsDecommission $context }
         # The editor reloads its unsaved draft after cancellation without persisting it.
         Set-InputQueue @('2','0','0')
-        Invoke-MxhEditClientLayoutDefaults -ProjectRoot $root
+        Invoke-VpsEditClientLayoutDefaults -ProjectRoot $root
         Check ($script:inputs.Count -eq 0) 'defaults field returns to defaults menu'
         Set-InputQueue @('3','Example-Landing','192.0.2.30','46936','','example-test-password','0','revised-test-password','1')
-        $node=New-MxhManualClientNode -RegionGroups @('Example Entry')
+        $node=New-VpsManualClientNode -RegionGroups @('Example Entry')
         Check ($node.kind -eq 'landing' -and $node.sing_box.password -eq 'revised-test-password') 'manual node backtracks to previous visible secret field'
         Check ($script:inputs.Count -eq 0) 'manual node skips irrelevant protocol fields when backing up'
         Set-InputQueue @('1','0','3','Example-Switch','192.0.2.31','','','example-test-password','1')
-        $node=New-MxhManualClientNode -RegionGroups @('Example Entry')
+        $node=New-VpsManualClientNode -RegionGroups @('Example Entry')
         Check ($node.kind -eq 'landing' -and $node.sing_box.server_port -eq 46936) 'changing protocol resets dependent defaults'
         Set-InputQueue @('2','Example-AnyTLS','192.0.2.32','','example-test-password','example.invalid','invalid!','dGVzdA==','1')
-        $node=New-MxhManualClientNode -RegionGroups @('Example Entry')
+        $node=New-VpsManualClientNode -RegionGroups @('Example Entry')
         Check ($node.sing_box.type -eq 'anytls' -and $script:inputs.Count -eq 0) 'invalid ECH retries current field'
-        function Get-MxhProtocolInventory { return @{RealityEntry=@{Installed=$true;Active=$false;Enabled=$false}} }
-        function New-MxhProtocolLifecyclePlan { return @{Migration=@{FinalInventory=@{}}} }
-        function Show-MxhProtocolInventory {}
+        function Get-VpsProtocolInventory { return @{RealityEntry=@{Installed=$true;Active=$false;Enabled=$false}} }
+        function New-VpsProtocolLifecyclePlan { return @{Migration=@{FinalInventory=@{}}} }
+        function Show-VpsProtocolInventory {}
         $source=@{Plan=@{};State=@{};Inventory=@{};PlanPath='fixture.json'}
         Set-InputQueue @('1','1','0','0','0')
-        Expect-Back { New-MxhProtocolStateDetails $source }
+        Expect-Back { New-VpsProtocolStateDetails $source }
         Set-InputQueue @('1','0','1','WRONG','0')
-        Expect-Back { New-MxhProtocolUninstallDetails $source }
+        Expect-Back { New-VpsProtocolUninstallDetails $source }
         Set-InputQueue @('0')
-        Expect-Back { New-MxhManualClientNode -RegionGroups @('Example Entry') }
+        Expect-Back { New-VpsManualClientNode -RegionGroups @('Example Entry') }
         $cancelled=$false
-        try { Read-VpsForm @(@{Key='value';Read={throw [OperationCanceledException]::new('__MXH_VPS_WIZARD_CANCEL__')}}) } catch [OperationCanceledException] {$cancelled=$true}
+        try { Read-VpsForm @(@{Key='value';Read={throw [OperationCanceledException]::new('__MAY_VPS_MANAGER_WIZARD_CANCEL__')}}) } catch [OperationCanceledException] {$cancelled=$true}
         Check $cancelled 'form does not swallow cancellation as back navigation'
         $testDirectory=Join-Path $root ('.tmp/interaction-'+[Guid]::NewGuid().ToString('N'))
         [IO.Directory]::CreateDirectory($testDirectory)|Out-Null

@@ -28,7 +28,7 @@ PY
 url="${VPS_PARAM_DOWNLOAD_URL:-https://github.com/${repo}/releases/download/v${VPS_PARAM_VERSION}/${asset}}"
 [[ "$url" == "https://github.com/${repo}/releases/download/v${VPS_PARAM_VERSION}/${asset}" || "$url" == "https://github.com/${repo}/releases/download/${VPS_PARAM_VERSION}/${asset}" ]]
 work="$(mktemp -d)"; phase=download
-cleanup(){ local rc=$?; if ((rc != 0)); then printf 'VPSDEPLOY_PROXY_UPGRADE_FAILURE_B64=%s\n' "$(printf '%s' "$phase" | base64 | tr -d '\n')"; fi; rm -rf -- "$work"; }
+cleanup(){ local rc=$?; if ((rc != 0)); then printf 'VPSMANAGER_PROXY_UPGRADE_FAILURE_B64=%s\n' "$(printf '%s' "$phase" | base64 | tr -d '\n')"; fi; rm -rf -- "$work"; }
 trap cleanup EXIT
 curl --fail --location --proto '=https' --proto-redir '=https' --max-filesize 536870912 --silent --show-error --connect-timeout 15 --max-time 180 --retry 2 --output "$work/package" "$url"
 phase=checksum
@@ -62,4 +62,4 @@ if declare -F vps_transaction_check >/dev/null; then vps_transaction_check; fi
 phase=install
 install -o root -g root -m 0755 "$work/program" "$binary"
 cmp --silent "$work/program" "$binary"
-printf 'VPSDEPLOY_PROXY_CORE_UPDATED\n'
+printf 'VPSMANAGER_PROXY_CORE_UPDATED\n'

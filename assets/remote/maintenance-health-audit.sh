@@ -45,23 +45,35 @@ def version(command):
     return text.splitlines()[0].strip() if text and (r.returncode == 0 or "Komari Monitor" in text) else None
 
 def registered_binary(name, supported):
-    command = run("systemctl", "show", "--property=ExecStart", "--value", name).stdout
-    match = re.search(r"(?:^|\{\s*)path=(.*?)\s*;", command)
-    if match and pathlib.Path(match.group(1)) in {pathlib.Path(item) for item in supported}:
-        path = pathlib.Path(match.group(1))
-        if path.is_file() and not path.is_symlink() and path.resolve() == path and os.access(path, os.X_OK): return str(path)
+    # ExecStart may include credentials. Parse locally and never return the command line.
+    result = run("systemctl", "show", "--property=ExecStart", "--value", name)
+    matches = re.findall(r"(?:^|\{\s*)path=([^\s;]+)\s*(?:;|$)", result.stdout.strip())
+    if result.returncode or len(matches) != 1 or matches[0] not in supported:
+        return None
+    path = pathlib.Path(matches[0])
+    try:
+        actual = path.resolve(strict=True)
+        # Read-only health can recognize a distro alias, never an arbitrary wrapper.
+        if actual not in map(pathlib.Path, supported) or path.parent.resolve() != path.parent:
+            return None
+        if path != actual and (name != "cloudflared.service" or path.lstat().st_uid != 0):
+            return None
+        info = actual.stat()
+        if actual.is_file() and info.st_uid == 0 and not info.st_mode & 0o022 and os.access(actual, os.X_OK):
+            return str(actual)
+    except (OSError, RuntimeError):
+        return None
     return None
 
 def monitoring_service(name, binary=None, config=None):
     result = service(name, binary, config)
-    supported = [binary] if binary else (["/opt/komari/komari", "/var/lib/komari/komari", "/usr/local/bin/komari", "/usr/bin/komari"] if name == "komari.service" else ["/usr/local/bin/cloudflared", "/usr/bin/cloudflared"])
-    actual = registered_binary(name, supported) if result["Installed"] else None
+    actual = registered_binary(name, [binary]) if config and result["Installed"] else binary
     layout = actual is not None and (not config or not pathlib.Path(config).is_symlink())
     if name == "komari.service" and layout:
         working = run("systemctl", "show", "--property=WorkingDirectory", "--value", name).stdout.strip()
         root = pathlib.Path(working)
         layout = working in ("/opt/komari", "/var/lib/komari") and root.resolve() == root
-    if result["Active"] and result["ProcessMatchesBinary"] is False:
+    if result["Active"] and result["ProcessMatchesBinary"] is not True:
         layout = False
     result["SupportedLayout"] = layout
     result["Binary"] = actual
@@ -110,7 +122,7 @@ listener_families = {key: sorted(set(value)) for key,value in listener_families.
 
 komari_controller_binary = registered_binary("komari.service", ["/opt/komari/komari", "/var/lib/komari/komari", "/usr/local/bin/komari", "/usr/bin/komari"])
 cloudflared_binary = registered_binary("cloudflared.service", ["/usr/local/bin/cloudflared", "/usr/bin/cloudflared"])
-certificates = {"AnyTls": certificate("/etc/mxh-tls/anytls/fullchain.pem"), "Reality": certificate("/etc/mxh-tls/reality-target/fullchain.pem")}
+certificates = {"AnyTls": certificate("/etc/may-vps-manager-tls/anytls/fullchain.pem"), "Reality": certificate("/etc/may-vps-manager-tls/reality-target/fullchain.pem")}
 agent_hash = digest("/usr/local/bin/komari-agent")
 agent_releases = json.loads(os.environ.get("VPS_PARAM_AGENT_RELEASES_JSON", "{}"))
 # Agent has no version-only command. Identify known releases without executing it.
@@ -120,7 +132,7 @@ paths = {
   "SshMain": "/etc/ssh/sshd_config", "SshManaged": "/etc/ssh/sshd_config.d/00-00-local-access.conf",
   "Xray": "/usr/local/etc/xray/config.json", "AnyTls": "/etc/sing-box-anytls/config.json",
   "Shadowsocks": "/etc/sing-box/config.json", "Nftables": nft_path,
-  "Sysctl": "/etc/sysctl.d/99-mxh-vps-deploy.conf", "KomariAgent": "/etc/komari-agent/config.json",
+  "Sysctl": "/etc/sysctl.d/99-may-vps-manager.conf", "KomariAgent": "/etc/komari-agent/config.json",
   "KomariControllerUnit": "/etc/systemd/system/komari.service", "CloudflaredUnit": "/etc/systemd/system/cloudflared.service"
 }
 result = {
@@ -148,13 +160,13 @@ result = {
  "AgentVersionEvidence": {"Sha256": agent_hash, "Identified": agent_version is not None},
  "Certificate": certificates["AnyTls"], "Certificates": certificates,
  "Timers": {
-   "RollbackActive": run("systemctl","is-active","--quiet","mxh-protocol-migration-rollback.timer").returncode == 0,
-   "CertbotRenewEnabled": run("systemctl","is-enabled","--quiet","mxh-certbot-renew.timer").returncode == 0,
-   "CertbotRenewActive": run("systemctl","is-active","--quiet","mxh-certbot-renew.timer").returncode == 0
+   "RollbackActive": run("systemctl","is-active","--quiet","may-vps-manager-protocol-migration-rollback.timer").returncode == 0,
+   "CertbotRenewEnabled": run("systemctl","is-enabled","--quiet","may-vps-manager-certbot-renew.timer").returncode == 0,
+   "CertbotRenewActive": run("systemctl","is-active","--quiet","may-vps-manager-certbot-renew.timer").returncode == 0
  },
  "ChecksIncomplete": checks_incomplete
 }
 payload=json.dumps(result,separators=(",",":")).encode()
-print("VPSDEPLOY_HEALTH_AUDIT_B64="+base64.b64encode(payload).decode())
+print("VPSMANAGER_HEALTH_AUDIT_B64="+base64.b64encode(payload).decode())
 PY
-printf '%s\n' 'VPSDEPLOY_HEALTH_AUDIT_OK'
+printf '%s\n' 'VPSMANAGER_HEALTH_AUDIT_OK'

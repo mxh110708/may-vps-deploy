@@ -27,7 +27,7 @@ CURL
 chmod 700 apt-get curl
 remote() {
     echo "STEP $1"
-    bash -c 'source /mnt/may/firewall-tools.sh; export -f mxh_firewall; exec bash "/mnt/may/$1.sh"' _ "$1"
+    bash -c 'source /mnt/may/firewall-tools.sh; export -f may_firewall; exec bash "/mnt/may/$1.sh"' _ "$1"
 }
 bash /mnt/may/audit.sh
 ssh-keygen -t ed25519 -N '' -q -f key

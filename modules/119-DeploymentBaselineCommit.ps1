@@ -28,7 +28,7 @@
             SNAPSHOT_DIR = $remote
             KIND = 'deployment-committed'
         } -TimeoutSeconds 180 -SensitiveOutput -ProgressActivity '提交部署并删除统一回滚快照'
-        if ($result.StdOut -notmatch 'VPSDEPLOY_SNAPSHOT_DELETE_OK') { throw '部署已验收，但统一回滚快照删除未确认；保留计划并继续未完成部署重试。' }
+        if ($result.StdOut -notmatch 'VPSMANAGER_SNAPSHOT_DELETE_OK') { throw '部署已验收，但统一回滚快照删除未确认；保留计划并继续未完成部署重试。' }
         $Context.State.DeploymentTransaction.Status = 'Committed'
         $Context.State.DeploymentTransaction.RemoteBaselineDirectory = $null
         $Context.State.DeploymentTransaction.CommittedAt = (Get-Date).ToString('o')

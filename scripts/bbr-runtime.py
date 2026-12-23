@@ -17,7 +17,7 @@ def bbr_runtime():
             sender.setsockopt(socket.IPPROTO_TCP, socket.TCP_CONGESTION, b'bbr')
             sender.connect(listener.getsockname())
             with listener.accept()[0] as receiver:
-                receiver.settimeout(2); sender.sendall(b'MXH-BBR-runtime'); receiver.recv(64)
+                receiver.settimeout(2); sender.sendall(b'May-BBR-runtime'); receiver.recv(64)
                 info = sender.getsockopt(socket.IPPROTO_TCP, 26, 128)  # TCP_CC_INFO
                 # Google BBR v3: nine u32s, mode, phase, pad, version, three u32s.
                 if len(info) >= 52 and info[39] in (2, 3):

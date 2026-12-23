@@ -37,7 +37,7 @@ Agent 1.5.11 未提供 `--version` 接口。升级预检不会运行下载的 Ag
 ## 验证入口与边界
 
 ```powershell
-pwsh -NoProfile -File .\Start-VPSDeploy.ps1 -Mode ValidateProject
+pwsh -NoProfile -File .\Start-VPSManager.ps1 -Mode ValidateProject
 pwsh -NoProfile -File .\tests\Test-ClientCompatibility.ps1 -ProjectRoot $PWD
 ```
 

@@ -19,7 +19,7 @@
 ## 本地证据
 
 - 完整 .NET 回归包含真实 Python 客户端生成、固定 Mihomo / sing-box 核心解析、真实 AnyTLS／Reality 本地回环和多落地 TLS 探针。第七轮专项 61 项断言通过，最终合计 1529 项。
-- `Start-VPSDeploy.ps1 -Mode ValidateProject` 成功，主入口 911 项断言，以及交互 40、配置工作台 31、菜单 15、审计 60、PowerShell 启动 4、应用更新 50、旧 GUI 43 项。其余 Python / Bash 行为检查通过；没有重复运行其内部 `Run-Tests.ps1`。
+- `Start-VPSManager.ps1 -Mode ValidateProject` 成功，主入口 911 项断言，以及交互 40、配置工作台 31、菜单 15、审计 60、PowerShell 启动 4、应用更新 50、旧 GUI 43 项。其余 Python / Bash 行为检查通过；没有重复运行其内部 `Run-Tests.ps1`。
 - 前六轮已经完成各自的隐藏原生验证；服务器出站最新为 27 组。第七轮原生分享界面 11 组通过，覆盖禁止链路／ECH 降级、无凭据预览、复制选择、Base64、文件名与旧文件保护、预览过期和取消保护。
 - 原生测试使用独立合成归档；分享复制进入测试接收器，未修改系统剪贴板。截图已检查，测试实例已关闭。退出证明记录 0 次窗口激活、0 次前台采样、无托盘、无全局输入、无未完成任务。
 - Windows 缺少链接权限的既有 .NET 和 Bash 链接检查明确跳过；Linux CI 继续执行相应行为分支。本版把新增的出站和逐落地探针 Bash 测试加入 Linux 工作流。
@@ -36,4 +36,4 @@
 
 正式附件由干净的 main 源码生成，提供 Windows 安装 EXE、便携 ZIP、文件清单、SHA-256 清单及对应的 Google BBR v3 源码附件。打包会启动隔离的原生运行环境复核，确认 WinUI 3 和内置 .NET 加载，不执行用户应用的安装或更新。
 
-最终提交的跨平台 .NET、Windows 客户端及隔离安装器、Linux 脚本检查状态以[GitHub Actions](https://github.com/mxh110708/may-vps-deploy/actions)为准；发行附件以[v0.9.34 Release](https://github.com/mxh110708/may-vps-deploy/releases/tag/v0.9.34)为准。测试和发布不授权自动替换用户本机的安装。
+最终提交的跨平台 .NET、Windows 客户端及隔离安装器、Linux 脚本检查状态以[GitHub Actions](https://github.com/mxh110708/may-vps-manager/actions)为准；发行附件以[v0.9.34 Release](https://github.com/mxh110708/may-vps-manager/releases/tag/v0.9.34)为准。测试和发布不授权自动替换用户本机的安装。

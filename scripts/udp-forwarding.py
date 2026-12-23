@@ -184,11 +184,11 @@ def main():
         if os.environ.get('VPS_PARAM_CANDIDATE_JSON'):
             host.preflight(normalize(json.loads(os.environ['VPS_PARAM_CANDIDATE_JSON'])))
         import base64
-        print('VPSDEPLOY_UDP_FORWARD_STATE_B64=' + base64.b64encode(encoded(value).encode()).decode())
+        print('VPSMANAGER_UDP_FORWARD_STATE_B64=' + base64.b64encode(encoded(value).encode()).decode())
     elif action == 'probe-groups':
         import base64
         if host.read()['Hash'] != os.environ['VPS_PARAM_EXPECTED_HASH']: raise ValueError('Group probe source drift.')
-        print('VPSDEPLOY_FORWARD_GROUP_PROBE_B64=' + base64.b64encode(encoded(probe_groups(host, 'UDP')).encode()).decode())
+        print('VPSMANAGER_FORWARD_GROUP_PROBE_B64=' + base64.b64encode(encoded(probe_groups(host, 'UDP')).encode()).decode())
     elif action == 'snapshot':
         host.snapshot(Path(sys.argv[2]), os.environ['VPS_PARAM_UDP_FORWARD_EXPECTED_HASH'])
     elif action == 'verify':

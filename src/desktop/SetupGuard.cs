@@ -1,5 +1,5 @@
 using System;
-namespace May.VpsDeploy.Desktop
+namespace May.VpsManager.Desktop
 {
     internal static class SetupGuard
     {

@@ -300,7 +300,7 @@ jobs:
             VPS_PARAM_QUEUE_FLOOR='1024' \
             VPS_PARAM_PROFILE='entry-small-adaptive' \
             VPS_PARAM_CHECK_ONLY='true' \
-            bash assets/remote/network-tuning.sh | grep -Fx 'VPSDEPLOY_NETWORK_CHECK_OK'
+            bash assets/remote/network-tuning.sh | grep -Fx 'VPSMANAGER_NETWORK_CHECK_OK'
         done
     name: Bash and firewall syntax
     needs: plan

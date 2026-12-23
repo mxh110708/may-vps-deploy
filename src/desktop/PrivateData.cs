@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Web.Script.Serialization;
 
-namespace May.VpsDeploy.Desktop
+namespace May.VpsManager.Desktop
 {
     internal sealed class DataLocation { public int SchemaVersion {get;set;} public string Directory {get;set;} public string OwnerId {get;set;} public string AppRoot {get;set;} }
     // Native uninstall helper: keep is the default. An external archive is never an uninstall target.

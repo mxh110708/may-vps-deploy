@@ -3,7 +3,7 @@
 param([Parameter(Mandatory)][string]$ProjectRoot, [switch]$Xray, [switch]$CheckConfigs, [switch]$AddressRuntime)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $ProjectRoot 'src/VpsDeploy.Core.psm1') -Force
+Import-Module (Join-Path $ProjectRoot 'src/VpsManager.Core.psm1') -Force
 $singBox = Get-VpsBundledClientCore -ProjectRoot $ProjectRoot -Core sing-box
 $null = Get-VpsBundledClientCore -ProjectRoot $ProjectRoot -Core mihomo
 if ($Xray -or $AddressRuntime) {

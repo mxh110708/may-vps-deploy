@@ -584,9 +584,9 @@ def main():
         result = {'Observation': observed}
         if request['Action'] == 'Issue':
             result['Material'] = {'CertificatePem': host.read(ROOT + '/' + identifier + '/fullchain.pem').decode(), 'PrivateKeyPem': host.read(ROOT + '/' + identifier + '/privkey.pem').decode()}
-        print('VPSDEPLOY_CERTIFICATE_RESULT_B64=' + base64.b64encode(encoded(result).encode()).decode())
+        print('VPSMANAGER_CERTIFICATE_RESULT_B64=' + base64.b64encode(encoded(result).encode()).decode())
     elif action == 'read':
-        print('VPSDEPLOY_CERTIFICATE_RESULT_B64=' + base64.b64encode(encoded({'Observation': host.observe(identifier)}).encode()).decode())
+        print('VPSMANAGER_CERTIFICATE_RESULT_B64=' + base64.b64encode(encoded({'Observation': host.observe(identifier)}).encode()).decode())
     else: raise ValueError('Unknown certificate action.')
 
 

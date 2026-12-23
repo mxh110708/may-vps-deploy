@@ -53,6 +53,6 @@ except (TimeoutError, socket.timeout):
     result['Code'] = 'Timeout'
 except (ValueError, TypeError, AttributeError, KeyError) as error:
     result['Code'] = str(error) if str(error) in ('TunnelNotConnected', 'ControllerUnavailable', 'VersionMismatch') else 'WrongApplication'
-print('VPSDEPLOY_TUNNEL_ACCESS_B64=' + base64.b64encode(json.dumps(result).encode()).decode())
+print('VPSMANAGER_TUNNEL_ACCESS_B64=' + base64.b64encode(json.dumps(result).encode()).decode())
 PY
-printf '%s\n' 'VPSDEPLOY_TUNNEL_ACCESS_OK'
+printf '%s\n' 'VPSMANAGER_TUNNEL_ACCESS_OK'

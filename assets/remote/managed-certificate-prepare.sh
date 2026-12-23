@@ -14,4 +14,4 @@ if ! /usr/bin/python3 -c "$check"; then
   apt-get -o DPkg::Lock::Timeout=60 install -y -qq "${packages[@]}" >/dev/null
 fi
 /usr/bin/python3 -c "$check"
-printf '%s\n' VPSDEPLOY_CERTIFICATE_PREPARED
+printf '%s\n' VPSMANAGER_CERTIFICATE_PREPARED

@@ -90,8 +90,8 @@ VLESS XHTTP 使用参数可等价表达的固定 May Core／Mihomo路径；普�
 ## 开发与验收入口
 
 ```powershell
-dotnet build .\desktop\May.VpsDeploy.Tests\May.VpsDeploy.Tests.csproj -c Release --no-restore
-dotnet .\desktop\May.VpsDeploy.Tests\bin\Release\net10.0\May.VpsDeploy.Tests.dll $PWD --diagnostics-only
+dotnet build .\desktop\May.VpsManager.Tests\May.VpsManager.Tests.csproj -c Release --no-restore
+dotnet .\desktop\May.VpsManager.Tests\bin\Release\net10.0\May.VpsManager.Tests.dll $PWD --diagnostics-only
 ```
 
 模型、分段适配器及归档测试同时进入 `--group clients`，跨平台CI沿用该分组；真实回环协议工作台检查进入既有客户端线路回归。原生界面新增 `suite.diagnostics`，必须通过 `Start-VpsBackgroundTest.ps1` 创建合成隔离会话，不能通过普通启动器显示窗口。

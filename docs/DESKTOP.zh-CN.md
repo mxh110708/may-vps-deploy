@@ -1,6 +1,6 @@
 # Windows 桌面版导航
 
-当前产品为 WinUI 3 + C#/.NET 的 May VPS Deploy。桌面安装包自带运行依赖，PowerShell 菜单及旧 WPF 源码不是其运行入口。当前文档基线为 v0.9.38。
+当前产品为 WinUI 3 + C#/.NET 的 May VPS Manager。桌面安装包自带运行依赖，PowerShell 菜单及旧 WPF 源码不是其运行入口。当前开发版沿用 v1.0.0 的独立归档设计。
 
 请按任务进入完整手册：
 

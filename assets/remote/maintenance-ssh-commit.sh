@@ -30,4 +30,4 @@ if [[ -n "$old_public" && "$old_public" != "$VPS_PARAM_NEW_PUBLIC_KEY" ]]; then
 fi
 sshd -t; systemctl reload ssh.service 2>/dev/null || systemctl reload sshd.service
 # Keep the rollback timer armed until the controller has saved local state and final firewall.
-printf '%s\n' 'VPSDEPLOY_SSH_MAINTENANCE_COMMITTED'
+printf '%s\n' 'VPSMANAGER_SSH_MAINTENANCE_COMMITTED'

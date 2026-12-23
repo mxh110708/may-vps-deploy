@@ -57,11 +57,11 @@ grep -Fq -- '-----BEGIN ECH CONFIGS-----' "$ech_config_tmp"
 install -o root -g sing-box-anytls -m 0640 "$temporary" "$config"
 install -o root -g sing-box-anytls -m 0640 "$ech_keys_tmp" /etc/sing-box-anytls/ech-key.pem
 install -o root -g sing-box-anytls -m 0644 "$ech_config_tmp" /etc/sing-box-anytls/ech-config.pem
-chown root:sing-box-anytls /etc/mxh-tls/anytls/fullchain.pem /etc/mxh-tls/anytls/privkey.pem
-chmod 0644 /etc/mxh-tls/anytls/fullchain.pem
-chmod 0640 /etc/mxh-tls/anytls/privkey.pem
+chown root:sing-box-anytls /etc/may-vps-manager-tls/anytls/fullchain.pem /etc/may-vps-manager-tls/anytls/privkey.pem
+chmod 0644 /etc/may-vps-manager-tls/anytls/fullchain.pem
+chmod 0640 /etc/may-vps-manager-tls/anytls/privkey.pem
 
-openssl x509 -in /etc/mxh-tls/anytls/fullchain.pem -noout -checkhost "$VPS_PARAM_SERVER_NAME" >/dev/null
+openssl x509 -in /etc/may-vps-manager-tls/anytls/fullchain.pem -noout -checkhost "$VPS_PARAM_SERVER_NAME" >/dev/null
 /usr/local/bin/sing-box-anytls check -c "$config"
 
 if systemctl is-active --quiet xray.service; then xray_was_active='yes'; fi
@@ -81,6 +81,6 @@ if [[ "$keep_other" == false ]] && systemctl is-active --quiet xray.service; the
 fi
 rollback_needed='no'
 
-printf 'VPSDEPLOY_XRAY_WAS_ACTIVE_B64=%s\n' "$(printf '%s' "$xray_was_active" | base64 | tr -d '\n')"
-printf 'VPSDEPLOY_XRAY_WAS_ENABLED_B64=%s\n' "$(printf '%s' "$xray_was_enabled" | base64 | tr -d '\n')"
-printf 'VPSDEPLOY_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_XRAY_WAS_ACTIVE_B64=%s\n' "$(printf '%s' "$xray_was_active" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_XRAY_WAS_ENABLED_B64=%s\n' "$(printf '%s' "$xray_was_enabled" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$backup_dir" | base64 | tr -d '\n')"

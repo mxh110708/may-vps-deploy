@@ -10,6 +10,6 @@
     }
     Invoke    = {
         param($Context)
-        Invoke-MxhShadowsocksExternalValidation -Context $Context | Out-Null
+        Invoke-VpsShadowsocksExternalValidation -Context $Context | Out-Null
     }
 }

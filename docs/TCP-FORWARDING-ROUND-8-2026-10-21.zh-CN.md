@@ -93,7 +93,7 @@ CIDR 会规范化为网段地址。双栈验收逐个连接已归档的实例 IP
 | .NET 转发专项 | 最终 67 项通过：输入／来源／端口边界、应用与检查／移除、健康告警、丢失回复、失败／取消恢复，以及本机实际 TCP 中继后的 TLS、证书／域名拒绝和 SSH 响应 |
 | Python 资源与恢复 | 最终 16 项通过：规范化、实际端口占用、归属／白名单漂移、启停移除、范围恢复、备份损坏、外部编辑保留及恢复再次中断；systemd／nft 命令使用模拟器 |
 | WinUI 原生界面 | 隐藏合成实例的 10 组检查通过，覆盖入口、表单、竖排增删、错误保留、回填、审阅及取消；截图已检查，零窗口激活，不使用用户鼠标 |
-| 主项目自检 | `Start-VPSDeploy.ps1 -Mode ValidateProject` 成功，未重复执行其内部测试入口；最终 Python 恢复补充另行专项验证 |
+| 主项目自检 | `Start-VPSManager.ps1 -Mode ValidateProject` 成功，未重复执行其内部测试入口；最终 Python 恢复补充另行专项验证 |
 | Windows 构建 | x64 Release 成功，0 错误、0 警告；不安装应用 |
 | 原生 Linux 工作进程 | 用户恢复 WSL 后，Ubuntu systemd 255.4 环境下 18 项通过：16 项资源／恢复检查及 IPv4／IPv6 两项真实 `systemd-socket-proxyd` 回环，传输 512 KiB 并比较摘要、检查无连接退出；测试已接入 Debian 12／13 CI，尚无本次远端 CI 结果 |
 
@@ -105,11 +105,11 @@ Windows 回环使用独立中继与合成 TLS／SSH 服务，验证控制端适�
 
 ## 实现入口与参考
 
-- `desktop/May.VpsDeploy.Core/TcpForwarding.cs`：规范化、来源、端口、审阅和验收结果契约。
-- `desktop/May.VpsDeploy.Core/WorkflowEngine.TcpForwarding.cs`：预检、备份、应用、检查／移除、逐项验收与提交。
+- `desktop/May.VpsManager.Core/TcpForwarding.cs`：规范化、来源、端口、审阅和验收结果契约。
+- `desktop/May.VpsManager.Core/WorkflowEngine.TcpForwarding.cs`：预检、备份、应用、检查／移除、逐项验收与提交。
 - `scripts/tcp-forwarding.py`、`scripts/forwarding-host.py`、`assets/remote/tcp-forward-*.sh`：远端归属、套接字、白名单及范围恢复；共用资源核对机制，TCP 与 UDP 保持独立路径、摘要与恢复日志。
-- `desktop/May.VpsDeploy.Infrastructure/TcpForwardValidation.cs`：从控制电脑经监听执行应用验收。
-- `desktop/May.VpsDeploy.Desktop/MainWindow.TcpForwarding.cs`：实例入口与竖排表单。
-- `desktop/May.VpsDeploy.Tests/TcpForwardTests.cs`、`tests/test_tcp_forwarding.py`、`MainWindow.TcpForwardRegression.cs`：控制端、远端资源和原生界面验证。
+- `desktop/May.VpsManager.Infrastructure/TcpForwardValidation.cs`：从控制电脑经监听执行应用验收。
+- `desktop/May.VpsManager.Desktop/MainWindow.TcpForwarding.cs`：实例入口与竖排表单。
+- `desktop/May.VpsManager.Tests/TcpForwardTests.cs`、`tests/test_tcp_forwarding.py`、`MainWindow.TcpForwardRegression.cs`：控制端、远端资源和原生界面验证。
 
 系统行为依据：[systemd-socket-proxyd](https://www.freedesktop.org/software/systemd/man/latest/systemd-socket-proxyd.html)、[systemd.socket](https://www.freedesktop.org/software/systemd/man/latest/systemd.socket.html)。FlyX 功能范围仍按[原设计评估的固定提交](FLYX-DESIGN-REVIEW-2026-10-20.zh-CN.md)对照，不将后续上游变化算作已实现。

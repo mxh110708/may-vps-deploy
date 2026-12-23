@@ -9,21 +9,21 @@ case "$VPS_PARAM_KIND" in
     root='/root/may-vps-manager-transaction-baselines'
     [[ "$snapshot" =~ ^${root}/[a-f0-9]{32}$ ]]
     if [[ ! -e "$snapshot" ]]; then
-      printf '%s\n' 'VPSDEPLOY_SNAPSHOT_DELETE_OK'
+      printf '%s\n' 'VPSMANAGER_SNAPSHOT_DELETE_OK'
       exit 0
     fi
     resolved="$(readlink -f "$snapshot")"
     [[ "$resolved" == "$snapshot" ]]
     rm -rf -- "$resolved"
     rmdir -- "$root" 2>/dev/null || true
-    printf '%s\n' 'VPSDEPLOY_SNAPSHOT_DELETE_OK'
+    printf '%s\n' 'VPSMANAGER_SNAPSHOT_DELETE_OK'
     exit 0
     ;;
   deployment-committed|deployment-rolled-back)
     root='/root/may-vps-manager-transaction-baselines'
     [[ "$snapshot" =~ ^${root}/[a-f0-9]{32}$ ]]
     if [[ "$VPS_PARAM_KIND" == 'deployment-rolled-back' && ! -e "$snapshot" ]]; then
-      printf '%s\n' 'VPSDEPLOY_SNAPSHOT_DELETE_OK'
+      printf '%s\n' 'VPSMANAGER_SNAPSHOT_DELETE_OK'
       exit 0
     fi
     resolved="$(readlink -f "$snapshot")"
@@ -54,20 +54,20 @@ case "$VPS_PARAM_KIND" in
     root='/root/may-vps-manager-backups'
     [[ "$snapshot" =~ ^${root}/[0-9]{8}-[0-9]{6}/protocol-lifecycle$ ]]
     if [[ ! -e "$snapshot" ]]; then
-      printf '%s\n' 'VPSDEPLOY_SNAPSHOT_DELETE_OK'
+      printf '%s\n' 'VPSMANAGER_SNAPSHOT_DELETE_OK'
       exit 0
     fi
     resolved="$(readlink -f "$snapshot")"
     [[ "$resolved" == "$snapshot" ]]
     [[ -f "$resolved/rollback-executed" ]]
-    systemctl disable --now mxh-protocol-migration-rollback.timer >/dev/null 2>&1 || true
-    rm -f /etc/systemd/system/mxh-protocol-migration-rollback.timer \
-      /etc/systemd/system/mxh-protocol-migration-rollback.service \
-      /usr/local/libexec/mxh-protocol-migration-rollback
+    systemctl disable --now may-vps-manager-protocol-migration-rollback.timer >/dev/null 2>&1 || true
+    rm -f /etc/systemd/system/may-vps-manager-protocol-migration-rollback.timer \
+      /etc/systemd/system/may-vps-manager-protocol-migration-rollback.service \
+      /usr/local/libexec/may-vps-manager-protocol-migration-rollback
     systemctl daemon-reload
     ;;
   *) exit 1 ;;
 esac
 rm -rf -- "$resolved"
 rmdir -- "$(dirname "$resolved")" 2>/dev/null || true
-printf '%s\n' 'VPSDEPLOY_SNAPSHOT_DELETE_OK'
+printf '%s\n' 'VPSMANAGER_SNAPSHOT_DELETE_OK'

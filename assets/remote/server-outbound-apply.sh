@@ -41,4 +41,4 @@ printf '%s  %s\n' "$VPS_PARAM_EXPECTED_CONFIG_SHA256" "$config" | sha256sum --ch
 mv -T -- "$tmp" "$config"
 systemctl restart "$service"
 systemctl is-active --quiet "$service"
-printf '%s\n' 'VPSDEPLOY_SERVER_OUTBOUND_APPLIED'
+printf '%s\n' 'VPSMANAGER_SERVER_OUTBOUND_APPLIED'

@@ -32,7 +32,7 @@
         }
         $params = @{ SSH_PRIMARY = [string]$primary; SSH_RESCUE = [string]$rescue }
         $pending = Invoke-VpsRemoteScript -Context $Context -Asset 'ssh-cutover.sh' -Parameters $params -Port $primary
-        if ($pending.StdOut -notmatch 'VPSDEPLOY_CUTOVER_PENDING') { throw 'SSH 收口未进入待确认状态。' }
+        if ($pending.StdOut -notmatch 'VPSMANAGER_CUTOVER_PENDING') { throw 'SSH 收口未进入待确认状态。' }
 
         $allPassed = $true
         foreach ($port in @($primary, $rescue)) {
@@ -43,7 +43,7 @@
             throw '新端口收口复验失败。请等待最多 5 分钟让远端自动恢复初始端口。'
         }
         $confirm = Invoke-VpsRemoteScript -Context $Context -Asset 'ssh-cutover-confirm.sh' -Port $primary
-        if ($confirm.StdOut -notmatch 'VPSDEPLOY_CUTOVER_CONFIRMED') { throw '无法取消 SSH 自动回滚计时器。' }
+        if ($confirm.StdOut -notmatch 'VPSMANAGER_CUTOVER_CONFIRMED') { throw '无法取消 SSH 自动回滚计时器。' }
 
         $ports = @($primary, $rescue)
         if ($Context.Plan.Role -eq 'RealityEntry') {

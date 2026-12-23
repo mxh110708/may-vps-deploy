@@ -3,7 +3,7 @@ set -euo pipefail
 
 emit() {
   local name="$1" value="${2:-}"
-  printf 'VPSDEPLOY_%s_B64=%s\n' "$name" "$(printf '%s' "$value" | base64 | tr -d '\n')"
+  printf 'VPSMANAGER_%s_B64=%s\n' "$name" "$(printf '%s' "$value" | base64 | tr -d '\n')"
 }
 
 if [[ "$(id -u)" -ne 0 ]]; then

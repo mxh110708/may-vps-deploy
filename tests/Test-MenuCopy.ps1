@@ -3,9 +3,9 @@ param([Parameter(Mandatory)][string]$ProjectRoot)
 $ErrorActionPreference='Stop'
 $checks=0
 foreach($case in @(
-    @{File='VpsDeploy.Core.psm1';Title='请选择操作';Count=9;Default=1;First='部署新 VPS';Last='退出'},
-    @{File='VpsDeploy.Migration.ps1';Title='代理协议管理';Count=6;Default=1;First='安装并启用新协议';Last='更换 VPS'},
-    @{File='VpsDeploy.Operations.ps1';Title='VPS 运维中心';Count=11;Default=2;First='从备份恢复';Last='处理未完成的维护操作'}
+    @{File='VpsManager.Core.psm1';Title='请选择操作';Count=9;Default=1;First='部署新 VPS';Last='退出'},
+    @{File='VpsManager.Migration.ps1';Title='代理协议管理';Count=6;Default=1;First='安装并启用新协议';Last='更换 VPS'},
+    @{File='VpsManager.Operations.ps1';Title='VPS 运维中心';Count=11;Default=2;First='从备份恢复';Last='处理未完成的维护操作'}
 )){
     $tokens=$null;$errors=$null
     $ast=[Management.Automation.Language.Parser]::ParseFile((Join-Path $ProjectRoot ('src/'+$case.File)),[ref]$tokens,[ref]$errors)

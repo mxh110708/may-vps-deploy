@@ -5,4 +5,4 @@ if [[ "${VPS_PARAM_PROBE_GROUPS:-false}" == true ]]; then
 else
     python3 -c "$VPS_TCP_FORWARD_PROGRAM" read
 fi
-printf '%s\n' 'VPSDEPLOY_TCP_FORWARD_READ'
+printf '%s\n' 'VPSMANAGER_TCP_FORWARD_READ'

@@ -46,7 +46,7 @@
         $final = if ($Context.Plan.Migration.Contains('FinalInventory')) {
             $Context.Plan.Migration.FinalInventory
         } else {
-            Get-MxhProtocolInventory -Plan $Context.Plan -State $Context.State
+            Get-VpsProtocolInventory -Plan $Context.Plan -State $Context.State
         }
         $targetAuxPort = if ([bool]$final.RealityEntry.Enabled) { [string]$Context.Plan.Ports.XrayBackup } else { '' }
         $effectiveTargetPort = if ([bool]$final.ShadowsocksLanding.Enabled) {
@@ -64,15 +64,15 @@
             PRECOMMIT_TARGET_REQUIRED = ($operation -in @('InstallActivate', 'InstallStandby')).ToString().ToLowerInvariant()
             REMOVE_ROLE = if ($operation -eq 'Uninstall') { [string]$Context.Plan.Migration.RemoveRole } else { '' }
         } -TimeoutSeconds 300
-        if ($result.StdOut -notmatch 'VPSDEPLOY_MIGRATION_COMMITTED') {
+        if ($result.StdOut -notmatch 'VPSMANAGER_MIGRATION_COMMITTED') {
             throw '远端未返回协议生命周期变更提交成功标记。'
         }
 
         $Context.Plan.Role = if ($Context.Plan.Migration.Contains('FinalRole')) {
             [string]$Context.Plan.Migration.FinalRole
         } else { $targetRole }
-        $Context.Plan['ProtocolInventory'] = Copy-MxhHashtable -Value $final
-        $Context.State['ProtocolInventory'] = Copy-MxhHashtable -Value $final
+        $Context.Plan['ProtocolInventory'] = Copy-VpsHashtable -Value $final
+        $Context.State['ProtocolInventory'] = Copy-VpsHashtable -Value $final
 
         if ($operation -eq 'Uninstall') {
             $removeRole = [string]$Context.Plan.Migration.RemoveRole

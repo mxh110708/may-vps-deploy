@@ -72,7 +72,7 @@ Assert-True (Test-Path (Join-Path $ProjectRoot 'templates\client\clash-general.t
 Assert-True (Test-Path (Join-Path $ProjectRoot 'templates\client\sing-box-general.template.json')) 'generic sing-box authority template exists'
 Assert-True ([string]$appDefaults.instance_root -notmatch '^[A-Za-z]:') 'generic instance root is portable and relative'
 $runtimeFiles = @(
-    Get-Item -LiteralPath (Join-Path $ProjectRoot 'Start-VPSDeploy.ps1')
+    Get-Item -LiteralPath (Join-Path $ProjectRoot 'Start-VPSManager.ps1')
     Get-ChildItem -LiteralPath (Join-Path $ProjectRoot 'src') -Recurse -File
     Get-ChildItem -LiteralPath (Join-Path $ProjectRoot 'modules') -Recurse -File
     Get-ChildItem -LiteralPath (Join-Path $ProjectRoot 'scripts') -Recurse -File
@@ -89,9 +89,9 @@ Assert-True ($personalRuntimeHits.Count -eq 0) 'runtime and versioned templates 
 # session state (including this script's Assert-True helper).  Direct test runs
 # still import the module normally.
 if (-not (Get-Command Get-VpsModules -ErrorAction SilentlyContinue)) {
-    Import-Module (Join-Path $ProjectRoot 'src\VpsDeploy.Core.psm1') -Force
+    Import-Module (Join-Path $ProjectRoot 'src\VpsManager.Core.psm1') -Force
 }
-$coreModule = Get-Module VpsDeploy.Core
+$coreModule = Get-Module VpsManager.Core
 $modules = @(Get-VpsModules -ProjectRoot $ProjectRoot)
 Assert-True ($null -eq (Get-VpsMarkerValue -Text '' -Name OPTIONAL_EMPTY)) 'optional marker parser accepts empty remote stdout'
 Assert-True ($null -eq (Get-VpsMarkerValue -Text $null -Name OPTIONAL_NULL)) 'optional marker parser accepts null remote stdout'
@@ -148,26 +148,26 @@ $layoutFixture = @(
 $layoutLines = @(& $coreModule { param($items) Format-VpsModulePlanLines -Modules $items } $layoutFixture)
 $layoutDescriptionColumns = @($layoutLines[0].IndexOf('Certificate step'), $layoutLines[1].IndexOf('Firewall step'))
 Assert-True ($layoutLines.Count -eq 2 -and $layoutDescriptionColumns[0] -eq $layoutDescriptionColumns[1]) 'module plan dynamically aligns descriptions after the longest module id'
-$legacyCompatibility=&$coreModule{param($plan)$copy=Copy-MxhHashtable $plan;$copy.Remove('NetworkTuning');ConvertTo-MxhCompatiblePlan $copy} (Get-Content -Raw (Join-Path $ProjectRoot 'tests\fixtures\dry-run-plan.json')|ConvertFrom-Json -AsHashtable)
+$legacyCompatibility=&$coreModule{param($plan)$copy=Copy-VpsHashtable $plan;$copy.Remove('NetworkTuning');ConvertTo-VpsCompatiblePlan $copy} (Get-Content -Raw (Join-Path $ProjectRoot 'tests\fixtures\dry-run-plan.json')|ConvertFrom-Json -AsHashtable)
 Assert-True ($legacyCompatibility.Contains('NetworkTuning') -and [string]$legacyCompatibility.NetworkTuning.Mode -eq 'LegacyBaseline') 'legacy managed plans gain a non-invasive network tuning compatibility section'
 Assert-True ($null -eq $legacyCompatibility.NetworkTuning.BandwidthMbps) 'legacy plan compatibility never invents nominal bandwidth'
 $shadowsocksSelfTest = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'assets\remote\shadowsocks-self-test.sh')
-$coreSource = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'src\VpsDeploy.Core.psm1')
+$coreSource = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'src\VpsManager.Core.psm1')
 Assert-True ($coreSource -match '显式模块执行完成' -and $coreSource -match '统一部署事务仍未完成' -and $coreSource -match '未据此宣称整套部署流程完成') 'OnlyModule completion never claims that an incomplete deployment is complete'
 $deploymentBaseline = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'assets\remote\deployment-baseline-arm.sh')
-Assert-True ($deploymentBaseline -match 'list-unit-files "\$service" --no-legend 2>/dev/null \|\| true' -and $deploymentBaseline -match 'VPSDEPLOY_BASELINE_FAILURE_PHASE') 'deployment baseline treats absent systemd units as inventory state and reports a sanitized failure phase'
+Assert-True ($deploymentBaseline -match 'list-unit-files "\$service" --no-legend 2>/dev/null \|\| true' -and $deploymentBaseline -match 'VPSMANAGER_BASELINE_FAILURE_PHASE') 'deployment baseline treats absent systemd units as inventory state and reports a sanitized failure phase'
 Assert-True ($coreSource -notmatch 'Write-Progress -Id 4201' -and $coreSource -match 'Write-Host \("`r" \+ \$progressText \+ \$padding\) -NoNewline' -and $coreSource -match '已运行 \$elapsed，任务仍在执行') 'long remote commands use a compact single-line elapsed timer without a progress bar'
 Assert-True ($coreSource -match 'Invoke-WebRequest[^\r\n]+-ProgressAction SilentlyContinue' -and $coreSource -match 'Invoke-RestMethod[^\r\n]+-ProgressAction SilentlyContinue') 'real HTTPS acceptance suppresses the built-in PowerShell transfer progress bar'
 Assert-True ($coreSource -match 'function Invoke-VpsScpDownload[\s\S]*?\[string\]\$ProgressActivity[\s\S]*?-ProgressActivity \$ProgressActivity') 'SCP downloads can reuse the compact elapsed timer'
 $privateArchiveSource = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'modules\120-PrivateArchive.ps1')
 Assert-True ($privateArchiveSource -match '下载配置并生成最终私有归档可能需要数分钟' -and $privateArchiveSource -match '下载最终私有归档配置' -and $privateArchiveSource -match '服务器配置下载完成（用时') 'final private archive downloads show timing guidance and per-download elapsed status'
 Assert-True ($privateArchiveSource -match 'Secondary IPv6 User Key: \$secondaryUserKey' -and $privateArchiveSource -match "else \{ '<disabled>' \}" -and $privateArchiveSource -notmatch 'Secondary IPv6 User Key: \$\(\$ss\.SecondaryUserKey\)') 'IPv4-only Shadowsocks archive does not access a missing IPv6 user key'
-Assert-True ($shadowsocksSelfTest -match 'VPSDEPLOY_UDP_B64') 'Shadowsocks self-test reports functional UDP result'
+Assert-True ($shadowsocksSelfTest -match 'VPSMANAGER_UDP_B64') 'Shadowsocks self-test reports functional UDP result'
 Assert-True ($shadowsocksSelfTest -match '"type": "direct"') 'Shadowsocks self-test creates a UDP tunnel inbound'
 Assert-True ($shadowsocksSelfTest -match 'override_address') 'Shadowsocks UDP self-test uses an explicit DNS destination'
-Assert-True ($shadowsocksSelfTest -match 'VPSDEPLOY_SELFTEST_FAILURE_PHASE' -and $shadowsocksSelfTest -match 'report_failure "\$\?"' -and $shadowsocksSelfTest -match "phase='https'" -and $shadowsocksSelfTest -match "phase='udp'") 'Shadowsocks self-test reports only a sanitized failing phase through an explicit ERR handler'
+Assert-True ($shadowsocksSelfTest -match 'VPSMANAGER_SELFTEST_FAILURE_PHASE' -and $shadowsocksSelfTest -match 'report_failure "\$\?"' -and $shadowsocksSelfTest -match "phase='https'" -and $shadowsocksSelfTest -match "phase='udp'") 'Shadowsocks self-test reports only a sanitized failing phase through an explicit ERR handler'
 $shadowsocksModule = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'modules\55-SingBoxShadowsocks.ps1')
-Assert-True ($shadowsocksModule -match 'Invoke-MxhShadowsocksRealValidation' -and $coreSource -match 'SensitiveOutput -AllowFailure') 'Shadowsocks install and upgrade reuse the sanitized full protocol validation helper'
+Assert-True ($shadowsocksModule -match 'Invoke-VpsShadowsocksRealValidation' -and $coreSource -match 'SensitiveOutput -AllowFailure') 'Shadowsocks install and upgrade reuse the sanitized full protocol validation helper'
 $anyTlsModule = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'modules\52-SingBoxAnyTls.ps1')
 Assert-True ($anyTlsModule -match '\$version = \[string\]\$Context\.Versions\.sing_box\.version' -and $anyTlsModule -match '\$Context\.Plan\.AnyTls\.SingBoxVersion = \$version') 'AnyTLS install keeps the requested version paired with the pinned asset catalog'
 Assert-True ($shadowsocksModule -match '\$version = \[string\]\$Context\.Versions\.sing_box\.version' -and $shadowsocksModule -match '\$Context\.Plan\.Shadowsocks\.SingBoxVersion = \$version') 'Shadowsocks install keeps the requested version paired with the pinned asset catalog'
@@ -175,11 +175,11 @@ $migrationCommitModule = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot '
 Assert-True ($migrationCommitModule -match "targetRole -eq 'ShadowsocksLanding'" -and $migrationCommitModule -match '现有 Reality/AnyTLS 入口保持原状态') 'Shadowsocks lifecycle commit message preserves concurrent entry protocol state'
 $externalProbe = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'assets\remote\shadowsocks-external-probe.sh')
 Assert-True ($externalProbe -match 'sha256sum --check --status') 'external Shadowsocks probe verifies pinned core checksum'
-Assert-True ($externalProbe -match 'MetaCubeX/mihomo' -and $externalProbe -match 'SagerNet/sing-box' -and $externalProbe -match 'VPSDEPLOY_EXTERNAL_ACCEPTANCE_B64') 'external Shadowsocks probe runs pinned Mihomo and sing-box cores'
+Assert-True ($externalProbe -match 'MetaCubeX/mihomo' -and $externalProbe -match 'SagerNet/sing-box' -and $externalProbe -match 'VPSMANAGER_EXTERNAL_ACCEPTANCE_B64') 'external Shadowsocks probe runs pinned Mihomo and sing-box cores'
 Assert-True ($externalProbe -match 'SOCKS5 UDP associate failed' -and $externalProbe -match 'generate_204' -and $externalProbe -match 'unexpected egress address family') 'external Shadowsocks probe requires client handshake, HTTPS, expected egress family, and UDP'
 $externalProbeModule = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'modules\95-MigrationShadowsocksProbe.ps1')
-Assert-True ($externalProbeModule -match 'Invoke-MxhShadowsocksExternalValidation -Context \$Context') 'migration and maintenance reuse one Shadowsocks trusted-entry validation implementation'
-Assert-True ($coreSource -match 'function Invoke-MxhShadowsocksExternalValidation' -and $coreSource -match 'foreach \(\$user in \$users\)' -and $coreSource -match 'mihomoAsset' -and $coreSource -match 'singBoxAsset') 'Shadowsocks external validation checks every configured address-family user with both cores'
+Assert-True ($externalProbeModule -match 'Invoke-VpsShadowsocksExternalValidation -Context \$Context') 'migration and maintenance reuse one Shadowsocks trusted-entry validation implementation'
+Assert-True ($coreSource -match 'function Invoke-VpsShadowsocksExternalValidation' -and $coreSource -match 'foreach \(\$user in \$users\)' -and $coreSource -match 'mihomoAsset' -and $coreSource -match 'singBoxAsset') 'Shadowsocks external validation checks every configured address-family user with both cores'
 Assert-True ($coreSource -match 'SING_BOX_VERSION = \[string\]\$Context\.Versions\.sing_box\.version') 'Shadowsocks external validation pairs the test core version with the pinned asset catalog'
 Assert-True ($migrationCommitModule -match 'ShadowsocksSelfTest\.Results' -and $migrationCommitModule -match 'MigrationShadowsocksExternalProbe\.Results') 'Shadowsocks commit checks the current structured local and external acceptance results'
 $singBoxInstaller = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'assets\remote\sing-box-install.sh')
@@ -190,19 +190,19 @@ Assert-True ($anyTlsInstaller -match 'CapabilityBoundingSet=CAP_NET_BIND_SERVICE
 Assert-True ($anyTlsInstaller -notmatch '(?m)^User=root$') 'AnyTLS never runs as root'
 $certbotSetup = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'assets\remote\certbot-dns-setup.sh')
 Assert-True ($certbotSetup -match 'dns-cloudflare') 'Certbot uses Cloudflare DNS-01 plugin'
-Assert-True ($certbotSetup -match 'mxh-certbot-renew\.timer') 'Certbot renewal timer is installed'
+Assert-True ($certbotSetup -match 'may-vps-manager-certbot-renew\.timer') 'Certbot renewal timer is installed'
 Assert-True ($certbotSetup -match 'disable --now certbot\.timer') 'distribution Certbot timer is disabled to avoid duplicate renewal owners'
 Assert-True (([regex]::Matches($certbotSetup, '--no-random-sleep-on-renew')).Count -eq 2) 'Certbot deploy validation and timer rely on the systemd schedule instead of hidden random sleeps'
 Assert-True ($certbotSetup -notmatch 'echo\s+.*CLOUDFLARE_TOKEN') 'Certbot setup never prints the Cloudflare token'
 $certbotModuleSource = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'modules\42-CertbotDns.ps1')
-Assert-True ($certbotSetup -match '%\{local_ip\}' -and $certbotSetup -match 'VPSDEPLOY_CERTBOT_SAFE_ERROR_B64') 'Certbot preflight reports the actual Cloudflare API source address through a sanitized marker'
+Assert-True ($certbotSetup -match '%\{local_ip\}' -and $certbotSetup -match 'VPSMANAGER_CERTBOT_SAFE_ERROR_B64') 'Certbot preflight reports the actual Cloudflare API source address through a sanitized marker'
 Assert-True ($certbotSetup -match 'trap report_failure ERR' -and $certbotSetup -match "phase='certificate-renewal-dry-run'") 'Certbot setup reports a sanitized stage for failures after Cloudflare preflight'
 Assert-True ($certbotModuleSource -match 'SensitiveOutput -AllowFailure' -and $certbotModuleSource -match 'CERTBOT_SAFE_ERROR') 'Certbot module exposes only the sanitized remote stage error'
 $anyTlsApply = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'assets\remote\anytls-apply-config.sh')
 Assert-True ($anyTlsApply -match "rollback_needed='yes'") 'AnyTLS cutover arms automatic rollback'
 Assert-True ($anyTlsApply -match 'systemctl start xray\.service') 'AnyTLS cutover restores an originally active Xray service on failure'
 $migrationArm = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'assets\remote\protocol-migration-arm-rollback.sh')
-Assert-True ($migrationArm -match 'mxh-protocol-migration-rollback\.timer') 'protocol migration installs a VPS-side rollback timer'
+Assert-True ($migrationArm -match 'may-vps-manager-protocol-migration-rollback\.timer') 'protocol migration installs a VPS-side rollback timer'
 Assert-True ($migrationArm -match 'cp -a /etc/nftables\.conf') 'protocol migration backs up the source firewall'
 $deploymentBaselineArm = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'assets\remote\deployment-baseline-arm.sh')
 $deploymentBaselineRollback = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'assets\remote\deployment-baseline-rollback.sh')
@@ -216,11 +216,11 @@ Assert-True ($deploymentSnapshotDelete -match '\^\[0-9\]\{8\}-\[0-9\]\{6\}\$' -a
 Assert-True ($deploymentCommitSource -match "requiredModule = if .*AuditOnly.*audit.*ssh-cutover" -and $deploymentCommitSource -match "KIND = 'deployment-committed'") 'snapshot commit cannot bypass final audit or SSH cutover even through OnlyModule'
 $migrationCommit = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'assets\remote\protocol-migration-commit.sh')
 Assert-True ($migrationCommit -match 'FINAL_REALITY_ENABLED' -and $migrationCommit -match 'FINAL_ANYTLS_ENABLED') 'lifecycle commit applies explicit final service states'
-Assert-True ($migrationCommit -match 'systemctl stop mxh-protocol-migration-rollback\.timer') 'migration commit cancels rollback only after target validation'
+Assert-True ($migrationCommit -match 'systemctl stop may-vps-manager-protocol-migration-rollback\.timer') 'migration commit cancels rollback only after target validation'
 $lifecycleUninstall = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'assets\remote\protocol-lifecycle-uninstall.sh')
-Assert-True ($lifecycleUninstall -match 'systemctl is-enabled' -and $lifecycleUninstall -match 'VPSDEPLOY_PROTOCOL_UNINSTALLED') 'uninstall refuses active protocols and returns a success marker'
+Assert-True ($lifecycleUninstall -match 'systemctl is-enabled' -and $lifecycleUninstall -match 'VPSMANAGER_PROTOCOL_UNINSTALLED') 'uninstall refuses active protocols and returns a success marker'
 $backupPrune = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'assets\remote\protocol-backup-prune.sh')
-Assert-True ($backupPrune -match 'mxh-protocol-migration-rollback\.timer' -and $backupPrune -match 'protocol-lifecycle') 'backup cleanup protects active rollback and limits its remote scope'
+Assert-True ($backupPrune -match 'may-vps-manager-protocol-migration-rollback\.timer' -and $backupPrune -match 'protocol-lifecycle') 'backup cleanup protects active rollback and limits its remote scope'
 $komariMaintenance = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'assets\remote\maintenance-komari.sh')
 $agentUpgradeSection = [regex]::Match($komariMaintenance, '(?s)\n  AgentUpgrade\).*?\n    ;;').Value
 Assert-True (-not [string]::IsNullOrWhiteSpace($agentUpgradeSection) -and $agentUpgradeSection -notmatch '--version') 'Agent upgrade never invokes the unsupported version interface'
@@ -236,22 +236,22 @@ Assert-True ($localHttpsSetup -match 'listen 127\.0\.0\.1:\$\{VPS_PARAM_PORT\} s
 $baseSystem = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'assets\remote\base-system.sh')
 Assert-True ($baseSystem -match 'DPkg::Lock::Timeout=60' -and $baseSystem -match 'Waiting for apt/dpkg lock') 'remote apt operations wait and retry when apt/dpkg is locked'
 $finalValidationSource = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'modules\100-FinalValidation.ps1')
-Assert-True ($coreSource -match 'Invoke-MxhSocks5UdpDnsTest' -and $coreSource -match '\[byte\[\]\]\(5, 3, 0, 1' -and $coreSource -match 'UDP DNS 事务校验失败') 'isolated Mihomo validation performs a real SOCKS5 UDP ASSOCIATE DNS round trip'
-Assert-True ($finalValidationSource -match 'Invoke-MxhRealClientValidation' -and $coreSource -match "UdpDnsEndpoint =") 'Reality and AnyTLS final state records per-core HTTPS and UDP validation'
-Assert-True ($coreSource -match 'SKIP-IPV6-VALIDATION' -and $coreSource -match 'Get-MxhIpv6ValidationSkipRecord' -and $coreSource -match 'Ipv6Skips') 'unavailable local IPv6 validation can only be skipped through an explicit reusable private record'
+Assert-True ($coreSource -match 'Invoke-VpsSocks5UdpDnsTest' -and $coreSource -match '\[byte\[\]\]\(5, 3, 0, 1' -and $coreSource -match 'UDP DNS 事务校验失败') 'isolated Mihomo validation performs a real SOCKS5 UDP ASSOCIATE DNS round trip'
+Assert-True ($finalValidationSource -match 'Invoke-VpsRealClientValidation' -and $coreSource -match "UdpDnsEndpoint =") 'Reality and AnyTLS final state records per-core HTTPS and UDP validation'
+Assert-True ($coreSource -match 'SKIP-IPV6-VALIDATION' -and $coreSource -match 'Get-VpsIpv6ValidationSkipRecord' -and $coreSource -match 'Ipv6Skips') 'unavailable local IPv6 validation can only be skipped through an explicit reusable private record'
 Assert-True ($coreSource -match '选择外部受管 VPS 执行 IPv6 验收（推荐）' -and $coreSource -match '明确跳过本次 IPv6 验收（记录为未验证）' -and $coreSource -match "Status = 'SkippedByUser'") 'interactive IPv6 path failure offers an external probe or a recorded non-passing skip'
-Assert-True ($coreSource -match 'if \(\$Context\.NonInteractive\) \{ return \$null \}' -and $coreSource -match 'Resolve-MxhExternalValidationProbeContext') 'noninteractive validation cannot invent an IPv6 skip when no matching approval is pre-recorded'
+Assert-True ($coreSource -match 'if \(\$Context\.NonInteractive\) \{ return \$null \}' -and $coreSource -match 'Resolve-VpsExternalValidationProbeContext') 'noninteractive validation cannot invent an IPv6 skip when no matching approval is pre-recorded'
 Assert-True ($finalValidationSource -match '\$getEnabledPort' -and $finalValidationSource -match 'ANYTLS_PORT = & \$getEnabledPort ''AnyTlsPrimary''' -and $finalValidationSource -match 'LANDING_PORT = & \$getEnabledPort ''LandingShadowsocks''') 'final validation does not read optional protocol ports from disabled roles in legacy plans'
 Assert-True ($coreSource -match 'vendor\\test-cores\\windows-amd64' -and $coreSource -match "Status = 'SkippedByUser'" -and $coreSource -match '非交互模式不能跳过') 'bundled cores are mandatory unless an interactive user explicitly records a skip'
 Assert-True ($coreSource -match '\$stateKey=if\(\$Protocol -eq ''Reality''\)\{''ClientExports''\}' -and $coreSource -match '自动重新生成客户端导出后仍不可用') 'real validation regenerates legacy client export state before requiring per-family targets'
 Assert-True ($coreSource -notmatch 'Clash Verge\\verge-mihomo' -and $coreSource -notmatch 'CurrentVersion\\Uninstall') 'core resolution does not inspect Clash Verge files or uninstall registry entries'
-Assert-True ($coreSource -match 'function Set-VpsOpenSshPrivateKeyAccess' -and $coreSource -match "ssh-keygen\.exe" -and $coreSource -notmatch 'MXH_VPS_STRICT_LOCAL_ACL') 'local permission handling first delegates acceptance to OpenSSH in a dedicated private-key helper'
+Assert-True ($coreSource -match 'function Set-VpsOpenSshPrivateKeyAccess' -and $coreSource -match "ssh-keygen\.exe" -and $coreSource -notmatch 'MAY_VPS_MANAGER_STRICT_LOCAL_ACL') 'local permission handling first delegates acceptance to OpenSSH in a dedicated private-key helper'
 Assert-True ($coreSource -match "icacls\.exe" -and $coreSource -match "'/inheritance:r'" -and $coreSource -match "'/grant:r'" -and $coreSource -notmatch "'/T'") 'OpenSSH key ACL fallback targets one literal private-key file and never recurses into an archive'
-Assert-True ($coreSource -notmatch 'Get-VpsOperationalSshKeyPath' -and $coreSource -notmatch '\.ssh\\mxh-vps-deploy') 'managed SSH keys run directly from the selected archive without a second operational copy'
-$operationsSource = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'src\VpsDeploy.Operations.ps1')
-Assert-True ($operationsSource -match 'Invoke-MxhRealClientValidation.+Reality' -and $operationsSource -match 'Invoke-MxhShadowsocksRealValidation' -and $operationsSource -match 'Invoke-MxhShadowsocksExternalValidation') 'controlled upgrades reuse full real-protocol validation'
-Assert-True (([regex]::Matches($operationsSource, 'Invoke-MxhRealClientValidation -Context \$(?:candidate|Context) -Protocol (?:Reality|AnyTLS)')).Count -ge 4 -and ([regex]::Matches($operationsSource, 'Invoke-MxhShadowsocksRealValidation -Context \$(?:candidate|Context)')).Count -ge 2 -and ([regex]::Matches($operationsSource, 'Invoke-MxhShadowsocksExternalValidation -Context \$(?:candidate|Context)')).Count -ge 2) 'credential rotation and controlled upgrades require both local and trusted-entry Shadowsocks acceptance'
-$migrationSourceText = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'src\VpsDeploy.Migration.ps1')
+Assert-True ($coreSource -notmatch 'Get-VpsOperationalSshKeyPath' -and $coreSource -notmatch '\.ssh\\may-vps-manager') 'managed SSH keys run directly from the selected archive without a second operational copy'
+$operationsSource = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'src\VpsManager.Operations.ps1')
+Assert-True ($operationsSource -match 'Invoke-VpsRealClientValidation.+Reality' -and $operationsSource -match 'Invoke-VpsShadowsocksRealValidation' -and $operationsSource -match 'Invoke-VpsShadowsocksExternalValidation') 'controlled upgrades reuse full real-protocol validation'
+Assert-True (([regex]::Matches($operationsSource, 'Invoke-VpsRealClientValidation -Context \$(?:candidate|Context) -Protocol (?:Reality|AnyTLS)')).Count -ge 4 -and ([regex]::Matches($operationsSource, 'Invoke-VpsShadowsocksRealValidation -Context \$(?:candidate|Context)')).Count -ge 2 -and ([regex]::Matches($operationsSource, 'Invoke-VpsShadowsocksExternalValidation -Context \$(?:candidate|Context)')).Count -ge 2) 'credential rotation and controlled upgrades require both local and trusted-entry Shadowsocks acceptance'
+$migrationSourceText = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'src\VpsManager.Migration.ps1')
 Assert-True ($migrationSourceText -match 'if \(\$module\.Id -in @\(\$Context\.Plan\.Migration\.ModuleIds\)\)') 'migration rollback resets every selected migration module before a retry'
 Assert-True ($coreSource -match '默认值：\$Default（直接按 Enter/回车采用）' -and $coreSource -match '默认值：\{0\}（直接按 Enter/回车采用）' -and $coreSource -match '默认项：\{0\}（直接按 Enter/回车采用）' -and $coreSource -match "Read-Host '请输入'" -and $coreSource -match "Read-Host '请选择'") 'text, yes/no, and menu inputs render defaults on helper lines and keep the input line short'
 Assert-True ($coreSource -notmatch 'b/back 均按普通内容处理') 'new-user navigation banner does not mention unsupported-looking b/back aliases'
@@ -306,7 +306,7 @@ if ($pythonCommand) {
         $targetAuditPythonPath, 'example.edu', '5', '0', '15', 'true', 'true', 'true', 'true', $targetAuditFixtureRoot
     ) -TimeoutSeconds 30
     Assert-True ($targetMetricResult.ExitCode -eq 0) 'target audit synthetic metric fixture executes'
-    $targetMetricMatch = [regex]::Match($targetMetricResult.StdOut, 'VPSDEPLOY_TARGET_JSON_B64=([A-Za-z0-9+/=]+)')
+    $targetMetricMatch = [regex]::Match($targetMetricResult.StdOut, 'VPSMANAGER_TARGET_JSON_B64=([A-Za-z0-9+/=]+)')
     Assert-True $targetMetricMatch.Success 'target audit synthetic metric result is returned'
     $targetMetric = ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($targetMetricMatch.Groups[1].Value)) | ConvertFrom-Json -AsHashtable)
     Assert-True ([Math]::Abs([double]$targetMetric.tcp_connect_median_ms - 7.0) -lt 0.01) 'target audit computes TCP connect median after subtracting DNS'
@@ -316,7 +316,7 @@ if ($pythonCommand) {
 }
 $importSsh = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'assets\remote\existing-vps-import-ssh-keyonly.sh')
 Assert-True ($importSsh -match 'PasswordAuthentication no' -and $importSsh -match 'PubkeyAuthentication yes') 'optional existing-VPS key-only hardening remains available'
-Assert-True ((Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'src\VpsDeploy.Import.ps1')) -match 'EnforceKeyOnlySsh') 'existing VPS import explicitly records whether SSH authentication is preserved or hardened'
+Assert-True ((Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'src\VpsManager.Import.ps1')) -match 'EnforceKeyOnlySsh') 'existing VPS import explicitly records whether SSH authentication is preserved or hardened'
 
 Write-Host '== Supported operating systems and SSH port strategy ==' -ForegroundColor Cyan
 Assert-True (Test-VpsSupportedOsRelease -Id debian -VersionId 12) 'Debian 12 is an explicitly supported release'
@@ -383,7 +383,7 @@ Assert-True (& $coreModule { param($Context) Test-VpsManagedAdminPassword -Conte
 $finalValidationSource = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'modules\100-FinalValidation.ps1')
 Assert-True ($finalValidationSource -match 'Test-VpsImportedAdminSudoPolicy' -and $finalValidationSource -match '未验证未知密码本身') 'imported admin validation checks key login and sudo policy without claiming to know the password'
 $bootstrapSource = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'assets\remote\bootstrap-access.sh')
-Assert-True ($bootstrapSource -match '00-00-mxh-bootstrap-access\.conf' -and $bootstrapSource -match 'VPSDEPLOY_BOOTSTRAP_SSH_CONFIG=updated') 'password bootstrap can enable public-key authentication on provider images that disable it'
+Assert-True ($bootstrapSource -match '00-00-may-vps-manager-bootstrap-access\.conf' -and $bootstrapSource -match 'VPSMANAGER_BOOTSTRAP_SSH_CONFIG=updated') 'password bootstrap can enable public-key authentication on provider images that disable it'
 Assert-True ($bootstrapSource -match 'AuthorizedKeysFile \.ssh/authorized_keys' -and $bootstrapSource -match 'AuthenticationMethods any') 'bootstrap drop-in restores a standard root public-key authentication path'
 Assert-True ($bootstrapSource -match 'restore_managed' -and $bootstrapSource -match 'sshd -t' -and $bootstrapSource -match 'systemctl reload ssh\.service') 'bootstrap SSH compatibility change validates and rolls back before continuing'
 $bootstrapCommand = & $coreModule { New-VpsBootstrapAccessCommand -PublicKey 'ssh-ed25519 AAAA fixture' }
@@ -453,20 +453,20 @@ Assert-True (& $coreModule { param($PublicKey) Test-VpsSupportedSshPublicKey -Pu
 Assert-True (-not (& $coreModule { Test-VpsSupportedSshPublicKey -PublicKey 'not-an-ssh-key' })) 'bootstrap rejects malformed SSH public key text'
 [IO.Directory]::Delete($keyReuseRoot, $true)
 
-$oldLatest = [Environment]::GetEnvironmentVariable('MXH_VPS_TEST_XRAY_LATEST')
+$oldLatest = [Environment]::GetEnvironmentVariable('MAY_VPS_MANAGER_TEST_XRAY_LATEST')
 try {
-    [Environment]::SetEnvironmentVariable('MXH_VPS_TEST_XRAY_LATEST','99.1.2')
+    [Environment]::SetEnvironmentVariable('MAY_VPS_MANAGER_TEST_XRAY_LATEST','99.1.2')
     $resolvedLatest = & $coreModule { param($Root) Resolve-VpsXrayVersion -ProjectRoot $Root -Channel LatestStable } $ProjectRoot
     Assert-True ($resolvedLatest -eq '99.1.2') 'latest-stable Xray channel resolves and stores an exact version'
     $resolvedFixed = & $coreModule { param($Root) Resolve-VpsXrayVersion -ProjectRoot $Root -Channel FixedVerified } $ProjectRoot
     Assert-True ($resolvedFixed -eq '26.3.27') 'fixed verified Xray channel remains available'
 }
-finally { [Environment]::SetEnvironmentVariable('MXH_VPS_TEST_XRAY_LATEST',$oldLatest) }
+finally { [Environment]::SetEnvironmentVariable('MAY_VPS_MANAGER_TEST_XRAY_LATEST',$oldLatest) }
 
 Write-Host '== Client export fixture ==' -ForegroundColor Cyan
-$singleStackNodeName = & $coreModule { Get-MxhAddressFamilyNodeName -BaseName 'Example-US.Entry' -AddressFamily IPv4 -DualStack $false }
-$dualStackIpv4Name = & $coreModule { Get-MxhAddressFamilyNodeName -BaseName 'Example-US.Entry' -AddressFamily IPv4 -DualStack $true }
-$dualStackIpv6Name = & $coreModule { Get-MxhAddressFamilyNodeName -BaseName 'Example-US.Entry' -AddressFamily IPv6 -DualStack $true }
+$singleStackNodeName = & $coreModule { Get-VpsAddressFamilyNodeName -BaseName 'Example-US.Entry' -AddressFamily IPv4 -DualStack $false }
+$dualStackIpv4Name = & $coreModule { Get-VpsAddressFamilyNodeName -BaseName 'Example-US.Entry' -AddressFamily IPv4 -DualStack $true }
+$dualStackIpv6Name = & $coreModule { Get-VpsAddressFamilyNodeName -BaseName 'Example-US.Entry' -AddressFamily IPv6 -DualStack $true }
 Assert-True ($singleStackNodeName -eq 'Example-US.Entry') 'single-stack client node keeps the exact user-entered name'
 Assert-True ($dualStackIpv4Name -eq 'Example-US.Entry-IPv4' -and $dualStackIpv6Name -eq 'Example-US.Entry-IPv6') 'dual-stack client nodes add explicit IPv4 and IPv6 suffixes'
 $fixtureRoot = Join-Path $ProjectRoot '.test-output\client-export'
@@ -509,24 +509,24 @@ Assert-True (@($singBoxFixture.outbounds.tag) -contains 'Example-US.Entry-IPv4' 
 Assert-True ((Get-Content -Raw -LiteralPath (Join-Path $fixtureRoot 'client-exports\mihomo-test-primary.yaml')) -match 'xtls-rprx-vision') 'Mihomo Vision profile generated'
 Assert-True (@($fixtureContext.State.ClientExports.ValidationTargets).Count -eq 4) 'Reality exports cover primary/backup and IPv4/IPv6 independently'
 Assert-True ($fixtureContext.State.ClientExports.CoreValidation.mihomo.Status -eq 'Ready' -and $fixtureContext.State.ClientExports.CoreValidation['sing-box'].Status -eq 'Ready') 'Reality export requires both bundled stable cores'
-$serverConfig = New-MxhXrayServerConfig -Context $fixtureContext
+$serverConfig = New-VpsXrayServerConfig -Context $fixtureContext
 $serverConfigRoundTrip = $serverConfig | ConvertTo-Json -Depth 30 | ConvertFrom-Json
 Assert-True (@($serverConfigRoundTrip.inbounds).Count -eq 4) 'Reality server creates independent IPv4 and IPv6 listeners for both ports'
-Assert-True ('0.0.0.0' -in @($serverConfigRoundTrip.inbounds.listen) -and '2001:db8::10' -in @($serverConfigRoundTrip.inbounds.listen)) 'Reality listener addresses include explicit IPv4 wildcard and configured IPv6 address'
+Assert-True ($fixtureContext.Plan.Server.IPv4 -in @($serverConfigRoundTrip.inbounds.listen) -and '0.0.0.0' -notin @($serverConfigRoundTrip.inbounds.listen) -and '2001:db8::10' -in @($serverConfigRoundTrip.inbounds.listen)) 'Reality listener addresses include only configured IPv4 and configured IPv6 address'
 Assert-True (@($serverConfigRoundTrip.routing.rules).Count -eq 1) 'Xray routing rules remain a JSON array with one rule'
 Assert-True ($serverConfigRoundTrip.routing.rules[0].outboundTag -eq 'block') 'Xray IPv6 egress block rule preserved'
 Assert-True ('::/0' -in @($serverConfigRoundTrip.routing.rules[0].ip)) 'Xray IPv6 destination block covers all IPv6 addresses'
 $directOutbound = @($serverConfigRoundTrip.outbounds | Where-Object { $_.tag -eq 'direct' })[0]
 Assert-True ($directOutbound.settings.domainStrategy -eq 'ForceIPv4') 'Reality ForceIpv4Egress forces IPv4 on the website outbound'
-& $coreModule { param($Plan) Assert-MxhExpectedEgressFamily -Plan $Plan -Protocol Reality -Egress '192.0.2.20' -Label 'fixture' } $fixtureContext.Plan
+& $coreModule { param($Plan) Assert-VpsExpectedEgressFamily -Plan $Plan -Protocol Reality -Egress '192.0.2.20' -Label 'fixture' } $fixtureContext.Plan
 Assert-True $true 'Reality IPv4 egress acceptance passes when enforced'
 $ipv6EgressRejected = $false
 try {
-    & $coreModule { param($Plan) Assert-MxhExpectedEgressFamily -Plan $Plan -Protocol Reality -Egress '2001:db8::20' -Label 'fixture' } $fixtureContext.Plan
+    & $coreModule { param($Plan) Assert-VpsExpectedEgressFamily -Plan $Plan -Protocol Reality -Egress '2001:db8::20' -Label 'fixture' } $fixtureContext.Plan
 } catch { $ipv6EgressRejected = $true }
 Assert-True $ipv6EgressRejected 'Reality validation rejects IPv6 egress when ForceIpv4Egress is enabled'
 $optOutPlan = [ordered]@{ Reality = [ordered]@{ ForceIpv4Egress = $false } }
-& $coreModule { param($Plan) Assert-MxhExpectedEgressFamily -Plan $Plan -Protocol Reality -Egress '2001:db8::20' -Label 'fixture' } $optOutPlan
+& $coreModule { param($Plan) Assert-VpsExpectedEgressFamily -Plan $Plan -Protocol Reality -Egress '2001:db8::20' -Label 'fixture' } $optOutPlan
 Assert-True $true 'explicit IPv6 egress opt-out remains supported'
 $localRealityPlan = [ordered]@{
     Reality = [ordered]@{
@@ -536,7 +536,7 @@ $localRealityPlan = [ordered]@{
         TargetAddress = '127.0.0.1:8443'
     }
 }
-$localRealityTarget = Get-MxhRealityTargetSettings -Plan $localRealityPlan
+$localRealityTarget = Get-VpsRealityTargetSettings -Plan $localRealityPlan
 Assert-True ($localRealityTarget.Mode -eq 'LocalOwnedTls') 'local Reality target mode is preserved'
 Assert-True ($localRealityTarget.TargetAddress -eq '127.0.0.1:8443') 'local Reality target never loops to public 443'
 Assert-True ($localRealityTarget.ServerName -eq 'portal.example.invalid') 'local Reality SNI uses owned domain'
@@ -548,8 +548,8 @@ $replacementRealityPlan = [ordered]@{
         TargetAddress = 'old.example.invalid:443'
     }
 }
-Set-MxhRealityExternalTarget -Plan $replacementRealityPlan -Target 'new.example.invalid'
-$replacementRealityTarget = Get-MxhRealityTargetSettings -Plan $replacementRealityPlan
+Set-VpsRealityExternalTarget -Plan $replacementRealityPlan -Target 'new.example.invalid'
+$replacementRealityTarget = Get-VpsRealityTargetSettings -Plan $replacementRealityPlan
 Assert-True ($replacementRealityTarget.ServerName -eq 'new.example.invalid') 'replacement Reality target updates client server name'
 Assert-True ($replacementRealityTarget.TargetAddress -eq 'new.example.invalid:443') 'replacement Reality target updates server destination'
 $singleStackRealityContext = [pscustomobject]@{
@@ -561,11 +561,11 @@ $singleStackRealityContext = [pscustomobject]@{
     }
     Secrets = $fixtureContext.Secrets
 }
-$singleStackRealityProfile = New-MxhMihomoProfileText -Context $singleStackRealityContext -ServerPort 443 -MixedPort 17890 -AddressFamily IPv4
+$singleStackRealityProfile = New-VpsMihomoProfileText -Context $singleStackRealityContext -ServerPort 443 -MixedPort 17890 -AddressFamily IPv4
 Assert-True ($singleStackRealityProfile -match "name: 'Example-US.Single'" -and $singleStackRealityProfile -notmatch 'Example-US.Single-IPv4') 'single-stack Reality profile does not append an IPv4 suffix'
 $legacyRealityPlan = [ordered]@{ Reality = [ordered]@{ Target = 'legacy.example.invalid' } }
-Set-MxhRealityExternalTarget -Plan $legacyRealityPlan -Target 'legacy-new.example.invalid'
-$legacyRealityTarget = Get-MxhRealityTargetSettings -Plan $legacyRealityPlan
+Set-VpsRealityExternalTarget -Plan $legacyRealityPlan -Target 'legacy-new.example.invalid'
+$legacyRealityTarget = Get-VpsRealityTargetSettings -Plan $legacyRealityPlan
 Assert-True ($legacyRealityTarget.ServerName -eq 'legacy-new.example.invalid') 'legacy Reality replacement keeps client compatibility'
 Assert-True ($legacyRealityTarget.TargetAddress -eq 'legacy-new.example.invalid:443') 'legacy Reality replacement keeps server compatibility'
 [IO.Directory]::Delete($fixtureRoot, $true)
@@ -606,7 +606,7 @@ $landingContext = [pscustomobject]@{
     LogPath = (Join-Path $landingFixtureRoot 'test.log')
     DryRun = $false
 }
-$serverConfig = New-MxhShadowsocksServerConfig -Context $landingContext
+$serverConfig = New-VpsShadowsocksServerConfig -Context $landingContext
 Assert-True (@($serverConfig.inbounds[0].users).Count -eq 2) 'SS2022 server has two users'
 Assert-True (@($serverConfig.outbounds).Count -eq 2) 'landing server has IPv4 and IPv6 direct outbounds'
 Assert-True ($serverConfig.outbounds[1].inet6_bind_address -eq '2001:db8::20') 'IPv6 outbound binds configured address'
@@ -641,22 +641,22 @@ $singleStackLandingContext = [pscustomobject]@{
     }
     Secrets = $landingContext.Secrets
 }
-$singleStackLandingProfile = New-MxhLandingMihomoProfileText -Context $singleStackLandingContext -MixedPort 17897
+$singleStackLandingProfile = New-VpsLandingMihomoProfileText -Context $singleStackLandingContext -MixedPort 17897
 Assert-True ($singleStackLandingProfile -match "name: 'Example-US.SingleLanding'" -and $singleStackLandingProfile -notmatch 'Example-US.SingleLanding-IPv4') 'single-stack Shadowsocks profile does not append an IPv4 suffix'
 [IO.Directory]::Delete($landingFixtureRoot, $true)
 
 Write-Host '== AnyTLS trusted TLS and ECH fixture ==' -ForegroundColor Cyan
-$generatedPadding = @(New-MxhAnyTlsPaddingScheme)
+$generatedPadding = @(New-VpsAnyTlsPaddingScheme)
 Assert-True ($generatedPadding.Count -eq 9) 'per-instance AnyTLS padding has stop plus packet 0-7 rules'
 Assert-True ($generatedPadding[0] -eq 'stop=8') 'conservative AnyTLS padding stops after the initial packet window'
 Assert-True (@($generatedPadding | Where-Object { $_ -notmatch '^(?:stop=8|[0-7]=[0-9,c-]+)$' }).Count -eq 0) 'generated AnyTLS padding uses valid restricted syntax'
 $paddingNumbers = @([regex]::Matches(($generatedPadding -join ','), '\d+') | ForEach-Object { [int]$_.Value })
 Assert-True (($paddingNumbers | Measure-Object -Maximum).Maximum -le 1100) 'generated AnyTLS padding stays below conservative plaintext maximum'
-$legacyPadding = @(Get-MxhAnyTlsPaddingScheme -Plan ([ordered]@{ AnyTls = [ordered]@{} }))
+$legacyPadding = @(Get-VpsAnyTlsPaddingScheme -Plan ([ordered]@{ AnyTls = [ordered]@{} }))
 Assert-True ($legacyPadding[2] -eq '1=100-400') 'legacy AnyTLS plans fall back to the official padding scheme'
 $fakeEchConfig = "-----BEGIN ECH CONFIGS-----`nQUJDRA==`n-----END ECH CONFIGS-----`n"
 $fakeEchKeys = "-----BEGIN ECH KEYS-----`nRUZHSA==`n-----END ECH KEYS-----`n"
-$parsedEch = ConvertFrom-MxhEchKeyPairText -Text ($fakeEchConfig + $fakeEchKeys)
+$parsedEch = ConvertFrom-VpsEchKeyPairText -Text ($fakeEchConfig + $fakeEchKeys)
 Assert-True ($parsedEch.ClientConfigBase64 -eq 'QUJDRA==') 'ECH client base64 is extracted without headers'
 $anyTlsContext = [pscustomobject]@{
     Plan = [ordered]@{
@@ -682,26 +682,26 @@ $anyTlsContext = [pscustomobject]@{
 }
 $anyTlsValidationMetadata = & $coreModule {
     param($target, $plan)
-    Get-MxhValidationTargetMetadata -Target $target -Protocol AnyTLS -Plan $plan
+    Get-VpsValidationTargetMetadata -Target $target -Protocol AnyTLS -Plan $plan
 } ([ordered]@{ AddressFamily = 'IPv4'; MixedPort = 17895 }) $anyTlsContext.Plan
 Assert-True ($anyTlsValidationMetadata.Entry -eq 'primary' -and $anyTlsValidationMetadata.ServerPort -eq 443) 'AnyTLS real validation defaults missing Reality-only Entry and ServerPort fields safely'
 $realityValidationPlan = [ordered]@{ Ports = [ordered]@{ XrayPrimary = 443; AnyTlsPrimary = 8443 } }
 $realityValidationMetadata = & $coreModule {
     param($target, $plan)
-    Get-MxhValidationTargetMetadata -Target $target -Protocol Reality -Plan $plan
+    Get-VpsValidationTargetMetadata -Target $target -Protocol Reality -Plan $plan
 } ([ordered]@{ Entry = 'backup'; AddressFamily = 'IPv6'; ServerPort = 30443 }) $realityValidationPlan
 Assert-True ($realityValidationMetadata.Entry -eq 'backup' -and $realityValidationMetadata.ServerPort -eq 30443) 'Reality real validation preserves explicit entry and server port metadata'
-$anyTlsServerConfig = New-MxhAnyTlsServerConfig -Context $anyTlsContext
+$anyTlsServerConfig = New-VpsAnyTlsServerConfig -Context $anyTlsContext
 $anyTlsRoundTrip = $anyTlsServerConfig | ConvertTo-Json -Depth 30 | ConvertFrom-Json
 Assert-True ($anyTlsRoundTrip.inbounds[0].type -eq 'anytls') 'AnyTLS server inbound generated'
 Assert-True ($anyTlsRoundTrip.inbounds[0].tls.min_version -eq '1.3') 'AnyTLS requires TLS 1.3'
 Assert-True ($anyTlsRoundTrip.inbounds[0].tls.ech.enabled) 'AnyTLS server ECH enabled'
 Assert-True ((@($anyTlsRoundTrip.inbounds[0].padding_scheme) -join "`n") -eq ($generatedPadding -join "`n")) 'AnyTLS server preserves the per-instance padding scheme'
 Assert-True (@($anyTlsRoundTrip.route.rules).Count -eq 1) 'AnyTLS IPv4-only rule remains an array'
-$anyTlsClient = New-MxhAnyTlsClientOutbound -Context $anyTlsContext -Server '192.0.2.40' -Tag 'anytls-out'
+$anyTlsClient = New-VpsAnyTlsClientOutbound -Context $anyTlsContext -Server '192.0.2.40' -Tag 'anytls-out'
 Assert-True ($anyTlsClient.tls.ech.enabled) 'sing-box AnyTLS client ECH enabled'
 Assert-True (-not $anyTlsClient.tls.Contains('insecure')) 'sing-box AnyTLS client does not disable certificate verification'
-$anyTlsMihomo = New-MxhAnyTlsMihomoProfileText -Context $anyTlsContext -MixedPort 17894
+$anyTlsMihomo = New-VpsAnyTlsMihomoProfileText -Context $anyTlsContext -MixedPort 17894
 Assert-True ($anyTlsMihomo -match 'type: anytls') 'Mihomo AnyTLS profile generated'
 Assert-True ($anyTlsMihomo -match "name: 'Example-US.AnyTLS-IPv4'" -and $anyTlsMihomo -notmatch 'Example-US.AnyTLS-AnyTLS') 'dual-stack AnyTLS name uses only the address-family suffix'
 Assert-True ($anyTlsMihomo -match 'skip-cert-verify: false') 'Mihomo AnyTLS keeps certificate verification enabled'
@@ -715,7 +715,7 @@ $singleStackAnyTlsContext = [pscustomobject]@{
     }
     Secrets = $anyTlsContext.Secrets
 }
-$singleStackAnyTlsProfile = New-MxhAnyTlsMihomoProfileText -Context $singleStackAnyTlsContext -MixedPort 17896 -AddressFamily IPv4
+$singleStackAnyTlsProfile = New-VpsAnyTlsMihomoProfileText -Context $singleStackAnyTlsContext -MixedPort 17896 -AddressFamily IPv4
 Assert-True ($singleStackAnyTlsProfile -match "name: 'Example-US.Single'" -and $singleStackAnyTlsProfile -notmatch 'Example-US.Single-(?:AnyTLS|IPv4)') 'single-stack AnyTLS profile keeps the exact user-entered name without protocol or IPv4 suffixes'
 
 Write-Host '== Bidirectional protocol migration planning ==' -ForegroundColor Cyan
@@ -736,7 +736,7 @@ $migrationCases = @(
     @{ Source = $shadowsocksSource; Path = $shadowsocksSourcePath; Target = 'AnyTlsEntry'; Port = 443 }
 )
 $migrationPlans = foreach ($case in $migrationCases) {
-    New-MxhProtocolMigrationPlan -SourcePlan $case.Source -SourcePlanPath $case.Path `
+    New-VpsProtocolMigrationPlan -SourcePlan $case.Source -SourcePlanPath $case.Path `
         -TargetRole $case.Target -TargetServicePort $case.Port `
         -RealityTargetMode ExternalAudited -RealityTarget 'target.example.invalid' `
         -RealityServerName 'target.example.invalid' -RealityTargetAddress 'target.example.invalid:443' `
@@ -771,14 +771,14 @@ Assert-True (($migrationPlans | Where-Object Role -eq 'ShadowsocksLanding').Coun
 Assert-True (@($migrationPlans | Where-Object Role -eq 'AnyTlsEntry' | Where-Object { [string]$_.AnyTls.SingBoxVersion -ne '1.14.0' }).Count -eq 0) 'AnyTLS migration replaces a legacy source version with the current pinned sing-box version'
 Assert-True (@($migrationPlans | Where-Object Role -eq 'ShadowsocksLanding' | Where-Object { [string]$_.Shadowsocks.SingBoxVersion -ne '1.14.0' }).Count -eq 0) 'Shadowsocks migration replaces a legacy source version with the current pinned sing-box version'
 Assert-True (@($migrationPlans | Where-Object Role -eq 'ShadowsocksLanding' | Where-Object { 'migration-shadowsocks-probe' -notin $_.Migration.ModuleIds }).Count -eq 0) 'every Shadowsocks migration requires a trusted-entry external probe'
-$migrationSourceText = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'src\VpsDeploy.Migration.ps1')
+$migrationSourceText = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'src\VpsManager.Migration.ps1')
 Assert-True ($migrationSourceText -match '-SingBoxVersion \(\[string\]\$versions\.sing_box\.version\)') 'interactive migration planning always passes the pinned sing-box version into the new plan'
-$localRealityMigrationIds = @(Get-MxhMigrationModuleIds -TargetRole RealityEntry -RealityTargetMode LocalOwnedTls)
+$localRealityMigrationIds = @(Get-VpsMigrationModuleIds -TargetRole RealityEntry -RealityTargetMode LocalOwnedTls)
 Assert-True ('certbot-dns' -in $localRealityMigrationIds -and 'local-https-target' -in $localRealityMigrationIds) 'local Reality migration includes certificate and loopback HTTPS modules'
 Assert-True ('target-audit' -notin $localRealityMigrationIds) 'local Reality migration excludes external target audit'
 
 Write-Host '== Protocol lifecycle inventory and state transitions ==' -ForegroundColor Cyan
-$standbyAnyTls = New-MxhProtocolMigrationPlan -SourcePlan $realitySource -SourcePlanPath $realitySourcePath `
+$standbyAnyTls = New-VpsProtocolMigrationPlan -SourcePlan $realitySource -SourcePlanPath $realitySourcePath `
     -TargetRole AnyTlsEntry -Operation InstallStandby -TargetServicePort 443 `
     -AnyTlsServerName 'edge.example.invalid' -EchPublicName 'www.example.invalid' `
     -SingBoxVersion '1.14.0' `
@@ -790,14 +790,14 @@ Assert-True ($standbyAnyTls.ProtocolInventory.AnyTlsEntry.Installed -and -not $s
 Assert-True ($standbyAnyTls.Migration.ValidationInventory.AnyTlsEntry.Enabled) 'standby protocol is temporarily enabled for real validation'
 Assert-True ($standbyAnyTls.Migration.FinalRole -eq 'RealityEntry') 'standby install restores the original primary role'
 
-$enableAnyTls = New-MxhProtocolLifecyclePlan -SourcePlan $standbyAnyTls -SourcePlanPath $realitySourcePath `
+$enableAnyTls = New-VpsProtocolLifecyclePlan -SourcePlan $standbyAnyTls -SourcePlanPath $realitySourcePath `
     -SourceInventory $standbyAnyTls.ProtocolInventory -TargetRole AnyTlsEntry -Operation Enable
 Assert-True ($enableAnyTls.Migration.FinalInventory.AnyTlsEntry.Enabled) 'enabling installed AnyTLS marks it enabled'
 Assert-True (-not $enableAnyTls.Migration.FinalInventory.RealityEntry.Enabled) 'enabling AnyTLS disables conflicting Reality without uninstalling it'
 Assert-True ($enableAnyTls.Migration.FinalInventory.RealityEntry.Installed) 'entry switch preserves Reality installation'
 Assert-True ('protocol-lifecycle-state' -in $enableAnyTls.Migration.ModuleIds -and 'sing-box-anytls' -notin $enableAnyTls.Migration.ModuleIds) 'switching installed protocols does not reinstall the target'
 
-$uninstallReality = New-MxhProtocolLifecyclePlan -SourcePlan $enableAnyTls -SourcePlanPath $realitySourcePath `
+$uninstallReality = New-VpsProtocolLifecyclePlan -SourcePlan $enableAnyTls -SourcePlanPath $realitySourcePath `
     -SourceInventory $enableAnyTls.Migration.FinalInventory -TargetRole RealityEntry -Operation Uninstall
 Assert-True (-not $uninstallReality.Migration.FinalInventory.RealityEntry.Installed) 'uninstall removes the disabled protocol from final inventory'
 Assert-True ($uninstallReality.Migration.FinalInventory.AnyTlsEntry.Enabled) 'uninstall leaves the active peer entry enabled'
@@ -805,7 +805,7 @@ Assert-True ('protocol-lifecycle-uninstall' -in $uninstallReality.Migration.Modu
 Assert-True ('protocol-lifecycle-final-firewall' -in $uninstallReality.Migration.ModuleIds) 'uninstall plan performs final firewall convergence before commit'
 $activeUninstallRejected = $false
 try {
-    New-MxhProtocolLifecyclePlan -SourcePlan $enableAnyTls -SourcePlanPath $realitySourcePath `
+    New-VpsProtocolLifecyclePlan -SourcePlan $enableAnyTls -SourcePlanPath $realitySourcePath `
         -SourceInventory $enableAnyTls.Migration.FinalInventory -TargetRole AnyTlsEntry -Operation Uninstall | Out-Null
 }
 catch { $activeUninstallRejected = $_.Exception.Message -match '只能卸载' }
@@ -814,18 +814,18 @@ Assert-True $activeUninstallRejected 'active protocols cannot be uninstalled dir
 $realityToSs = @($migrationPlans | Where-Object { $_.Migration.SourceRole -eq 'RealityEntry' -and $_.Migration.TargetRole -eq 'ShadowsocksLanding' })[0]
 Assert-True ($realityToSs.Migration.FinalInventory.RealityEntry.Enabled -and $realityToSs.Migration.FinalInventory.ShadowsocksLanding.Enabled) 'Shadowsocks can run concurrently with the entry protocol'
 $firewallFixtureState = [ordered]@{ BootstrapSshRemoved = $true }
-$firewallParameters = Get-MxhProtocolFirewallParameters -Plan $realityToSs -State $firewallFixtureState -Inventory $realityToSs.Migration.FinalInventory
+$firewallParameters = Get-VpsProtocolFirewallParameters -Plan $realityToSs -State $firewallFixtureState -Inventory $realityToSs.Migration.FinalInventory
 Assert-True ([string]$firewallParameters.TCP_PORTS -match '443' -and [string]$firewallParameters.TCP_PORTS -match [string]$realityToSs.Ports.XrayBackup) 'concurrent firewall retains Reality primary and rescue ports'
 Assert-True ([string]$firewallParameters.RESTRICTED_PORT -eq [string]$realityToSs.Ports.LandingShadowsocks) 'concurrent firewall keeps Shadowsocks as the restricted TCP and UDP port'
 $standaloneBaseline = [ordered]@{ Mode = 'BaselineOnly'; BandwidthMbps = $null; ReferenceRttMs = $null }
-$networkOnlyPlan = New-MxhNetworkTuningPlan -SourcePlan $realitySource -SourcePlanPath $realitySourcePath `
+$networkOnlyPlan = New-VpsNetworkTuningPlan -SourcePlan $realitySource -SourcePlanPath $realitySourcePath `
     -TuningRole RealityEntry -NetworkTuning $standaloneBaseline
 Assert-True ($networkOnlyPlan.Migration.Operation -eq 'NetworkTune') 'standalone network tuning uses a dedicated lifecycle operation'
 Assert-True ('network-tuning' -in $networkOnlyPlan.Migration.ModuleIds) 'standalone network tuning includes the tuning module'
 Assert-True ('nftables-transition' -notin $networkOnlyPlan.Migration.ModuleIds -and 'protocol-lifecycle-final-firewall' -notin $networkOnlyPlan.Migration.ModuleIds) 'standalone network tuning does not rewrite the firewall'
 Assert-True ($networkOnlyPlan.NetworkTuning.Mode -eq 'BaselineOnly' -and $null -eq $networkOnlyPlan.NetworkTuning.ReferenceRttMs) 'baseline network tuning requires no RTT'
 
-$clearCommandResult = & (Get-Module VpsDeploy.Core) {
+$clearCommandResult = & (Get-Module VpsManager.Core) {
     [ordered]@{
         Clear = Test-VpsClearCommand ' clear '
         Cls = Test-VpsClearCommand 'CLS'
@@ -835,9 +835,9 @@ $clearCommandResult = & (Get-Module VpsDeploy.Core) {
 }
 Assert-True ($clearCommandResult.Clear -and $clearCommandResult.Cls) 'clear and cls are exact global clear commands'
 Assert-True (-not $clearCommandResult.BreadCloud -and -not $clearCommandResult.Clearwater) 'clear command never uses prefix matching'
-$helpCommandResult=&(Get-Module VpsDeploy.Core){[ordered]@{Help=Test-VpsHelpCommand ' help ';Short=Test-VpsHelpCommand 'H';Host=Test-VpsHelpCommand 'Hetzner'}}
+$helpCommandResult=&(Get-Module VpsManager.Core){[ordered]@{Help=Test-VpsHelpCommand ' help ';Short=Test-VpsHelpCommand 'H';Host=Test-VpsHelpCommand 'Hetzner'}}
 Assert-True ($helpCommandResult.Help -and $helpCommandResult.Short -and -not $helpCommandResult.Host) 'help and h are exact global help commands'
-$archiveRootValidation = & (Get-Module VpsDeploy.Core) {
+$archiveRootValidation = & (Get-Module VpsManager.Core) {
     param($AbsolutePath, $DriveRoot)
     [ordered]@{
         Absolute = Test-VpsArchiveRoot $AbsolutePath
@@ -851,7 +851,7 @@ Assert-True (-not $archiveRootValidation.Relative -and -not $archiveRootValidati
 $backslashProjectRoot = $ProjectRoot.Replace('/', '\')
 $forwardSlashProjectRoot = $ProjectRoot.Replace('\', '/')
 $mixedProjectRoot = $backslashProjectRoot.Substring(0, 3) + $backslashProjectRoot.Substring(3).Replace('\', '/')
-$pathSeparatorValidation = & (Get-Module VpsDeploy.Core) {
+$pathSeparatorValidation = & (Get-Module VpsManager.Core) {
     param($BackslashPath, $ForwardSlashPath, $MixedPath)
     [pscustomobject]@{
         BackslashAccepted = Test-VpsPathSeparatorStyle -Value $BackslashPath
@@ -879,7 +879,7 @@ $migrationSourcePlan.SshKey = [ordered]@{ ManagedFileName = 'id_vps_management';
 [IO.Directory]::CreateDirectory([string]$migrationSourcePlan.Paths.KeyDirectory) | Out-Null
 [IO.File]::WriteAllText((Join-Path $migrationSourcePlan.Paths.KeyDirectory 'id_vps_management'), 'fixture-key')
 [IO.File]::WriteAllText((Join-Path $migrationSourcePlan.Paths.KeyDirectory 'id_vps_management.pub'), 'fixture-public-key')
-$migrationSourcePlanPath = Join-Path $migrationFixtureRoot 'deployment-plan.json'
+$migrationSourcePlanPath = Join-Path $migrationFixtureRoot 'instance-plan.json'
 $successState = { [ordered]@{ Status = 'Success'; UpdatedAt = '2026-01-01T00:00:00Z'; Message = 'fixture' } }
 $migrationSourceState = [ordered]@{
     SchemaVersion = 1
@@ -900,22 +900,22 @@ $migrationSourceSecrets = [ordered]@{
     Xray = [ordered]@{ Uuid = 'fixture'; RealityPrivateKey = 'fixture'; RealityClientKey = 'fixture'; ShortId = 'fixture' }
 }
 Save-VpsJson -Value $migrationSourcePlan -Path $migrationSourcePlanPath -Private
-Save-VpsJson -Value $migrationSourceState -Path (Join-Path $migrationFixtureRoot 'deployment-state.json') -Private
-Save-VpsJson -Value $migrationSourceSecrets -Path (Join-Path $migrationFixtureRoot 'deployment-secrets.private.json') -Private
-Assert-True (Test-MxhProtocolMigrationSource -PlanPath $migrationSourcePlanPath -Plan $migrationSourcePlan -State $migrationSourceState) 'completed script-managed source is accepted for migration'
-$migrationTargetPlan = New-MxhProtocolMigrationPlan -SourcePlan $migrationSourcePlan -SourcePlanPath $migrationSourcePlanPath `
+Save-VpsJson -Value $migrationSourceState -Path (Join-Path $migrationFixtureRoot 'instance-state.json') -Private
+Save-VpsJson -Value $migrationSourceSecrets -Path (Join-Path $migrationFixtureRoot 'instance-secrets.private.json') -Private
+Assert-True (Test-VpsProtocolMigrationSource -PlanPath $migrationSourcePlanPath -Plan $migrationSourcePlan -State $migrationSourceState) 'completed script-managed source is accepted for migration'
+$migrationTargetPlan = New-VpsProtocolMigrationPlan -SourcePlan $migrationSourcePlan -SourcePlanPath $migrationSourcePlanPath `
     -TargetRole ShadowsocksLanding -TargetServicePort 34201 -TrustedEntryIps $migrationAllowlist `
     -ClientTransitTag 'US-West-LA Entry' -SingBoxVersion '1.14.0' -NetworkTuning $baselineTuning
 $migrationResultFixture = [pscustomobject]@{
     Plan = $migrationTargetPlan
     Source = [pscustomobject]@{ PlanPath = $migrationSourcePlanPath; Plan = $migrationSourcePlan; State = $migrationSourceState }
 }
-$migrationContext = & (Get-Module VpsDeploy.Core) {
+$migrationContext = & (Get-Module VpsManager.Core) {
     param($Root, $Result)
-    Initialize-MxhProtocolMigrationContext -ProjectRoot $Root -MigrationResult $Result -NonInteractive
+    Initialize-VpsProtocolMigrationContext -ProjectRoot $Root -MigrationResult $Result -NonInteractive
 } $ProjectRoot $migrationResultFixture
 Assert-True ($migrationContext.Plan.Role -eq 'ShadowsocksLanding') 'migration context writes the target role plan'
-Assert-True (Test-Path -LiteralPath (Join-Path $migrationContext.Plan.Migration.LocalBackupDirectory 'deployment-plan.json')) 'migration context preserves the source plan before replacement'
+Assert-True (Test-Path -LiteralPath (Join-Path $migrationContext.Plan.Migration.LocalBackupDirectory 'instance-plan.json')) 'migration context preserves the source plan before replacement'
 Assert-True ($migrationContext.State.Modules.Contains('xray-reality')) 'migration context preserves source protocol history'
 Assert-True (-not $migrationContext.State.Modules.Contains('nftables-transition') -and -not $migrationContext.State.Modules.Contains('final-validation')) 'migration context resets target validation and firewall modules'
 Assert-True ($migrationContext.State.Migration.Status -eq 'Planned' -and -not $migrationContext.State.Migration.RollbackArmed) 'migration context starts before remote rollback is armed'
@@ -927,9 +927,9 @@ if (Test-Path -LiteralPath $abandonLocalRoot) { [IO.Directory]::Delete($abandonL
 [IO.Directory]::CreateDirectory((Join-Path $abandonLocalRoot 'ssh')) | Out-Null
 [IO.Directory]::CreateDirectory((Join-Path $abandonLocalRoot 'server-configs')) | Out-Null
 [IO.Directory]::CreateDirectory((Join-Path $abandonLocalRoot 'client-exports')) | Out-Null
-$abandonPlanPath = Join-Path $abandonLocalRoot 'deployment-plan.json'
-$abandonStatePath = Join-Path $abandonLocalRoot 'deployment-state.json'
-$abandonSecretsPath = Join-Path $abandonLocalRoot 'deployment-secrets.private.json'
+$abandonPlanPath = Join-Path $abandonLocalRoot 'instance-plan.json'
+$abandonStatePath = Join-Path $abandonLocalRoot 'instance-state.json'
+$abandonSecretsPath = Join-Path $abandonLocalRoot 'instance-secrets.private.json'
 $abandonTokenPath = Join-Path $abandonLocalRoot 'cloudflare-certbot-token.private.txt'
 $abandonKeyPath = Join-Path $abandonLocalRoot 'ssh\id_vps_management'
 $abandonPlan = [ordered]@{ Paths = [ordered]@{ Archive = $abandonLocalRoot } }
@@ -939,7 +939,7 @@ Save-VpsJson -Value $abandonState -Path $abandonStatePath -Private
 Save-VpsJson -Value ([ordered]@{ Fixture = 'secret-placeholder' }) -Path $abandonSecretsPath -Private
 [IO.File]::WriteAllText($abandonTokenPath, 'fixture-token-placeholder')
 [IO.File]::WriteAllText($abandonKeyPath, 'fixture-key-placeholder')
-[IO.File]::WriteAllText((Join-Path $abandonLocalRoot 'deployment.log'), 'fixture log')
+[IO.File]::WriteAllText((Join-Path $abandonLocalRoot 'instance.log'), 'fixture log')
 & $coreModule { param($Root, $Path) Invoke-VpsAbandonIncompletePlan -ProjectRoot $Root -PlanPath $Path } $ProjectRoot $abandonPlanPath 6>$null
 Assert-True (-not (Test-Path -LiteralPath $abandonPlanPath) -and -not (Test-Path -LiteralPath $abandonStatePath) -and -not (Test-Path -LiteralPath $abandonSecretsPath)) 'abandoning an unstarted plan removes only incomplete plan state and secrets'
 Assert-True ((Test-Path -LiteralPath $abandonTokenPath) -and (Test-Path -LiteralPath $abandonKeyPath)) 'abandoning an unstarted plan preserves external token and SSH key files'
@@ -951,8 +951,8 @@ Assert-True (-not [bool]$abandonRecord.SnapshotDeleted -and [string]$abandonReco
 
 $legacyAbandonRoot = Join-Path $ProjectRoot '.test-output\abandon-legacy-mutated-plan'
 [IO.Directory]::CreateDirectory($legacyAbandonRoot) | Out-Null
-$legacyAbandonPlanPath = Join-Path $legacyAbandonRoot 'deployment-plan.json'
-$legacyAbandonStatePath = Join-Path $legacyAbandonRoot 'deployment-state.json'
+$legacyAbandonPlanPath = Join-Path $legacyAbandonRoot 'instance-plan.json'
+$legacyAbandonStatePath = Join-Path $legacyAbandonRoot 'instance-state.json'
 Save-VpsJson -Value ([ordered]@{ Paths = [ordered]@{ Archive = $legacyAbandonRoot } }) -Path $legacyAbandonPlanPath -Private
 Save-VpsJson -Value ([ordered]@{ Modules = [ordered]@{ audit = [ordered]@{ Status = 'Success' } } }) -Path $legacyAbandonStatePath -Private
 $legacyAbandonRejected = $false
@@ -1034,7 +1034,7 @@ $dryRunArchive = Join-Path $ProjectRoot 'DRY-RUN-SENTINEL-SHOULD-NOT-EXIST'
 if (Test-Path -LiteralPath $dryRunArchive) { throw "Dry-run sentinel path already exists: $dryRunArchive" }
 Push-Location $ProjectRoot
 try {
-    Start-VpsDeploy -ProjectRoot $ProjectRoot -Mode Resume `
+    Start-VpsManager -ProjectRoot $ProjectRoot -Mode Resume `
         -PlanPath (Join-Path $ProjectRoot 'tests\fixtures\dry-run-plan.json') -DryRun -NonInteractive
 }
 finally {
@@ -1046,7 +1046,7 @@ $landingDryRunArchive = Join-Path $ProjectRoot 'DRY-RUN-LANDING-SENTINEL-SHOULD-
 if (Test-Path -LiteralPath $landingDryRunArchive) { throw "Dry-run sentinel path already exists: $landingDryRunArchive" }
 Push-Location $ProjectRoot
 try {
-    Start-VpsDeploy -ProjectRoot $ProjectRoot -Mode Resume `
+    Start-VpsManager -ProjectRoot $ProjectRoot -Mode Resume `
         -PlanPath (Join-Path $ProjectRoot 'tests\fixtures\dry-run-landing-plan.json') -DryRun -NonInteractive
 }
 finally {
@@ -1062,7 +1062,7 @@ foreach ($case in @(
     if (Test-Path -LiteralPath $sentinel) { throw "Dry-run sentinel path already exists: $sentinel" }
     Push-Location $ProjectRoot
     try {
-        Start-VpsDeploy -ProjectRoot $ProjectRoot -Mode Resume `
+        Start-VpsManager -ProjectRoot $ProjectRoot -Mode Resume `
             -PlanPath (Join-Path $ProjectRoot (Join-Path 'tests\fixtures' $case.Fixture)) -DryRun -NonInteractive
     }
     finally { Pop-Location }
@@ -1098,7 +1098,7 @@ $wizardInput = ($wizardInputLines -join [Environment]::NewLine) + [Environment]:
 $pwshPath = (Get-Command pwsh -ErrorAction Stop).Source
 $wizardResult = Invoke-VpsProcess -FilePath $pwshPath -ArgumentList @(
     '-NoProfile',
-    '-File', (Join-Path $ProjectRoot 'Start-VPSDeploy.ps1'),
+    '-File', (Join-Path $ProjectRoot 'Start-VPSManager.ps1'),
     '-Mode', 'New',
     '-DryRun',
     '-InstanceRoot', $wizardInstanceRoot
@@ -1116,7 +1116,7 @@ $reuseKeygen=Invoke-VpsProcess (Get-Command ssh-keygen.exe).Source @('-t','ed255
 Assert-True ($reuseKeygen.ExitCode -eq 0) 'existing-key wizard fixture key generated'
 $reuseWizardInput=(@('', 'ExampleProvider','ReuseExistingInstance','','192.0.2.63','','','2',$reuseWizardKey,'1','4','','n','n','1')-join[Environment]::NewLine)+[Environment]::NewLine
 $reuseWizardResult=Invoke-VpsProcess -FilePath $pwshPath -ArgumentList @(
-    '-NoProfile','-File',(Join-Path $ProjectRoot 'Start-VPSDeploy.ps1'),'-Mode','New','-DryRun','-InstanceRoot',$reuseWizardRoot
+    '-NoProfile','-File',(Join-Path $ProjectRoot 'Start-VPSManager.ps1'),'-Mode','New','-DryRun','-InstanceRoot',$reuseWizardRoot
 ) -InputText $reuseWizardInput -TimeoutSeconds 60
 Assert-True ($reuseWizardResult.ExitCode -eq 0) 'new-deployment wizard accepts provider existing-key reuse without forcing a new public key'
 Assert-True (-not(Test-Path $reuseWizardRoot)) 'existing-key New DryRun creates no instance archive'
@@ -1133,7 +1133,7 @@ $branchInputs = @(
 )
 $branchQueue = [Collections.Generic.Queue[string]]::new()
 $branchInputs | ForEach-Object { $branchQueue.Enqueue($_) }
-$coreModule = Get-Module VpsDeploy.Core
+$coreModule = Get-Module VpsManager.Core
 $branchPlan = & $coreModule {
     param($InputQueue, $Root, $InstanceRoot)
     $script:WizardTestInputQueue = $InputQueue
@@ -1158,12 +1158,12 @@ Assert-True (-not (Test-Path -LiteralPath $branchResetArchive)) 'in-memory branc
 Write-Host '== Interactive navigation hierarchy ==' -ForegroundColor Cyan
 $hierarchyInput = (@('clear', '1', '0', '2', '0', 'cls', '9') -join [Environment]::NewLine) + [Environment]::NewLine
 $hierarchyResult = Invoke-VpsProcess -FilePath $pwshPath -ArgumentList @(
-    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSDeploy.ps1'), '-Mode', 'Interactive', '-DryRun'
+    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSManager.ps1'), '-Mode', 'Interactive', '-DryRun'
 ) -InputText $hierarchyInput -TimeoutSeconds 60
 Assert-True ($hierarchyResult.ExitCode -eq 0) 'first new-deployment field and resume path both return to the main menu'
 Assert-True ($hierarchyResult.StdOut -match 'May VPS Manager' -and `
     [regex]::Matches($hierarchyResult.StdOut, '(?m)^0\r?$').Count -eq 2) 'interactive hierarchy consumed the sole back command in both child workflows'
-Assert-True ($hierarchyResult.StdOut -notmatch '__MXH_VPS_WIZARD_' -and $hierarchyResult.StdErr -notmatch '__MXH_VPS_WIZARD_') 'navigation markers never leak to the console'
+Assert-True ($hierarchyResult.StdOut -notmatch '__MAY_VPS_MANAGER_WIZARD_' -and $hierarchyResult.StdErr -notmatch '__MAY_VPS_MANAGER_WIZARD_') 'navigation markers never leak to the console'
 Assert-True ($hierarchyResult.StdOut -match '(?m)^clear\r?$' -and $hierarchyResult.StdOut -match '(?m)^cls\r?$') 'clear and cls are consumed by live menu navigation'
 
 $literalProviderB = & $coreModule {
@@ -1191,11 +1191,11 @@ $subMenuNavigation = & $coreModule {
         Remove-Variable NavigationQueue -Scope Script -ErrorAction SilentlyContinue
     }
 }
-Assert-True ($subMenuNavigation.Marker -eq '__MXH_VPS_WIZARD_BACK__' -and $subMenuNavigation.Remaining -eq 0) 'submenus reject 9 and b, then use only 0 to return'
+Assert-True ($subMenuNavigation.Marker -eq '__MAY_VPS_MANAGER_WIZARD_BACK__' -and $subMenuNavigation.Remaining -eq 0) 'submenus reject 9 and b, then use only 0 to return'
 
 $clientMenuReturnInput = (@('7', '0', '9') -join [Environment]::NewLine) + [Environment]::NewLine
 $clientMenuReturnResult = Invoke-VpsProcess -FilePath $pwshPath -ArgumentList @(
-    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSDeploy.ps1'), '-Mode', 'Interactive', '-DryRun'
+    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSManager.ps1'), '-Mode', 'Interactive', '-DryRun'
 ) -InputText $clientMenuReturnInput -TimeoutSeconds 60
 Assert-True ($clientMenuReturnResult.ExitCode -eq 0 -and $clientMenuReturnResult.StdOut -match '(?m)^9\r?$') 'client designer 0 returns to the main menu and only the following 9 exits'
 
@@ -1211,7 +1211,7 @@ $migrationDryPlan.Paths.KeyDirectory = Join-Path $migrationDryRoot 'fixture-id_e
 [IO.Directory]::CreateDirectory([string]$migrationDryPlan.Paths.KeyDirectory) | Out-Null
 [IO.File]::WriteAllText((Join-Path $migrationDryPlan.Paths.KeyDirectory 'id_ed25519'), 'fixture-key')
 [IO.File]::WriteAllText((Join-Path $migrationDryPlan.Paths.KeyDirectory 'id_ed25519.pub'), 'fixture-public-key')
-$migrationDryPlanPath = Join-Path $migrationDryRoot 'deployment-plan.json'
+$migrationDryPlanPath = Join-Path $migrationDryRoot 'instance-plan.json'
 $migrationDryState = [ordered]@{
     SchemaVersion = 1
     CurrentManagementPort = [int]$migrationDryPlan.Ports.SshPrimary
@@ -1225,8 +1225,8 @@ $migrationDryState = [ordered]@{
     }
 }
 Save-VpsJson -Value $migrationDryPlan -Path $migrationDryPlanPath -Private
-Save-VpsJson -Value $migrationDryState -Path (Join-Path $migrationDryRoot 'deployment-state.json') -Private
-Save-VpsJson -Value $migrationSourceSecrets -Path (Join-Path $migrationDryRoot 'deployment-secrets.private.json') -Private
+Save-VpsJson -Value $migrationDryState -Path (Join-Path $migrationDryRoot 'instance-state.json') -Private
+Save-VpsJson -Value $migrationSourceSecrets -Path (Join-Path $migrationDryRoot 'instance-secrets.private.json') -Private
 $migrationEntryPlan = ($realitySource | ConvertTo-Json -Depth 40) | ConvertFrom-Json -AsHashtable
 $migrationEntryPlan.Server.IPv4 = '192.0.2.70'
 $migrationEntryPlan.Paths.Archive = $migrationEntryRoot
@@ -1235,7 +1235,7 @@ $migrationEntryPlan.SshKey = [ordered]@{ ManagedFileName = 'id_vps_management'; 
 [IO.Directory]::CreateDirectory([string]$migrationEntryPlan.Paths.KeyDirectory) | Out-Null
 [IO.File]::WriteAllText((Join-Path $migrationEntryPlan.Paths.KeyDirectory 'id_vps_management'), 'fixture-key')
 [IO.File]::WriteAllText((Join-Path $migrationEntryPlan.Paths.KeyDirectory 'id_vps_management.pub'), 'fixture-public-key')
-$migrationEntryPlanPath = Join-Path $migrationEntryRoot 'deployment-plan.json'
+$migrationEntryPlanPath = Join-Path $migrationEntryRoot 'instance-plan.json'
 $migrationEntryState = [ordered]@{
     SchemaVersion = 1
     CurrentManagementPort = [int]$migrationEntryPlan.Ports.SshPrimary
@@ -1247,11 +1247,11 @@ $migrationEntryState = [ordered]@{
     }
 }
 Save-VpsJson -Value $migrationEntryPlan -Path $migrationEntryPlanPath -Private
-Save-VpsJson -Value $migrationEntryState -Path (Join-Path $migrationEntryRoot 'deployment-state.json') -Private
-Save-VpsJson -Value $migrationSourceSecrets -Path (Join-Path $migrationEntryRoot 'deployment-secrets.private.json') -Private
+Save-VpsJson -Value $migrationEntryState -Path (Join-Path $migrationEntryRoot 'instance-state.json') -Private
+Save-VpsJson -Value $migrationSourceSecrets -Path (Join-Path $migrationEntryRoot 'instance-secrets.private.json') -Private
 $migrationDryInput = (@('1', '1', '2', '', '192.0.2.70', '', $migrationEntryPlanPath, 'n', 'n', '1') -join [Environment]::NewLine) + [Environment]::NewLine
 $migrationDryResult = Invoke-VpsProcess -FilePath $pwshPath -ArgumentList @(
-    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSDeploy.ps1'),
+    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSManager.ps1'),
     '-Mode', 'Migrate', '-DryRun', '-PlanPath', $migrationDryPlanPath
 ) -InputText $migrationDryInput -TimeoutSeconds 60
 Assert-True ($migrationDryResult.ExitCode -eq 0) 'existing Reality plan can enter Shadowsocks migration DryRun'
@@ -1276,7 +1276,7 @@ function New-TestMigrationSourceFixture {
     [IO.Directory]::CreateDirectory([string]$plan.Paths.KeyDirectory) | Out-Null
     [IO.File]::WriteAllText((Join-Path $plan.Paths.KeyDirectory 'id_ed25519'), 'fixture-key')
     [IO.File]::WriteAllText((Join-Path $plan.Paths.KeyDirectory 'id_ed25519.pub'), 'fixture-public-key')
-    $planPath = Join-Path $Root 'deployment-plan.json'
+    $planPath = Join-Path $Root 'instance-plan.json'
     $state = [ordered]@{
         SchemaVersion = 1
         CurrentManagementPort = [int]$plan.Ports.SshPrimary
@@ -1291,22 +1291,22 @@ function New-TestMigrationSourceFixture {
         }
     }
     Save-VpsJson -Value $plan -Path $planPath -Private
-    Save-VpsJson -Value $state -Path (Join-Path $Root 'deployment-state.json') -Private
-    Save-VpsJson -Value $migrationSourceSecrets -Path (Join-Path $Root 'deployment-secrets.private.json') -Private
+    Save-VpsJson -Value $state -Path (Join-Path $Root 'instance-state.json') -Private
+    Save-VpsJson -Value $migrationSourceSecrets -Path (Join-Path $Root 'instance-secrets.private.json') -Private
     return $planPath
 }
 
 Write-Host '== Maintenance center dry-run and client candidate engine ==' -ForegroundColor Cyan
 $maintenanceFunctions = @(
-    'Invoke-MxhMaintenanceCenter','Invoke-MxhManualRestoreCenter','Get-MxhHealthAudit','Invoke-MxhCredentialRotation',
-    'Invoke-MxhSshMaintenance','Invoke-MxhFirewallMaintenance','Invoke-MxhControlledUpgrade',
-    'Invoke-MxhClientCandidateMerge','Invoke-MxhKomariLifecycle','Invoke-MxhDecommission'
+    'Invoke-VpsMaintenanceCenter','Invoke-VpsManualRestoreCenter','Get-VpsHealthAudit','Invoke-VpsCredentialRotation',
+    'Invoke-VpsSshMaintenance','Invoke-VpsFirewallMaintenance','Invoke-VpsControlledUpgrade',
+    'Invoke-VpsClientCandidateMerge','Invoke-VpsKomariLifecycle','Invoke-VpsDecommission'
 )
 foreach ($name in $maintenanceFunctions) {
     $exists = & $coreModule { param($n) [bool](Get-Command $n -ErrorAction SilentlyContinue) } $name
     Assert-True $exists "maintenance function exists: $name"
 }
-$operationsSource = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'src\VpsDeploy.Operations.ps1')
+$operationsSource = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'src\VpsManager.Operations.ps1')
 Assert-True ($operationsSource -match '\$Context\.Plan\.AnyTls\.SingBoxVersion=\[string\]\$Context\.Versions\.sing_box\.version' -and $operationsSource -match '\$Context\.Plan\.Shadowsocks\.SingBoxVersion=\[string\]\$Context\.Versions\.sing_box\.version') 'controlled upgrades persist the exact sing-box version paired with the installed asset'
 Assert-True ($operationsSource -match 'foreach\(\$directory in @\(''client-exports'',''server-configs''\)\)' -and $operationsSource -match 'Remove-Item \$current -Recurse -Force' -and $operationsSource -match 'Copy-Item \$source \$current -Recurse') 'failed maintenance rollback restores generated client and server configuration directories with the state files'
 $healthAuditFixture = [ordered]@{
@@ -1326,64 +1326,64 @@ $healthAuditFixture = [ordered]@{
 }
 $healthPayload=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($healthAuditFixture|ConvertTo-Json -Compress -Depth 20)))
 $healthContext=[pscustomobject]@{Plan=$realitySource;State=[ordered]@{Modules=@{};KomariInstalled=$false;HealthBaseline=[ordered]@{Hashes=[ordered]@{Xray='old-hash';Nftables='same'}}};DryRun=$false}
-$healthReport=& $coreModule {param($c,$payload) function Invoke-VpsRemoteScript{return [pscustomobject]@{StdOut="VPSDEPLOY_HEALTH_AUDIT_B64=$payload`nVPSDEPLOY_HEALTH_AUDIT_OK`n"}};try{Get-MxhHealthAudit $c}finally{Remove-Item Function:\Invoke-VpsRemoteScript -ErrorAction SilentlyContinue}} $healthContext $healthPayload
+$healthReport=& $coreModule {param($c,$payload) function Invoke-VpsRemoteScript{return [pscustomobject]@{StdOut="VPSMANAGER_HEALTH_AUDIT_B64=$payload`nVPSMANAGER_HEALTH_AUDIT_OK`n"}};try{Get-VpsHealthAudit $c}finally{Remove-Item Function:\Invoke-VpsRemoteScript -ErrorAction SilentlyContinue}} $healthContext $healthPayload
 Assert-True ('CONFIG_HASH_DRIFT' -in @($healthReport.Findings.Code)) 'health drift detects deletion of a previously baselined managed file'
 $healthAuditFixture.Timers.RollbackActive=$true
 $activeRollbackPayload=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($healthAuditFixture|ConvertTo-Json -Compress -Depth 20)))
-$restoreAudit=& $coreModule {param($c,$payload) function Invoke-VpsRemoteScript{return [pscustomobject]@{StdOut="VPSDEPLOY_HEALTH_AUDIT_B64=$payload`nVPSDEPLOY_HEALTH_AUDIT_OK`n"}};try{Get-MxhHealthAudit $c -IgnoreActiveRollbackTimer}finally{Remove-Item Function:\Invoke-VpsRemoteScript -ErrorAction SilentlyContinue}} $healthContext $activeRollbackPayload
+$restoreAudit=& $coreModule {param($c,$payload) function Invoke-VpsRemoteScript{return [pscustomobject]@{StdOut="VPSMANAGER_HEALTH_AUDIT_B64=$payload`nVPSMANAGER_HEALTH_AUDIT_OK`n"}};try{Get-VpsHealthAudit $c -IgnoreActiveRollbackTimer}finally{Remove-Item Function:\Invoke-VpsRemoteScript -ErrorAction SilentlyContinue}} $healthContext $activeRollbackPayload
 Assert-True ('ROLLBACK_TIMER_ACTIVE' -notin @($restoreAudit.Findings.Code)) 'manual restore validation can ignore its own expected rollback timer'
 $healthAuditFixture.Timers.RollbackActive=$false
 $healthPolicyResults=& $coreModule {
     param($c,$audit)
-    $c.Plan=Copy-MxhHashtable $c.Plan
+    $c.Plan=Copy-VpsHashtable $c.Plan
     $c.Plan.Import=@{SshAuthenticationPreserved=$true}
     $audit.Ssh.PasswordAuthentication='yes'
-    function Invoke-VpsRemoteScript { [pscustomobject]@{StdOut=('VPSDEPLOY_HEALTH_AUDIT_B64='+[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($audit|ConvertTo-Json -Depth 20 -Compress))))} }
-    $preserved=Get-MxhHealthAudit $c
+    function Invoke-VpsRemoteScript { [pscustomobject]@{StdOut=('VPSMANAGER_HEALTH_AUDIT_B64='+[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($audit|ConvertTo-Json -Depth 20 -Compress))))} }
+    $preserved=Get-VpsHealthAudit $c
     $c.Plan.Import.SshAuthenticationPreserved=$false
-    $enforced=Get-MxhHealthAudit $c
+    $enforced=Get-VpsHealthAudit $c
     $c.Plan.Import.SshAuthenticationPreserved=$true
     $audit.Ssh.PubkeyAuthentication='no'
-    $disabled=Get-MxhHealthAudit $c
+    $disabled=Get-VpsHealthAudit $c
     @('SSH_NOT_KEY_ONLY' -notin @($preserved.Findings.Code);'SSH_NOT_KEY_ONLY' -in @($enforced.Findings.Code);'SSH_PUBKEY_DISABLED' -in @($disabled.Findings.Code))
 } ([pscustomobject]@{Plan=$realitySource;State=$healthContext.State;DryRun=$false}) ($healthAuditFixture|ConvertTo-Json -Depth 20|ConvertFrom-Json -AsHashtable)
 foreach($result in $healthPolicyResults){Assert-True $result 'health audit respects preserved authentication but requires public-key access'}
 $recoveryResults=& $coreModule {
     function Invoke-VpsRemoteScript {param($Context,$Asset,$Parameters)
         if(-not $Parameters.ContainsKey('EXPECTED_BACKUP')){throw 'Recovery lost the recorded backup identity'}
-        [pscustomobject]@{StdOut='VPSDEPLOY_TRANSACTION_PHASE_B64=Um9sbGVkQmFjaw=='}
+        [pscustomobject]@{StdOut='VPSMANAGER_TRANSACTION_PHASE_B64=Um9sbGVkQmFjaw=='}
     }
-    function Undo-MxhMaintenanceTransaction {param($Context,$Reason) $Context.State.Reconciled=$true}
+    function Undo-VpsMaintenanceTransaction {param($Context,$Reason) $Context.State.Reconciled=$true}
     foreach($phase in @('LocalPrepared','Started')){
         $c=[pscustomobject]@{DryRun=$false;ArchivePath=(Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString()));State=@{MaintenanceTransaction=@{Phase=$phase;Committed=$false;RemoteBackup='/root/may-vps-manager-backups/20260910-010101/protocol-lifecycle'}}}
         $blocked=$false
-        try{Assert-MxhNoPendingLocalTransaction $c}catch{$blocked=$true}
-        Invoke-MxhTransactionRecovery $c
+        try{Assert-VpsNoPendingLocalTransaction $c}catch{$blocked=$true}
+        Invoke-VpsTransactionRecovery $c
         $blocked -and $c.State.Reconciled
     }
 }
 foreach($result in $recoveryResults){Assert-True $result 'automatic rollback reconciles local metadata and pending state blocks new maintenance'}
 $restorePortResults=& $coreModule {
     param($plan)
-    $plan=Copy-MxhHashtable $plan
+    $plan=Copy-VpsHashtable $plan
     $c=[pscustomobject]@{Plan=$plan;State=@{Modules=@{}};Secrets=@{Xray=@{Fixture='secret'}}}
-    $backup=Copy-MxhHashtable $plan
-    $valid=New-MxhRestoreMetadata $c $backup $c.State $c.Secrets Full
+    $backup=Copy-VpsHashtable $plan
+    $valid=New-VpsRestoreMetadata $c $backup $c.State $c.Secrets Full
     $backup.Ports.SshPrimary=34567
     $blocked=$false
-    try{New-MxhRestoreMetadata $c $backup $c.State $c.Secrets Full|Out-Null}catch{$blocked=$_.Exception.Message -match '旧 SSH 端口'}
+    try{New-VpsRestoreMetadata $c $backup $c.State $c.Secrets Full|Out-Null}catch{$blocked=$_.Exception.Message -match '旧 SSH 端口'}
     @($valid.Plan.Ports.SshPrimary -eq $plan.Ports.SshPrimary;$blocked)
 } $realitySource
 foreach($result in $restorePortResults){Assert-True $result 'full restore accepts matching SSH ports and rejects historical firewall after port changes'}
 $inactiveUpgradeBlocked=& $coreModule {
-    function Get-MxhProtocolInventory { @{RealityEntry=@{Installed=$true;Active=$false};AnyTlsEntry=@{Installed=$false};ShadowsocksLanding=@{Installed=$false}} }
+    function Get-VpsProtocolInventory { @{RealityEntry=@{Installed=$true;Active=$false};AnyTlsEntry=@{Installed=$false};ShadowsocksLanding=@{Installed=$false}} }
     function Read-VpsMenu {1}
-    function Start-MxhMaintenanceTransaction {throw 'UNEXPECTED_REMOTE_MUTATION'}
+    function Start-VpsMaintenanceTransaction {throw 'UNEXPECTED_REMOTE_MUTATION'}
     $c=[pscustomobject]@{Plan=@{};State=@{}}
-    try{Invoke-MxhControlledUpgrade $c;return $false}catch{return $_.Exception.Message -match '停用备用状态'}
+    try{Invoke-VpsControlledUpgrade $c;return $false}catch{return $_.Exception.Message -match '停用备用状态'}
 }
 Assert-True $inactiveUpgradeBlocked 'inactive protocol upgrade is rejected before any transaction or remote mutation'
-Assert-True ($operationsSource -match 'Get-MxhHealthAudit \$Context -IgnoreActiveRollbackTimer') 'manual restore validates against the selected restore-point context without flagging its own transaction timer'
+Assert-True ($operationsSource -match 'Get-VpsHealthAudit \$Context -IgnoreActiveRollbackTimer') 'manual restore validates against the selected restore-point context without flagging its own transaction timer'
 Assert-True ($operationsSource -match '\$Context\.Plan=Read-VpsJsonHashtable \$Context\.PlanPath' -and $operationsSource -match '\$Context\.State=Read-VpsJsonHashtable \$Context\.StatePath') 'manual restore reloads in-memory plan and state after restoring local metadata'
 Assert-True ($operationsSource -match 'foreach\(\$directory in @\(''client-exports'',''server-configs''\)\)') 'manual restore restores generated client and server directories together with metadata'
 Assert-True ((Get-Content -Raw (Join-Path $ProjectRoot 'assets\remote\existing-vps-import-audit.sh')) -match 'Password.*PublicKey') 'existing import parser recognizes Xray 26.3.27 Password (PublicKey) label'
@@ -1391,13 +1391,13 @@ $maintenanceRoot = Join-Path $ProjectRoot '.test-output\maintenance-center-dryru
 $maintenancePlan = New-TestMigrationSourceFixture -Template $realitySource -Root $maintenanceRoot -ProtocolModule 'xray-reality'
 $maintenanceInput = (@('1','2','n') -join [Environment]::NewLine) + [Environment]::NewLine
 $maintenanceResult = Invoke-VpsProcess -FilePath $pwshPath -ArgumentList @(
-    '-NoProfile','-File',(Join-Path $ProjectRoot 'Start-VPSDeploy.ps1'),'-Mode','Maintain','-DryRun','-PlanPath',$maintenancePlan
+    '-NoProfile','-File',(Join-Path $ProjectRoot 'Start-VPSManager.ps1'),'-Mode','Maintain','-DryRun','-PlanPath',$maintenancePlan
 ) -InputText $maintenanceInput -TimeoutSeconds 60
 Assert-True ($maintenanceResult.ExitCode -eq 0) 'maintenance center health audit DryRun exits cleanly'
 Assert-True ($maintenanceResult.StdOut -match 'DryRun') 'maintenance center routes to read-only health audit'
 $maintenanceBackInput = (@('1','9','0','0') -join [Environment]::NewLine) + [Environment]::NewLine
 $maintenanceBackResult = Invoke-VpsProcess -FilePath $pwshPath -ArgumentList @(
-    '-NoProfile','-File',(Join-Path $ProjectRoot 'Start-VPSDeploy.ps1'),'-Mode','Maintain','-DryRun','-PlanPath',$maintenancePlan
+    '-NoProfile','-File',(Join-Path $ProjectRoot 'Start-VPSManager.ps1'),'-Mode','Maintain','-DryRun','-PlanPath',$maintenancePlan
 ) -InputText $maintenanceBackInput -TimeoutSeconds 60
 $maintenanceMenuCount = ([regex]::Matches($maintenanceBackResult.StdOut, '(?m)^\s*10\.')).Count
 Assert-True ($maintenanceBackResult.ExitCode -eq 0) 'maintenance submenu back navigation exits cleanly after returning to the maintenance menu'
@@ -1521,7 +1521,7 @@ Assert-True ([string]$genericManifest.source_mode -eq 'GenericTemplate' -and [st
 $publishRoot=Join-Path $candidateRoot 'atomic-publish';[IO.Directory]::CreateDirectory($publishRoot)|Out-Null
 $targetClash=Join-Path $publishRoot 'authority.yaml';$targetSing=Join-Path $publishRoot 'authority.json';[IO.File]::WriteAllText($targetClash,'old-clash');[IO.File]::WriteAllText($targetSing,'old-sing')
 $backupRoot=Join-Path $publishRoot 'backups\fixture'
-& $coreModule {param($cc,$cs,$tc,$ts,$br)Publish-MxhAuthorityPair -CandidateClash $cc -CandidateSingBox $cs -TargetClash $tc -TargetSingBox $ts -BackupRoot $br} (Join-Path $genericOutput 'Clash_General.candidate.yaml') (Join-Path $genericOutput 'sing-box-general.candidate.json') $targetClash $targetSing $backupRoot|Out-Null
+& $coreModule {param($cc,$cs,$tc,$ts,$br)Publish-VpsAuthorityPair -CandidateClash $cc -CandidateSingBox $cs -TargetClash $tc -TargetSingBox $ts -BackupRoot $br} (Join-Path $genericOutput 'Clash_General.candidate.yaml') (Join-Path $genericOutput 'sing-box-general.candidate.json') $targetClash $targetSing $backupRoot|Out-Null
 Assert-True ((Get-Content -Raw $targetClash)-match 'Portable-Entry' -and (Get-Content -Raw $targetSing)-match 'Portable-Entry') 'validated authority pair publishes to both selected targets'
 $publishJournal=Get-Content -Raw (Join-Path $backupRoot 'publish.private.json') | ConvertFrom-Json -AsHashtable
 Assert-True ((Get-Content -Raw $publishJournal.ClashBackup)-eq'old-clash' -and (Get-Content -Raw $publishJournal.SingBackup)-eq'old-sing') 'authority overwrite preserves uniquely named rollback copies recorded in journal'
@@ -1540,7 +1540,7 @@ $designerDryInput = (@(
     '6','n','US-West-LA Entry','2',$authorityYaml,$authorityJson,'n','1','1','Existing-IPv4','US-West-LA Entry,DIRECT','n','2',$designerDryOutput,$designerDryOutput,'Clash_General.yaml','sing-box-general.json'
 ) -join [Environment]::NewLine) + [Environment]::NewLine
 $designerDry = Invoke-VpsProcess -FilePath $pwshPath -ArgumentList @(
-    '-NoProfile','-File',(Join-Path $ProjectRoot 'Start-VPSDeploy.ps1'),'-Mode','ClientConfig','-DryRun','-InstanceRoot',$designerInstanceRoot
+    '-NoProfile','-File',(Join-Path $ProjectRoot 'Start-VPSManager.ps1'),'-Mode','ClientConfig','-DryRun','-InstanceRoot',$designerInstanceRoot
 ) -InputText $designerDryInput -TimeoutSeconds 60
 Assert-True ($designerDry.ExitCode -eq 0) 'independent ClientConfig mode completes a no-write DryRun without any managed VPS'
 Assert-True ($designerDry.StdOut -match 'Existing-IPv4' -and $designerDry.StdOut -match 'DryRun') 'ClientConfig can optionally reuse an existing authority node without re-entering credentials'
@@ -1557,10 +1557,10 @@ $backupCleanupRoot = Join-Path $ProjectRoot '.test-output\protocol-backup-cleanu
 $backupCleanupPlan = New-TestMigrationSourceFixture -Template $realitySource -Root $backupCleanupRoot -ProtocolModule 'xray-reality'
 $backupCleanupCandidate = Join-Path $backupCleanupRoot 'migration-backups\20260101-000000-Enable-RealityEntry'
 [IO.Directory]::CreateDirectory($backupCleanupCandidate) | Out-Null
-[IO.File]::WriteAllText((Join-Path $backupCleanupCandidate 'deployment-plan.json'), 'fixture')
+[IO.File]::WriteAllText((Join-Path $backupCleanupCandidate 'instance-plan.json'), 'fixture')
 $backupCleanupInput = (@('1', '5', '1', '0', 'DELETE-BACKUPS', '0', '2') -join [Environment]::NewLine) + [Environment]::NewLine
 $backupCleanupResult = Invoke-VpsProcess -FilePath $pwshPath -ArgumentList @(
-    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSDeploy.ps1'),
+    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSManager.ps1'),
     '-Mode', 'Migrate', '-DryRun', '-PlanPath', $backupCleanupPlan
 ) -InputText $backupCleanupInput -TimeoutSeconds 60
 Assert-True ($backupCleanupResult.ExitCode -eq 0) 'protocol backup cleanup DryRun exits cleanly'
@@ -1572,7 +1572,7 @@ $anyToRealityRoot = Join-Path $ProjectRoot '.test-output\migration-anytls-to-rea
 $anyToRealityPlan = New-TestMigrationSourceFixture -Template $anyTlsSource -Root $anyToRealityRoot -ProtocolModule 'sing-box-anytls'
 $anyToRealityInput = (@('1', '1', '1', '', '1', '1', 'target.example.invalid', 'y', 'y', 'n', '1') -join [Environment]::NewLine) + [Environment]::NewLine
 $anyToRealityResult = Invoke-VpsProcess -FilePath $pwshPath -ArgumentList @(
-    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSDeploy.ps1'),
+    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSManager.ps1'),
     '-Mode', 'Migrate', '-DryRun', '-PlanPath', $anyToRealityPlan
 ) -InputText $anyToRealityInput -TimeoutSeconds 60
 Assert-True ($anyToRealityResult.ExitCode -eq 0) 'existing AnyTLS plan can enter external Reality migration DryRun'
@@ -1580,7 +1580,7 @@ Assert-True ($anyToRealityResult.StdOut -match 'target-audit' -and $anyToReality
 Assert-True ($anyToRealityResult.StdOut -notmatch '(?m)\ssing-box-anytls\s') 'AnyTLS to Reality DryRun excludes the source service module'
 $networkTuneInput = (@('1', '1000', '', '1') -join [Environment]::NewLine) + [Environment]::NewLine
 $networkTuneResult = Invoke-VpsProcess -FilePath $pwshPath -ArgumentList @(
-    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSDeploy.ps1'),
+    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSManager.ps1'),
     '-Mode', 'TuneNetwork', '-DryRun', '-PlanPath', $anyToRealityPlan
 ) -InputText $networkTuneInput -TimeoutSeconds 60
 Assert-True ($networkTuneResult.ExitCode -eq 0) 'standalone network tuning enters DryRun on an existing managed VPS'
@@ -1595,7 +1595,7 @@ $ssToAnyInput = (@(
     '1', '1', '2', 'edge.example.invalid', 'www.example.invalid', 'y', '', 'fixture@example.invalid', $ssTokenPath, 'n', '1'
 ) -join [Environment]::NewLine) + [Environment]::NewLine
 $ssToAnyResult = Invoke-VpsProcess -FilePath $pwshPath -ArgumentList @(
-    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSDeploy.ps1'),
+    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSManager.ps1'),
     '-Mode', 'Migrate', '-DryRun', '-PlanPath', $ssToAnyPlan
 ) -InputText $ssToAnyInput -TimeoutSeconds 60
 Assert-True ($ssToAnyResult.ExitCode -eq 0) 'existing Shadowsocks plan can enter AnyTLS migration DryRun'
@@ -1613,12 +1613,12 @@ $importInput = (@(
     '1', '1', '1000', '1'
 ) -join [Environment]::NewLine) + [Environment]::NewLine
 $importResult = Invoke-VpsProcess -FilePath $pwshPath -ArgumentList @(
-    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSDeploy.ps1'),
+    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSManager.ps1'),
     '-Mode', 'Import', '-DryRun', '-InstanceRoot', $importRoot
 ) -InputText $importInput -TimeoutSeconds 60
-Assert-True ($importResult.ExitCode -eq 0) 'existing VPS import wizard supports a no-write DryRun without deployment-plan.json'
+Assert-True ($importResult.ExitCode -eq 0) 'existing VPS import wizard supports a no-write DryRun without instance-plan.json'
 Assert-True ($importResult.StdErr -notmatch 'Exception|Error') 'existing VPS import DryRun reports no execution error'
-$importSourceText = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'src\VpsDeploy.Import.ps1')
+$importSourceText = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'src\VpsManager.Import.ps1')
 Assert-True ($importSourceText -match "SshKeyMode = 'ReuseExisting'" -and $importSourceText -match 'EnforceKeyOnlySsh = \$false') 'existing VPS import defaults to key reuse and preserves SSH authentication policy'
 Assert-True ($importResult.StdOut -match '1000 Mbps' -and $importResult.StdOut -match 'May-VPS-Manager') 'existing VPS import records nominal bandwidth and managed subdirectory layout'
 Assert-True (-not (Test-Path -LiteralPath $importArchive)) 'existing VPS import DryRun creates no private archive or plan'
@@ -1626,29 +1626,29 @@ Assert-True (-not (Test-Path -LiteralPath $importArchive)) 'existing VPS import 
 
 $directBackInput = '0' + [Environment]::NewLine
 $directBackResult = Invoke-VpsProcess -FilePath $pwshPath -ArgumentList @(
-    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSDeploy.ps1'), '-Mode', 'New', '-DryRun'
+    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSManager.ps1'), '-Mode', 'New', '-DryRun'
 ) -InputText $directBackInput -TimeoutSeconds 60
 Assert-True ($directBackResult.ExitCode -eq 0) 'direct New mode exits cleanly when backing out of its first field'
-Assert-True ($directBackResult.StdOut -notmatch '__MXH_VPS_WIZARD_' -and $directBackResult.StdErr -notmatch '__MXH_VPS_WIZARD_') 'direct-mode back remains an internal control signal'
+Assert-True ($directBackResult.StdOut -notmatch '__MAY_VPS_MANAGER_WIZARD_' -and $directBackResult.StdErr -notmatch '__MAY_VPS_MANAGER_WIZARD_') 'direct-mode back remains an internal control signal'
 
 $mainMenuExitResult = Invoke-VpsProcess -FilePath $pwshPath -ArgumentList @(
-    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSDeploy.ps1'), '-Mode', 'Interactive', '-DryRun'
+    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSManager.ps1'), '-Mode', 'Interactive', '-DryRun'
 ) -InputText ("9" + [Environment]::NewLine) -TimeoutSeconds 60
 Assert-True ($mainMenuExitResult.ExitCode -eq 0) 'main menu exits cleanly with numbered option nine'
 $mainMenuReservedResult = Invoke-VpsProcess -FilePath $pwshPath -ArgumentList @(
-    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSDeploy.ps1'), '-Mode', 'Interactive', '-DryRun'
+    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSManager.ps1'), '-Mode', 'Interactive', '-DryRun'
 ) -InputText ((@('0', 'b', '9') -join [Environment]::NewLine) + [Environment]::NewLine) -TimeoutSeconds 60
 Assert-True ($mainMenuReservedResult.ExitCode -eq 0 -and $mainMenuReservedResult.StdOut -match '(?m)^b\r?$' -and $mainMenuReservedResult.StdOut -match '(?m)^9\r?$') 'main menu rejects 0 and b and exits only with 9'
-$startVpsDeploySource = & $coreModule { (Get-Command Start-VpsDeploy).ScriptBlock.ToString() }
-Assert-True ($startVpsDeploySource -match "'本地自检（不连接 VPS）',\s*'退出'") 'main menu exposes one numbered exit after offline validation'
-Assert-True (([regex]::Matches($startVpsDeploySource, "'退出'")).Count -eq 1) 'main menu has no duplicate numbered exit option'
-$mainHelpResult=Invoke-VpsProcess -FilePath $pwshPath -ArgumentList @('-NoProfile','-File',(Join-Path $ProjectRoot 'Start-VPSDeploy.ps1'),'-Mode','Interactive','-DryRun') -InputText ((@('help','9')-join[Environment]::NewLine)+[Environment]::NewLine) -TimeoutSeconds 60
+$startVpsManagerSource = & $coreModule { (Get-Command Start-VpsManager).ScriptBlock.ToString() }
+Assert-True ($startVpsManagerSource -match "'本地自检（不连接 VPS）',\s*'退出'") 'main menu exposes one numbered exit after offline validation'
+Assert-True (([regex]::Matches($startVpsManagerSource, "'退出'")).Count -eq 1) 'main menu has no duplicate numbered exit option'
+$mainHelpResult=Invoke-VpsProcess -FilePath $pwshPath -ArgumentList @('-NoProfile','-File',(Join-Path $ProjectRoot 'Start-VPSManager.ps1'),'-Mode','Interactive','-DryRun') -InputText ((@('help','9')-join[Environment]::NewLine)+[Environment]::NewLine) -TimeoutSeconds 60
 Assert-True ($mainHelpResult.ExitCode-eq 0 -and ([regex]::Matches($mainHelpResult.StdOut,'help / h')).Count-ge 2 -and $mainHelpResult.StdOut-match '(?m)^help\r?$') 'main menu help command explains current choices and returns to the menu'
 
 $resumeFixture = (Join-Path $ProjectRoot 'tests\fixtures\dry-run-plan.json')
 $resumeNavigationInput = (@('2', ('"' + $resumeFixture + '"'), '0', '0', '9') -join [Environment]::NewLine) + [Environment]::NewLine
 $resumeNavigationResult = Invoke-VpsProcess -FilePath $pwshPath -ArgumentList @(
-    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSDeploy.ps1'), '-Mode', 'Interactive', '-DryRun'
+    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSManager.ps1'), '-Mode', 'Interactive', '-DryRun'
 ) -InputText $resumeNavigationInput -TimeoutSeconds 60
 Assert-True ($resumeNavigationResult.ExitCode -eq 0) 'resume summary returns to quoted plan-path selection and then to the main menu'
 Assert-True ($resumeNavigationResult.StdOut -match 'ExampleInstance') 'resume path with surrounding quotes is normalized and loaded'
@@ -1659,12 +1659,12 @@ $cancelInput = (@(
     '1', '', 'ExampleProvider', 'CancelAtSummary', '', '192.0.2.62', '', '', '1', '4', '', 'n', 'n', '2', '9'
 ) -join [Environment]::NewLine) + [Environment]::NewLine
 $cancelResult = Invoke-VpsProcess -FilePath $pwshPath -ArgumentList @(
-    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSDeploy.ps1'),
+    '-NoProfile', '-File', (Join-Path $ProjectRoot 'Start-VPSManager.ps1'),
     '-Mode', 'Interactive', '-DryRun', '-InstanceRoot', $cancelInstanceRoot
 ) -InputText $cancelInput -TimeoutSeconds 60
 Assert-True ($cancelResult.ExitCode -eq 0) 'summary cancellation returns to the main menu without an error pause'
 Assert-True (-not (Test-Path -LiteralPath $cancelArchive)) 'summary cancellation writes no plan, credentials, or instance archive'
-Assert-True ($cancelResult.StdOut -notmatch '__MXH_VPS_WIZARD_' -and $cancelResult.StdErr -notmatch '__MXH_VPS_WIZARD_') 'summary cancellation marker never leaks to the console'
+Assert-True ($cancelResult.StdOut -notmatch '__MAY_VPS_MANAGER_WIZARD_' -and $cancelResult.StdErr -notmatch '__MAY_VPS_MANAGER_WIZARD_') 'summary cancellation marker never leaks to the console'
 
 $preExecutionContext = [pscustomobject]@{
     ProjectRoot = $ProjectRoot
@@ -1683,7 +1683,7 @@ $preExecutionBack = & $coreModule {
     catch { return $_.Exception.Message }
     finally { Remove-Item Function:\Read-Host -ErrorAction SilentlyContinue }
 } $preExecutionContext 6>$null
-Assert-True ($preExecutionBack -eq '__MXH_VPS_WIZARD_BACK__') 'final pre-execution confirmation can return before any remote module starts'
+Assert-True ($preExecutionBack -eq '__MAY_VPS_MANAGER_WIZARD_BACK__') 'final pre-execution confirmation can return before any remote module starts'
 Assert-True ($preExecutionContext.State.Modules.Count -eq 0) 'pre-execution back leaves every module untouched'
 
 $completedMigrationExplicitContext = [pscustomobject]@{
@@ -1705,9 +1705,9 @@ Assert-True ($completedMigrationExplicitOutput -match 'audit\s+只读审计系�
 Write-Host '== Final private archive checksum timing ==' -ForegroundColor Cyan
 $checksumFixture = Join-Path $ProjectRoot '.test-output\private-archive-checksum'
 [IO.Directory]::CreateDirectory($checksumFixture) | Out-Null
-$checksumStatePath = Join-Path $checksumFixture 'deployment-state.json'
+$checksumStatePath = Join-Path $checksumFixture 'instance-state.json'
 $checksumConfigPath = Join-Path $checksumFixture 'server-configs\fixture.json'
-$checksumLiveLogPath = Join-Path $checksumFixture 'deployment.log'
+$checksumLiveLogPath = Join-Path $checksumFixture 'instance.log'
 [IO.Directory]::CreateDirectory((Split-Path -Parent $checksumConfigPath)) | Out-Null
 [IO.File]::WriteAllText($checksumStatePath, '{"Modules":{"private-archive":{"Status":"Success"}}}', [Text.UTF8Encoding]::new($false))
 [IO.File]::WriteAllText($checksumConfigPath, '{"fixture":true}', [Text.UTF8Encoding]::new($false))
@@ -1719,9 +1719,9 @@ $checksumEntries = [ordered]@{}
 foreach ($line in $checksumLines) {
     if ($line -match '^([0-9a-f]{64})  (.+)$') { $checksumEntries[$Matches[2]] = $Matches[1] }
 }
-Assert-True ($checksumEntries.Contains('deployment-state.json')) 'final checksum includes deployment state'
-Assert-True ($checksumEntries['deployment-state.json'] -eq (Get-FileHash -LiteralPath $checksumStatePath -Algorithm SHA256).Hash.ToLowerInvariant()) 'final checksum matches persisted success state'
-Assert-True (-not $checksumEntries.Contains('deployment.log')) 'final checksum excludes the append-only deployment log'
+Assert-True ($checksumEntries.Contains('instance-state.json')) 'final checksum includes deployment state'
+Assert-True ($checksumEntries['instance-state.json'] -eq (Get-FileHash -LiteralPath $checksumStatePath -Algorithm SHA256).Hash.ToLowerInvariant()) 'final checksum matches persisted success state'
+Assert-True (-not $checksumEntries.Contains('instance.log')) 'final checksum excludes the append-only deployment log'
 $pipelineSource = & $coreModule { (Get-Command Invoke-VpsModulePipeline).ScriptBlock.ToString() }
 $successStateIndex = $pipelineSource.IndexOf("Set-VpsModuleState -Context `$Context -Id `$module.Id -Status Success")
 $finalChecksumIndex = $pipelineSource.IndexOf('Update-VpsPrivateArchiveChecksums -Context $Context')

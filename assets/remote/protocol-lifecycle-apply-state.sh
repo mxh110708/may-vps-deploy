@@ -99,4 +99,4 @@ if [[ -n "$restart_role" ]]; then
   }
 fi
 
-printf '%s\n' 'VPSDEPLOY_PROTOCOL_STATE_APPLIED'
+printf '%s\n' 'VPSMANAGER_PROTOCOL_STATE_APPLIED'

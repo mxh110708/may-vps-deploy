@@ -116,11 +116,11 @@ FlyX 固定提交的主要依据：
 
 May 的既有实现入口：
 
-- `desktop/May.VpsDeploy.Desktop/MainWindow.Designer.cs`：已有连接简图与分组编辑。
-- `desktop/May.VpsDeploy.Infrastructure/ClientWorkbench.cs`：来源读取、候选生成、校验、审阅导出。
-- `desktop/May.VpsDeploy.Core/ClientSchemes.cs`、`ManagedNodeSources.cs`：方案、客户端选择、来源指纹及发布边界。
-- `desktop/May.VpsDeploy.Core/NetworkPaths.cs`、`NetworkSelection.cs`：链路、测量证据、双栈／双出口及预算。
-- `desktop/May.VpsDeploy.Core/DeploymentPlans.cs`、`ClientProfiles.cs`：当前固定角色及客户端节点模型。
+- `desktop/May.VpsManager.Desktop/MainWindow.Designer.cs`：已有连接简图与分组编辑。
+- `desktop/May.VpsManager.Infrastructure/ClientWorkbench.cs`：来源读取、候选生成、校验、审阅导出。
+- `desktop/May.VpsManager.Core/ClientSchemes.cs`、`ManagedNodeSources.cs`：方案、客户端选择、来源指纹及发布边界。
+- `desktop/May.VpsManager.Core/NetworkPaths.cs`、`NetworkSelection.cs`：链路、测量证据、双栈／双出口及预算。
+- `desktop/May.VpsManager.Core/DeploymentPlans.cs`、`ClientProfiles.cs`：当前固定角色及客户端节点模型。
 - [方案与恢复](WORKBENCH-AND-RECOVERY.zh-CN.md)、[双栈／双出口验收](NETWORK-EGRESS-2026-10-15.zh-CN.md)、[平台与事务边界](DOTNET-ARCHITECTURE.zh-CN.md)。
 
 本轮只新增本评估文档，未修改程序、安装依赖、连接生产 VPS、改变现用配置或发布版本。

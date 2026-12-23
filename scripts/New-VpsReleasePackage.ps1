@@ -14,7 +14,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 if(-not $IsWindows){throw 'Windows 桌面包需在 Windows 上编译。'}
 $ProjectRoot=[IO.Path]::GetFullPath($ProjectRoot);$Destination=[IO.Path]::GetFullPath($Destination)
-Import-Module (Join-Path $ProjectRoot 'src/VpsDeploy.Update.psm1') -Force
+Import-Module (Join-Path $ProjectRoot 'src/VpsManager.Update.psm1') -Force
 $version=(Get-VpsApplicationVersion $ProjectRoot).ToString()
 $application=Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'config/application.json')|ConvertFrom-Json -AsHashtable
 if($PackageVersion){if(-not($TestBuild -and $Development) -or $PackageVersion -notmatch '^\d+\.\d+\.\d+$'){throw '版本覆盖仅用于隔离安装测试。'};$version=$PackageVersion}
@@ -55,7 +55,7 @@ try{
  $env:NUGET_PACKAGES=Join-Path $ProjectRoot '.cache/nuget'
  $env:DOTNET_CLI_TELEMETRY_OPTOUT='1';$env:DOTNET_GENERATE_ASPNET_CERTIFICATE='false'
  if($Proxy){$env:HTTP_PROXY=$Proxy;$env:HTTPS_PROXY=$Proxy}
- $desktopProject=Join-Path $ProjectRoot 'desktop/May.VpsDeploy.Desktop/May.VpsDeploy.Desktop.csproj'
+ $desktopProject=Join-Path $ProjectRoot 'desktop/May.VpsManager.Desktop/May.VpsManager.Desktop.csproj'
  & dotnet publish $desktopProject -c Release -p:Platform=x64 -p:RestoreLockedMode=true ("-p:Version=$version") -o $bundle -m:1 -nr:false -v minimal | Out-Host
  if($LASTEXITCODE -ne 0){throw 'WinUI 3 桌面与 .NET 运维核心构建失败。'}
  $compiler=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
@@ -66,10 +66,10 @@ try{
  $compile=@('/nologo','/target:winexe','/platform:x64','/optimize+','/r:System.Web.Extensions.dll','/r:System.Windows.Forms.dll','/r:System.Core.dll',('/win32manifest:'+(Join-Path $ProjectRoot 'src/desktop/app.manifest')))
  if($TestBuild){$compile+='/define:DESKTOP_TEST'}
  $targets=@(
-  @{Name='app-helpers/SetupGuard.exe';Main='May.VpsDeploy.Desktop.SetupGuard';Sources=@('src/desktop/SetupGuard.cs','src/desktop/DesktopFiles.cs')},
-  @{Name='app-helpers/PrivateData.exe';Main='May.VpsDeploy.Desktop.PrivateData';Sources=@('src/desktop/PrivateData.cs','src/desktop/DesktopFiles.cs')},
-  @{Name='app-helpers/InstalledUpdate.exe';Main='May.VpsDeploy.Desktop.InstalledUpdate';Sources=@('src/desktop/InstalledUpdate.cs','src/desktop/DesktopFiles.cs')},
-  @{Name='app-helpers/CleanupUpdate.exe';Main='May.VpsDeploy.Desktop.CleanupUpdate';Sources=@('src/desktop/CleanupUpdate.cs','src/desktop/DesktopFiles.cs')}
+  @{Name='app-helpers/SetupGuard.exe';Main='May.VpsManager.Desktop.SetupGuard';Sources=@('src/desktop/SetupGuard.cs','src/desktop/DesktopFiles.cs')},
+  @{Name='app-helpers/PrivateData.exe';Main='May.VpsManager.Desktop.PrivateData';Sources=@('src/desktop/PrivateData.cs','src/desktop/DesktopFiles.cs')},
+  @{Name='app-helpers/InstalledUpdate.exe';Main='May.VpsManager.Desktop.InstalledUpdate';Sources=@('src/desktop/InstalledUpdate.cs','src/desktop/DesktopFiles.cs')},
+  @{Name='app-helpers/CleanupUpdate.exe';Main='May.VpsManager.Desktop.CleanupUpdate';Sources=@('src/desktop/CleanupUpdate.cs','src/desktop/DesktopFiles.cs')}
  )
  foreach($target in $targets){
   $compileArgs=$compile+@("/main:$($target.Main)","/out:$(Join-Path $bundle $target.Name)",$assembly)
@@ -78,7 +78,7 @@ try{
   $compilerMessages=@(& $compiler @compileArgs)
   if($LASTEXITCODE -ne 0){$compilerMessages|Write-Host;throw ('桌面原生 EXE 编译失败：'+$target.Name)}
  }
- $critical=@('May-VPS-Manager.exe','May-VPS-Manager.dll','App.xbf','May-VPS-Manager.pri','May.VpsDeploy.Core.dll','Microsoft.WinUI.dll','System.Private.CoreLib.dll','runtime/python/python.exe','app-helpers/InstalledUpdate.exe','app-helpers/SetupGuard.exe','app-helpers/CleanupUpdate.exe','app-helpers/PrivateData.exe')
+ $critical=@('May-VPS-Manager.exe','May-VPS-Manager.dll','App.xbf','May-VPS-Manager.pri','May.VpsManager.Core.dll','Microsoft.WinUI.dll','System.Private.CoreLib.dll','runtime/python/python.exe','app-helpers/InstalledUpdate.exe','app-helpers/SetupGuard.exe','app-helpers/CleanupUpdate.exe','app-helpers/PrivateData.exe')
  @{schema_version=2;engine='dotnet';ui='winui3';test_build=[bool]$TestBuild;files=@($critical|ForEach-Object{@{path=$_;sha256=(Get-FileHash -LiteralPath (Join-Path $bundle $_)).Hash.ToLowerInvariant()}});versions=@{dotnet=(Get-Content -Raw -LiteralPath (Join-Path $bundle 'May-VPS-Manager.runtimeconfig.json')|ConvertFrom-Json -AsHashtable).runtimeOptions.includedFrameworks[0].version;windows_app_sdk='1.8.260804001';ssh_net='2026.0.0';python=$dependencies.Assets.python.version;yaml=$dependencies.Assets.yaml.version}}|ConvertTo-Json -Depth 6|Set-Content -LiteralPath (Join-Path $bundle 'desktop-runtime.json') -Encoding utf8
  $proof=Join-Path $bundle 'runtime-proof.json'
  $start=[Diagnostics.ProcessStartInfo]::new((Join-Path $bundle 'May-VPS-Manager.exe'));$start.UseShellExecute=$false;$start.CreateNoWindow=$true

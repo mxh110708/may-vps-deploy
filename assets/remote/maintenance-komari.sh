@@ -213,7 +213,7 @@ PY
     fi
     rm -f "$body"
   fi
-  printf 'VPSDEPLOY_KOMARI_MIGRATION_REQUIRED_B64=%s\n' "$(printf '%s' "$pending" | base64 | tr -d '\n')"
+  printf 'VPSMANAGER_KOMARI_MIGRATION_REQUIRED_B64=%s\n' "$(printf '%s' "$pending" | base64 | tr -d '\n')"
 }
 
 case "$VPS_PARAM_ACTION" in
@@ -277,7 +277,7 @@ case "$VPS_PARAM_ACTION" in
     ! systemctl is-active --quiet komari.service || { echo 'Controller is still running; consistent backup refused.' >&2; exit 1; }
     tar --numeric-owner -czpf "$output" -C / "${paths[@]}"; chmod 0600 "$output"
     restart_after_backup; trap - EXIT
-    printf 'VPSDEPLOY_KOMARI_BACKUP_B64=%s\n' "$(printf '%s' "$output" | base64 | tr -d '\n')"
+    printf 'VPSMANAGER_KOMARI_BACKUP_B64=%s\n' "$(printf '%s' "$output" | base64 | tr -d '\n')"
     ;;
   ControllerRestore)
     : "${VPS_PARAM_BACKUP_FILE:?}"
@@ -362,9 +362,9 @@ case "$VPS_PARAM_ACTION" in
     if [[ "$final_enabled" == true ]]; then systemctl is-enabled --quiet komari.service; else ! systemctl is-enabled --quiet komari.service; fi
     if [[ "$final_active" == true ]]; then systemctl is-active --quiet komari.service; else ! systemctl is-active --quiet komari.service; fi
     trap - EXIT
-    printf 'VPSDEPLOY_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$safety" | base64 | tr -d '\n')"
-    printf 'VPSDEPLOY_KOMARI_RESTORED_VERSION_B64=%s\n' "$(printf '%s' "$restored_version" | base64 | tr -d '\n')"
-    printf 'VPSDEPLOY_KOMARI_RESTORED_SHA256_B64=%s\n' "$(sha256sum "$binary" | cut -d' ' -f1 | tr -d '\n' | base64 | tr -d '\n')"
+    printf 'VPSMANAGER_BACKUP_DIR_B64=%s\n' "$(printf '%s' "$safety" | base64 | tr -d '\n')"
+    printf 'VPSMANAGER_KOMARI_RESTORED_VERSION_B64=%s\n' "$(printf '%s' "$restored_version" | base64 | tr -d '\n')"
+    printf 'VPSMANAGER_KOMARI_RESTORED_SHA256_B64=%s\n' "$(sha256sum "$binary" | cut -d' ' -f1 | tr -d '\n' | base64 | tr -d '\n')"
     ;;
   ControllerUpgrade)
     assert_controller_storage
@@ -452,9 +452,9 @@ case "$VPS_PARAM_ACTION" in
     unit=/etc/systemd/system/cloudflared.service
     token_file=''
     if [[ -f "$unit" ]] && grep -Fq -- '--token-file' "$unit"; then
-      grep -Fq -- '--token-file /etc/cloudflared/mxh-token' "$unit"
+      grep -Fq -- '--token-file /etc/cloudflared/may-vps-manager-token' "$unit"
       grep -Fxq 'Type=notify' "$unit"
-      token_file=/etc/cloudflared/mxh-token
+      token_file=/etc/cloudflared/may-vps-manager-token
       [[ ! -L /etc/cloudflared && -f "$token_file" && ! -L "$token_file" && ! -L "$unit" ]]
       temporary="$(mktemp)"
       trap 'rm -f "$temporary"' EXIT
@@ -508,4 +508,4 @@ PY
     ;;
   *) exit 1 ;;
 esac
-printf '%s\n' 'VPSDEPLOY_KOMARI_LIFECYCLE_OK'
+printf '%s\n' 'VPSMANAGER_KOMARI_LIFECYCLE_OK'

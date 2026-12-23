@@ -16,9 +16,9 @@
             $Context.Plan.Migration.Contains('ValidationInventory')) {
             $Context.Plan.Migration.ValidationInventory
         } else {
-            Get-MxhProtocolInventory -Plan $Context.Plan -State $Context.State
+            Get-VpsProtocolInventory -Plan $Context.Plan -State $Context.State
         }
-        Invoke-MxhProtocolFirewall -Context $Context -Inventory $inventory -BackupStateName 'NftablesTransition'
+        Invoke-VpsProtocolFirewall -Context $Context -Inventory $inventory -BackupStateName 'NftablesTransition'
 
         foreach ($port in @([int]$Context.Plan.Ports.SshPrimary, [int]$Context.Plan.Ports.SshRescue)) {
             if (-not (Test-VpsSshConnection -Context $Context -User 'root' -Port $port)) {

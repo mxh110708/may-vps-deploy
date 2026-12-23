@@ -88,7 +88,7 @@ systemctl(){
         self.assertTrue((self.root / 'core-checked').exists())
         calls = (self.root / 'service-calls').read_text()
         self.assertEqual(calls.count('restart ' + self.service), 1)
-        self.assertIn('VPSDEPLOY_SERVER_OUTBOUND_APPLIED', result.stdout)
+        self.assertIn('VPSMANAGER_SERVER_OUTBOUND_APPLIED', result.stdout)
         self.assertFalse(list(self.config.parent.glob('.may-outbound-*')))
 
     def test_stale_hash_never_validates_or_restarts(self):
@@ -133,12 +133,12 @@ systemctl(){
     def test_read_marks_exact_raw_hash_without_mutation(self):
         result = self.run_asset('server-outbound-read.sh')
         self.assertEqual(result.returncode, 0, result.stderr)
-        marker = re.search(r'^VPSDEPLOY_SERVER_CONFIG_SHA256_B64=(.*)$', result.stdout, re.M)
+        marker = re.search(r'^VPSMANAGER_SERVER_CONFIG_SHA256_B64=(.*)$', result.stdout, re.M)
         self.assertEqual(base64.b64decode(marker[1]).decode(), hashlib.sha256(self.original).hexdigest())
         self.assertEqual(self.config.read_bytes(), self.original)
         self.assertFalse((self.root / 'core-checked').exists())
         if self.role == 'RealityEntry':
-            version = re.search(r'^VPSDEPLOY_SERVER_CORE_VERSION_B64=(.*)$', result.stdout, re.M)
+            version = re.search(r'^VPSMANAGER_SERVER_CORE_VERSION_B64=(.*)$', result.stdout, re.M)
             self.assertEqual(base64.b64decode(version[1]).decode(), 'Xray 26.3.27 synthetic')
         self.no_restart()
 

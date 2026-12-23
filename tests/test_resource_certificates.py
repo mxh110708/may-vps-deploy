@@ -53,7 +53,7 @@ class CertificateResourceTests(unittest.TestCase):
         self.fixture = tempfile.TemporaryDirectory(prefix='case-', dir=self.root)
         self.host = Path(self.fixture.name)
         self.request = {'Version': 1, 'Items': [{'Key': 'anytls', 'ServerNames': ['tls.example.test', 'outer.example.test']}]}
-        self.put('/etc/mxh-tls/anytls/fullchain.pem', self.pem)
+        self.put('/etc/may-vps-manager-tls/anytls/fullchain.pem', self.pem)
 
     def tearDown(self):
         self.fixture.cleanup()
@@ -107,7 +107,7 @@ class CertificateResourceTests(unittest.TestCase):
                 self.assertTrue(value['Items'][0]['HostnameMatches'])
 
     def test_missing_invalid_and_oversized_files_are_distinct_from_valid(self):
-        file = self.host / 'etc/mxh-tls/anytls/fullchain.pem'
+        file = self.host / 'etc/may-vps-manager-tls/anytls/fullchain.pem'
         file.unlink()
         self.assertEqual(self.collect()['Items'][0]['Status'], 'Missing')
         for content in ['broken PEM synthetic-secret', self.pem + '\n-----BEGIN ' + 'PRIVATE KEY-----\nsynthetic-secret', 'x' * (resource.LIMIT + 1)]:
@@ -149,7 +149,7 @@ class CertificateResourceTests(unittest.TestCase):
         self.assertEqual(self.calls, [])
 
     def test_linked_file_or_parent_is_not_followed(self):
-        file = self.host / 'etc/mxh-tls/anytls/fullchain.pem'
+        file = self.host / 'etc/may-vps-manager-tls/anytls/fullchain.pem'
         file.unlink()
         try:
             file.symlink_to(self.certificate)
@@ -172,7 +172,7 @@ class CertificateResourceTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         lines = result.stdout.decode().splitlines()
         self.assertEqual(len(lines), 2)
-        self.assertEqual(lines[1], 'VPSDEPLOY_RESOURCE_READ_OK')
+        self.assertEqual(lines[1], 'VPSMANAGER_RESOURCE_READ_OK')
         value = json.loads(base64.b64decode(lines[0].split('=', 1)[1]))
         self.assertEqual(value['Version'], 1)
         self.assertEqual(value['Items'], [])

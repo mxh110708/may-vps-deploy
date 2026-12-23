@@ -32,7 +32,7 @@ for port in "$VPS_PARAM_SSH_PRIMARY" "$VPS_PARAM_SSH_RESCUE"; do
   grep -Fq sshd <<< "$(ss -H -lntp "sport = :$port")" || { echo "sshd is not listening on $port" >&2; exit 1; }
 done
 if command -v nft >/dev/null 2>&1 && [[ -f /etc/nftables.conf ]]; then nft -c -f /etc/nftables.conf; fi
-if systemctl is-active --quiet mxh-protocol-migration-rollback.timer 2>/dev/null; then
+if systemctl is-active --quiet may-vps-manager-protocol-migration-rollback.timer 2>/dev/null; then
   echo 'An earlier protocol lifecycle rollback timer is still active.' >&2
   exit 1
 fi
@@ -78,4 +78,4 @@ if [[ "$VPS_PARAM_SHADOWSOCKS_ENABLED" == 'true' ]]; then
   grep -Fq sing-box <<< "$(ss -H -lnup "sport = :${VPS_PARAM_SHADOWSOCKS_PORT}")"
 fi
 
-printf '%s\n' 'VPSDEPLOY_MIGRATION_PREFLIGHT_OK'
+printf '%s\n' 'VPSMANAGER_MIGRATION_PREFLIGHT_OK'

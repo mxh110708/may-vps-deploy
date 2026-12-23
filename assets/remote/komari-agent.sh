@@ -113,4 +113,4 @@ if grep -q komari-agent <<< "$(ss -H -lntup 2>/dev/null)"; then
   echo 'Komari Agent unexpectedly opened a listening port.' >&2
   exit 1
 fi
-printf 'VPSDEPLOY_KOMARI_OK\n'
+printf 'VPSMANAGER_KOMARI_OK\n'

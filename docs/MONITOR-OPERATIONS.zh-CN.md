@@ -1,6 +1,6 @@
 # May Monitor 运维手册
 
-适用范围：Windows 上的 May VPS Deploy 控制端、Debian 12／13 amd64 的独立 May Server／Agent，以及经过审查的 May Status 静态主题。仅交叉编译的平台不等于完成运行验收。本手册使用占位符；真实地址、端口、UUID 和凭据只保存于私人归档。
+适用范围：Windows 上的 May VPS Manager 控制端、Debian 12／13 amd64 的独立 May Server／Agent，以及经过审查的 May Status 静态主题。仅交叉编译的平台不等于完成运行验收。本手册使用占位符；真实地址、端口、UUID 和凭据只保存于私人归档。
 
 当前正式版本与交接见[首阶段收尾](MONITOR-CLOSEOUT-2026-10-27.zh-CN.md)，早期实施状态与资产见 [M8／M9 实施记录](MONITOR-M8-M9-2026-10-26.zh-CN.md)，功能与验收边界见 [M4／M5](MONITOR-M4-M5-2026-10-25.zh-CN.md) 和 [M6／M7](MONITOR-M6-M7-2026-10-26.zh-CN.md)。当前基线为 Deploy 0.9.38、Server／Agent／Web 0.1.0、May Status 2.2.2-may.17；更旧桌面可能没有相应动作，不能拼接远端命令绕过归属检查。
 

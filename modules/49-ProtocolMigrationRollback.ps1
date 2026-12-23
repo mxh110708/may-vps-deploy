@@ -15,7 +15,7 @@
             TARGET_ROLE = [string]$Context.Plan.Migration.TargetRole
             TIMEOUT_MINUTES = [string]$Context.Plan.Migration.RollbackTimeoutMinutes
         } -TimeoutSeconds 180
-        if ($result.StdOut -notmatch 'VPSDEPLOY_MIGRATION_ROLLBACK_ARMED') {
+        if ($result.StdOut -notmatch 'VPSMANAGER_MIGRATION_ROLLBACK_ARMED') {
             throw '协议生命周期变更回滚计时器未成功启用。'
         }
         $backup = Get-VpsMarkerValue $result.StdOut BACKUP_DIR -Required

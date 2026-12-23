@@ -39,4 +39,4 @@ actual="$(/usr/local/bin/xray version | awk 'NR==1 {print $2}')"
   exit 1
 }
 systemctl enable xray.service
-printf 'VPSDEPLOY_XRAY_VERSION_B64=%s\n' "$(printf '%s' "$actual" | base64 | tr -d '\n')"
+printf 'VPSMANAGER_XRAY_VERSION_B64=%s\n' "$(printf '%s' "$actual" | base64 | tr -d '\n')"

@@ -13,7 +13,7 @@
 
 ## 主机、部署与维护
 
-依据　[服务器](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/servers.md) · [节点管理](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/agent.md) · [升级](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/upgrade.md) · [备份](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/backup.md) · [Deploy 维护](MAINTENANCE.zh-CN.md) · [归档目录](../desktop/May.VpsDeploy.Core/PrivateDirectory.cs) · [换机影响](../desktop/May.VpsDeploy.Core/InstanceReplacement.cs)
+依据　[服务器](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/servers.md) · [节点管理](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/agent.md) · [升级](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/upgrade.md) · [备份](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/backup.md) · [Deploy 维护](MAINTENANCE.zh-CN.md) · [归档目录](../desktop/May.VpsManager.Core/PrivateDirectory.cs) · [换机影响](../desktop/May.VpsManager.Core/InstanceReplacement.cs)
 
 | ID | FlyX 的能力 | Deploy 现状与判断 | 处置 |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@
 
 ## 入站、协议与路由
 
-依据　[内核矩阵](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/kernels.md) · [入站](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/nodes.md) · [分流](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/routing.md) · [入站目录](../desktop/May.VpsDeploy.Core/InboundCatalog.cs) · [渲染](../desktop/May.VpsDeploy.Core/InboundRendering.cs) · [出站策略](../desktop/May.VpsDeploy.Core/OutboundAddressPolicy.cs) · [客户端能力](../desktop/May.VpsDeploy.Core/ClientCapabilities.cs)
+依据　[内核矩阵](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/kernels.md) · [入站](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/nodes.md) · [分流](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/routing.md) · [入站目录](../desktop/May.VpsManager.Core/InboundCatalog.cs) · [渲染](../desktop/May.VpsManager.Core/InboundRendering.cs) · [出站策略](../desktop/May.VpsManager.Core/OutboundAddressPolicy.cs) · [客户端能力](../desktop/May.VpsManager.Core/ClientCapabilities.cs)
 
 | ID | FlyX 的能力 | Deploy 现状与判断 | 处置 |
 | --- | --- | --- | --- |
@@ -50,7 +50,7 @@
 
 ## 转发、线路与诊断
 
-依据　[隧道](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/forward.md) · [中转](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/relay.md) · [最佳出口逻辑](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/go-backend/internal/http/handler/tunnel_best_exit.go) · [入口 DNS](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/go-backend/internal/http/handler/tunnel_entry_failover.go) · [回程](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/latency.md) · [转发策略](../desktop/May.VpsDeploy.Core/ForwardTargetGroups.cs) · [线路共享](../desktop/May.VpsDeploy.Core/TcpChainSharing.cs) · [诊断](../desktop/May.VpsDeploy.Core/RouteDiagnostics.cs)
+依据　[隧道](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/forward.md) · [中转](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/relay.md) · [最佳出口逻辑](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/go-backend/internal/http/handler/tunnel_best_exit.go) · [入口 DNS](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/go-backend/internal/http/handler/tunnel_entry_failover.go) · [回程](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/latency.md) · [转发策略](../desktop/May.VpsManager.Core/ForwardTargetGroups.cs) · [线路共享](../desktop/May.VpsManager.Core/TcpChainSharing.cs) · [诊断](../desktop/May.VpsManager.Core/RouteDiagnostics.cs)
 
 | ID | FlyX 的能力 | Deploy 现状与判断 | 处置 |
 | --- | --- | --- | --- |
@@ -67,7 +67,7 @@
 
 ## 来源、方案和交付
 
-依据　[导入](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/import.md) · [来源](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/subscription-sources.md) · [处理](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/subscription-nodes.md) · [模板](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/subscription-templates.md) · [链式](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/subscription-rules.md) · [客户端](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/subscription.md) · [Deploy 输出](CLIENT-AND-LINES.zh-CN.md) · [分组生成](../scripts/build_client_authority.py) · [分享实现](../desktop/May.VpsDeploy.Infrastructure/ClientShareExport.cs)
+依据　[导入](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/import.md) · [来源](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/subscription-sources.md) · [处理](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/subscription-nodes.md) · [模板](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/subscription-templates.md) · [链式](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/subscription-rules.md) · [客户端](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/subscription.md) · [Deploy 输出](CLIENT-AND-LINES.zh-CN.md) · [分组生成](../scripts/build_client_authority.py) · [分享实现](../desktop/May.VpsManager.Infrastructure/ClientShareExport.cs)
 
 | ID | FlyX 的能力 | Deploy 现状与判断 | 处置 |
 | --- | --- | --- | --- |
@@ -87,7 +87,7 @@
 
 ## 用户、授权、计量与运行保障
 
-依据　[凭据说明](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/subscription-users.md) · [用户实现](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/go-backend/internal/http/handler/users.go) · [有效性和重置](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/go-backend/internal/http/handler/subscription.go) · [用量](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/go-backend/internal/http/handler/subscription_traffic.go) · [流量归属](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/go-backend/internal/http/handler/flow_ownership.go) · [在线 IP](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/go-backend/internal/http/handler/subscription_ip.go) · [Deploy 来源身份](../desktop/May.VpsDeploy.Core/InboundSources.cs) · [监控快照](../desktop/May.VpsDeploy.Core/MonitorReadModels.cs)
+依据　[凭据说明](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/subscription-users.md) · [用户实现](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/go-backend/internal/http/handler/users.go) · [有效性和重置](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/go-backend/internal/http/handler/subscription.go) · [用量](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/go-backend/internal/http/handler/subscription_traffic.go) · [流量归属](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/go-backend/internal/http/handler/flow_ownership.go) · [在线 IP](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/go-backend/internal/http/handler/subscription_ip.go) · [Deploy 来源身份](../desktop/May.VpsManager.Core/InboundSources.cs) · [监控快照](../desktop/May.VpsManager.Core/MonitorReadModels.cs)
 
 [转发指南](https://github.com/jvzx94168/flyx/blob/f7da8754c4008ae11369022e5f56c3d41d1a6c8a/doc/guide/forward.md)仍有单用户旧描述。3.10.0 日志和实际注册的用户创建、订阅归属、转发额度、流量重置接口表明后续已恢复轻量多用户。转发额度与代理身份用量独立。3.9.6、3.9.8 的 Xray Shadowsocks 独立密码有特定条件，不能推断所有 SS 或 Deploy 的 SS2022 均可按人计量。
 

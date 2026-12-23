@@ -412,8 +412,8 @@ def main():
     binary, role = sys.argv[1:3]
     validate(probes, role)
     result = {'Status': 'Passed', 'Items': [run_probe(binary, role, item) for item in probes], 'At': datetime.datetime.now(datetime.timezone.utc).isoformat()}
-    print('VPSDEPLOY_HOP_VALIDATION_B64=' + base64.b64encode(json.dumps(result).encode()).decode())
-    print('VPSDEPLOY_SERVER_HOPS_PASSED')
+    print('VPSMANAGER_HOP_VALIDATION_B64=' + base64.b64encode(json.dumps(result).encode()).decode())
+    print('VPSMANAGER_SERVER_HOPS_PASSED')
 
 
 if __name__ == '__main__':

@@ -38,7 +38,7 @@ systemctl(){
 }
 sysctl(){ echo "sysctl $*" >> "$TEST_ROOT/calls"; }
 nft(){ echo "nft $*" >> "$TEST_ROOT/calls"; }
-mxh_firewall(){
+may_firewall(){
   # This suite isolates archive component selection. Firewall ownership and
   # scoped batches are exercised by test_review_repairs.py with the real helper.
   [[ "$1" == snapshot ]] || return 1
@@ -84,7 +84,7 @@ class ScopedRollbackTests(unittest.TestCase):
         return result
 
     def restore(self,argument='--transaction'):
-        helper=self.root/'usr/local/libexec/mxh-protocol-migration-rollback'
+        helper=self.root/'usr/local/libexec/may-vps-manager-protocol-migration-rollback'
         source=f'source "{shell_path(helper)}" "{shell_path(self.backup)}" {argument}\n'
         result=self.run_payload(source)
         self.assertEqual(result.returncode,0,result.stderr)
@@ -130,7 +130,7 @@ class ScopedRollbackTests(unittest.TestCase):
         self.assertEqual(len(list(self.backup.glob('failed-komari-data-*/**/metrics.db'))),1)
 
     def test_protocol_tls_snapshot_and_legacy_restore_preserve_unrelated_lineages(self):
-        owned=self.root/'etc/mxh-tls/anytls/fullchain.pem'
+        owned=self.root/'etc/may-vps-manager-tls/anytls/fullchain.pem'
         foreign=self.root/'etc/letsencrypt/archive/another-site/fullchain1.pem'
         for file,content in ((owned,'old-owned-cert'),(foreign,'old-foreign-cert')):
             file.parent.mkdir(parents=True,exist_ok=True);file.write_text(content)
@@ -138,7 +138,7 @@ class ScopedRollbackTests(unittest.TestCase):
         archive_path=self.backup/'protocol-files.tar.gz'
         with tarfile.open(archive_path) as archive:
             members=archive.getnames()
-            self.assertIn('etc/mxh-tls/anytls/fullchain.pem',members)
+            self.assertIn('etc/may-vps-manager-tls/anytls/fullchain.pem',members)
             self.assertTrue(all('another-site' not in name for name in members))
         # Construct the historical broad TLS archive, exercising the installed
         # production rollback helper's member filter rather than a model.
@@ -154,7 +154,7 @@ class ScopedRollbackTests(unittest.TestCase):
         self.assertEqual(foreign.read_text(),'new-foreign-cert')
 
     def test_initial_baseline_tls_restore_preserves_unrelated_certificate(self):
-        owned=self.root/'etc/mxh-tls/anytls/fullchain.pem'
+        owned=self.root/'etc/may-vps-manager-tls/anytls/fullchain.pem'
         foreign=self.root/'etc/letsencrypt/archive/another-site/fullchain1.pem'
         for file,content in ((owned,'old-owned-cert'),(foreign,'old-foreign-cert')):
             file.parent.mkdir(parents=True,exist_ok=True);file.write_text(content)
@@ -171,10 +171,10 @@ class ScopedRollbackTests(unittest.TestCase):
         with tarfile.open(baseline/'files.tar.gz') as archive:
             self.assertTrue(all('another-site' not in name for name in archive.getnames()))
         owned.write_text('new-owned-cert');foreign.write_text('new-foreign-cert')
-        network=self.root/'etc/sysctl.d/99-mxh-vps-deploy.conf';network.parent.mkdir(parents=True,exist_ok=True);network.write_text('external current network settings')
+        network=self.root/'etc/sysctl.d/99-may-vps-manager.conf';network.parent.mkdir(parents=True,exist_ok=True);network.write_text('external current network settings')
         # The controller also excludes network data in older native baselines.
         (baseline/'network.managed').unlink();(baseline/'sysctl.tsv').write_text('net.core.rmem_max\t1234\n')
-        with (baseline/'absent.list').open('a') as absent: absent.write('etc/sysctl.d/99-mxh-vps-deploy.conf\n')
+        with (baseline/'absent.list').open('a') as absent: absent.write('etc/sysctl.d/99-may-vps-manager.conf\n')
         self.env['VPS_PARAM_BASELINE_DIR']=shell_path(baseline)
         result=subprocess.run([BASH,'--noprofile','--norc','-s'],input=preamble+source('deployment-baseline-rollback.sh'),text=True,capture_output=True,timeout=20,env=self.env)
         self.assertEqual(result.returncode,0,result.stderr)
@@ -182,7 +182,7 @@ class ScopedRollbackTests(unittest.TestCase):
         self.assertEqual(network.read_text(),'external current network settings');self.assertFalse((self.root/'baseline-sysctl-calls').exists())
 
     def test_historical_full_protocol_restore_filters_monitor_files(self):
-        runner=self.root/'usr/local/libexec/mxh-certbot-dns'
+        runner=self.root/'usr/local/libexec/may-vps-manager-certbot-dns'
         runner.parent.mkdir(parents=True,exist_ok=True)
         runner.write_text('old-api-transport')
         self.arm('Protocols,KomariController')
@@ -200,7 +200,7 @@ class ScopedRollbackTests(unittest.TestCase):
         self.arm('KomariController')
         (self.root/'opt/komari/data/komari.db').write_text('new-monitor')
         self.env['MOCK_STOP_STILL_ACTIVE']='komari.service'
-        helper=self.root/'usr/local/libexec/mxh-protocol-migration-rollback'
+        helper=self.root/'usr/local/libexec/may-vps-manager-protocol-migration-rollback'
         result=self.run_payload(f'source "{shell_path(helper)}" "{shell_path(self.backup)}" --transaction\n')
         self.assertNotEqual(result.returncode,0)
         self.assertEqual((self.root/'opt/komari/data/komari.db').read_text(),'new-monitor')
@@ -208,7 +208,7 @@ class ScopedRollbackTests(unittest.TestCase):
         self.assertFalse(list(self.backup.glob('failed-komari-data-*')))
 
     def test_desktop_protocol_restore_preserves_network_firewall_and_monitor(self):
-        network=self.root/'etc/sysctl.d/99-mxh-vps-deploy.conf'
+        network=self.root/'etc/sysctl.d/99-may-vps-manager.conf'
         firewall=self.root/'etc/nftables.conf'
         network.parent.mkdir(parents=True,exist_ok=True)
         network.write_text('old-network')
@@ -233,7 +233,7 @@ class ScopedRollbackTests(unittest.TestCase):
         self.arm('Protocols')
         (self.root/'etc/sing-box/config.json').write_text('new-protocol')
         self.env['MOCK_STOP_STILL_ACTIVE']='sing-box.service'
-        helper=self.root/'usr/local/libexec/mxh-protocol-migration-rollback'
+        helper=self.root/'usr/local/libexec/may-vps-manager-protocol-migration-rollback'
         result=self.run_payload(f'source "{shell_path(helper)}" "{shell_path(self.backup)}" --transaction\n')
         self.assertNotEqual(result.returncode,0)
         self.assertEqual((self.root/'etc/sing-box/config.json').read_text(),'new-protocol')
@@ -254,7 +254,7 @@ class ScopedRollbackTests(unittest.TestCase):
 
     def test_new_certbot_runner_is_removed_only_with_trusted_tls_scope(self):
         self.arm('AnyTlsEntry,TrustedTls')
-        runner=self.root/'usr/local/libexec/mxh-certbot-dns'
+        runner=self.root/'usr/local/libexec/may-vps-manager-certbot-dns'
         runner.write_text('new-private-dns-transport')
         self.restore()
         self.assertFalse(runner.exists())
@@ -263,7 +263,7 @@ class ScopedRollbackTests(unittest.TestCase):
 
     def test_new_tunnel_rollback_removes_private_token_only_in_tunnel_scope(self):
         self.arm('Cloudflared')
-        for relative in ('usr/local/bin/cloudflared', 'etc/systemd/system/cloudflared.service', 'etc/cloudflared/mxh-token'):
+        for relative in ('usr/local/bin/cloudflared', 'etc/systemd/system/cloudflared.service', 'etc/cloudflared/may-vps-manager-token'):
             path=self.root/relative;path.parent.mkdir(parents=True,exist_ok=True);path.write_text('synthetic-tunnel')
         (self.root/'calls').write_text('')
         self.restore()

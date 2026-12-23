@@ -88,10 +88,10 @@
 | 原生界面专项 | 17 组表单／审阅／来源选择检查通过；激活次数 0、前台采样 0、托盘未注册。 |
 | 公共材料 | 密钥扫描及差异空白检查通过；测试凭据不写入公共计划或任务记录。 |
 
-普通回归由 `Start-VPSDeploy.ps1 -Mode ValidateProject` 纳入 `tests/test_inbound_host.py`；C# 主回归也纳入通用入站测试。可单独运行：
+普通回归由 `Start-VPSManager.ps1 -Mode ValidateProject` 纳入 `tests/test_inbound_host.py`；C# 主回归也纳入通用入站测试。可单独运行：
 
 ```powershell
-dotnet run --project desktop/May.VpsDeploy.Tests -c Release --no-restore -- $PWD --inbounds-only
+dotnet run --project desktop/May.VpsManager.Tests -c Release --no-restore -- $PWD --inbounds-only
 python tests/test_inbound_host.py
 ```
 

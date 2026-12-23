@@ -1,4 +1,4 @@
-# May VPS Deploy v0.9.37
+# May VPS Manager v0.9.37
 
 完成 May Monitor M4–M9 已授权范围的配套更新，移除迁移结束后不再需要的兼容路径。
 

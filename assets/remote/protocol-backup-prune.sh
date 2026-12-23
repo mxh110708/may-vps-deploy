@@ -9,14 +9,14 @@ check_only="${VPS_PARAM_CHECK_ONLY:-false}"
 
 assert_no_transaction(){
   [[ ! -e /var/lib/may-vps-manager/transaction.owner ]] || { echo 'An unfinished transaction protects backups; cleanup refused.' >&2; return 1; }
-  for service in mxh-protocol-migration-rollback.timer mxh-protocol-migration-rollback.service mxh-ssh-maintenance-rollback.timer mxh-ssh-maintenance-rollback.service; do
+  for service in may-vps-manager-protocol-migration-rollback.timer may-vps-manager-protocol-migration-rollback.service may-vps-manager-ssh-maintenance-rollback.timer may-vps-manager-ssh-maintenance-rollback.service; do
     if systemctl is-active --quiet "$service" 2>/dev/null; then echo 'An active rollback actor protects backups; cleanup refused.' >&2; return 1; fi
   done
 }
 assert_no_transaction
 if [[ "$check_only" == 'true' ]]; then
-  printf 'VPSDEPLOY_REMOTE_BACKUPS_REMOVED_B64=%s\n' "$(printf '0' | base64 | tr -d '\n')"
-  printf '%s\n' 'VPSDEPLOY_PROTOCOL_BACKUP_PRUNE_OK'
+  printf 'VPSMANAGER_REMOTE_BACKUPS_REMOVED_B64=%s\n' "$(printf '0' | base64 | tr -d '\n')"
+  printf '%s\n' 'VPSMANAGER_PROTOCOL_BACKUP_PRUNE_OK'
   exit 0
 fi
 
@@ -26,8 +26,8 @@ flock -n 9 || exit 1
 assert_no_transaction
 root='/root/may-vps-manager-backups'
 if [[ ! -d "$root" ]]; then
-  printf 'VPSDEPLOY_REMOTE_BACKUPS_REMOVED_B64=%s\n' "$(printf '0' | base64 | tr -d '\n')"
-  printf '%s\n' 'VPSDEPLOY_PROTOCOL_BACKUP_PRUNE_OK'
+  printf 'VPSMANAGER_REMOTE_BACKUPS_REMOVED_B64=%s\n' "$(printf '0' | base64 | tr -d '\n')"
+  printf '%s\n' 'VPSMANAGER_PROTOCOL_BACKUP_PRUNE_OK'
   exit 0
 fi
 
@@ -49,12 +49,12 @@ for index in "${!candidates[@]}"; do
 done
 
 if (( VPS_PARAM_KEEP_LATEST == 0 )); then
-  systemctl disable --now mxh-protocol-migration-rollback.timer >/dev/null 2>&1 || true
-  rm -f /etc/systemd/system/mxh-protocol-migration-rollback.timer \
-    /etc/systemd/system/mxh-protocol-migration-rollback.service \
-    /usr/local/libexec/mxh-protocol-migration-rollback
+  systemctl disable --now may-vps-manager-protocol-migration-rollback.timer >/dev/null 2>&1 || true
+  rm -f /etc/systemd/system/may-vps-manager-protocol-migration-rollback.timer \
+    /etc/systemd/system/may-vps-manager-protocol-migration-rollback.service \
+    /usr/local/libexec/may-vps-manager-protocol-migration-rollback
   systemctl daemon-reload
 fi
 
-printf 'VPSDEPLOY_REMOTE_BACKUPS_REMOVED_B64=%s\n' "$(printf '%s' "$removed" | base64 | tr -d '\n')"
-printf '%s\n' 'VPSDEPLOY_PROTOCOL_BACKUP_PRUNE_OK'
+printf 'VPSMANAGER_REMOTE_BACKUPS_REMOVED_B64=%s\n' "$(printf '%s' "$removed" | base64 | tr -d '\n')"
+printf '%s\n' 'VPSMANAGER_PROTOCOL_BACKUP_PRUNE_OK'

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Limit maintenance and recovery to the application's inet/filter table.
-mxh_firewall() {
+may_firewall() {
   python3 - "$@" <<'PY'
 import hashlib, ipaddress, json, os, re, subprocess, sys, tarfile
 from pathlib import Path
@@ -402,8 +402,8 @@ def relay_action():
             apply(scoped(before))
             raise
     reply = dict(Hash=digest(spec), Active=ready(spec), Config=spec, IPv4Forwarding=forwarding)
-    print('VPSDEPLOY_EXTRA_STATE_B64=' + base64.b64encode(json.dumps(reply).encode()).decode())
-    print('VPSDEPLOY_EXTRA_OK')
+    print('VPSMANAGER_EXTRA_STATE_B64=' + base64.b64encode(json.dumps(reply).encode()).decode())
+    print('VPSMANAGER_EXTRA_OK')
 
 
 if action == 'relay':
@@ -414,7 +414,7 @@ if action == 'check':
     regular(config)
     verify_archive()
     if canonical(config.read_text()) != runtime(): raise SystemExit('Managed firewall runtime has drifted; review required.')
-    print('VPSDEPLOY_FIREWALL_SCOPE_OK')
+    print('VPSMANAGER_FIREWALL_SCOPE_OK')
 elif action == 'snapshot':
     destination = Path(sys.argv[2]); regular(config)
     verify_archive()

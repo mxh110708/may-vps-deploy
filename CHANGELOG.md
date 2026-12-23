@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 实例归档统一为 instance-plan.json、instance-state.json，命令行的凭据和日志同步更名。切换程序前须离线迁移计划、状态和引用并保留可回退备份，禁止新旧程序混用同一份归档。
+
 ## 1.0.0 - 2026-12-23
 
 - May VPS Deploy 更名为 May VPS Manager。桌面程序、安装标识、更新源和发行附件改用 Manager。旧版本需在独立目录手动迁移。

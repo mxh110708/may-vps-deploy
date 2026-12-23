@@ -76,8 +76,8 @@ if __name__ == '__main__':
             if parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
                 raise ReleaseFailure('ComponentReleaseProxyInvalid')
         result = query(args.component, args.proxy)
-        print('VPSDEPLOY_COMPONENT_RELEASE_B64='+base64.b64encode(json.dumps(result, sort_keys=True).encode()).decode())
+        print('VPSMANAGER_COMPONENT_RELEASE_B64='+base64.b64encode(json.dumps(result, sort_keys=True).encode()).decode())
     except Exception as error:
         code = str(error) if isinstance(error, ReleaseFailure) else 'ComponentReleaseUnsupported'
-        print('VPSDEPLOY_COMPONENT_RELEASE_FAILURE_B64='+base64.b64encode(code.encode()).decode())
+        print('VPSMANAGER_COMPONENT_RELEASE_FAILURE_B64='+base64.b64encode(code.encode()).decode())
         raise SystemExit(1)

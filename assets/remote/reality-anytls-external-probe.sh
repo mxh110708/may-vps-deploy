@@ -150,6 +150,6 @@ with open(sys.argv[1], encoding="utf-8") as handle:
         core, endpoint, egress, family = line.rstrip("\n").split("\t")
         results.append({"core": core, "https_endpoint": endpoint, "egress": egress, "egress_family": family, "udp": "Passed"})
 payload = json.dumps({"status": "Passed", "results": results}, separators=(",", ":")).encode()
-print("VPSDEPLOY_EXTERNAL_ACCEPTANCE_B64=" + base64.b64encode(payload).decode())
-print("VPSDEPLOY_EXTERNAL_ACCEPTANCE_OK")
+print("VPSMANAGER_EXTERNAL_ACCEPTANCE_B64=" + base64.b64encode(payload).decode())
+print("VPSMANAGER_EXTERNAL_ACCEPTANCE_OK")
 PY

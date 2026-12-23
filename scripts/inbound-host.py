@@ -644,7 +644,7 @@ def main():
         if action=='verify':
             if host.read()['Hash']!=os.environ['VPS_PARAM_INBOUND_EXPECTED_HASH']: raise ValueError('Inbound archive hash changed.')
         elif action=='read':
-            result=host.read(); print('VPSDEPLOY_INBOUND_STATE_B64='+base64.b64encode(encoded(result).encode()).decode())
+            result=host.read(); print('VPSMANAGER_INBOUND_STATE_B64='+base64.b64encode(encoded(result).encode()).decode())
         elif action=='preflight': host.preflight(payload,affected)
         elif action=='paths': print('\n'.join(p.lstrip('/') for p in host.paths(affected)))
         elif action=='snapshot': host.snapshot(PurePosixPath(sys.argv[2]),os.environ['VPS_PARAM_INBOUND_EXPECTED_HASH'],payload,affected)

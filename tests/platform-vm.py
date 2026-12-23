@@ -182,7 +182,7 @@ try:
     else:
         raise RuntimeError('No check result: ' + result[-450:])
     report = {
-        k: base64.b64decode(result.split('VPSDEPLOY_' + k + '_B64=')[1].splitlines()[0]).decode()
+        k: base64.b64decode(result.split('VPSMANAGER_' + k + '_B64=')[1].splitlines()[0]).decode()
         for k in ('OS_ID', 'OS_VERSION', 'ARCH')
     }
     report['traffic'] = re.findall(r'TRAFFIC_OK ([.0-9]+)', result)
@@ -201,8 +201,8 @@ try:
         'MANUAL_RESTORE_APPLIED',
         'PROXY_UPGRADE_FAILURE_B64=Y2hlY2tzdW0=',
     ):
-        assert 'VPSDEPLOY_' + marker in result, marker
-    assert result.count('VPSDEPLOY_FINAL_OK') >= 4
+        assert 'VPSMANAGER_' + marker in result, marker
+    assert result.count('VPSMANAGER_FINAL_OK') >= 4
     report['baseline_and_commit'] = True
     report['ssh_both_ports_and_users'] = True
     report['checksum_rejected'] = True

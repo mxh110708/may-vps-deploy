@@ -1,9 +1,9 @@
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$ProjectRoot)
 $ErrorActionPreference='Stop'
-Import-Module (Join-Path $ProjectRoot 'src/VpsDeploy.Core.psm1') -Force
+Import-Module (Join-Path $ProjectRoot 'src/VpsManager.Core.psm1') -Force
 if(-not $IsWindows){Write-Host 'Windows SSH ACL tests skipped on this platform.';return}
-& (Get-Module VpsDeploy.Core) {
+& (Get-Module VpsManager.Core) {
     param($root)
     $directory=Join-Path $root ('.tmp/ssh-acl-'+[Guid]::NewGuid().ToString('N'))
     [IO.Directory]::CreateDirectory($directory)|Out-Null

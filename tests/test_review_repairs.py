@@ -83,7 +83,7 @@ class ReviewRepairs(unittest.TestCase):
             output = io.StringIO()
             with mock.patch.dict(sys.modules, {'pwd': pwd_stub}), mock.patch('pathlib.Path', path), mock.patch.object(os, 'access', lambda value, mode: path(value).is_file()), mock.patch.object(subprocess, 'run', run), mock.patch.dict(os.environ, {'VPS_PARAM_NATIVE_IMPORT': 'true'}), contextlib.redirect_stdout(output):
                 exec(compile(source, 'native-import', 'exec'), {})
-            line = next(line for line in output.getvalue().splitlines() if line.startswith('VPSDEPLOY_IMPORT_PRIVATE_B64='))
+            line = next(line for line in output.getvalue().splitlines() if line.startswith('VPSMANAGER_IMPORT_PRIVATE_B64='))
             result = json.loads(base64.b64decode(line.split('=', 1)[1]))
             self.assertEqual(result['Protocols']['RealityEntry']['PrimaryPort'], 9443)
             self.assertEqual(result['Protocols']['RealityEntry']['BackupPort'], 7443)
@@ -133,7 +133,7 @@ class ReviewRepairs(unittest.TestCase):
         result = subprocess.run([BASH, '--noprofile', '--norc', '-s'], input=preamble+source, env=dict(os.environ, VPS_PARAM_SCOPE='RemoveManaged', VPS_PARAM_REMOVE_CONTROLLER='false'), capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('/usr/local/bin/xray', result.stdout)
-        for retained in ('/etc/mxh-tls', 'mxh-certbot-renew', 'mxh-certbot-dns'): self.assertNotIn(retained, result.stdout)
+        for retained in ('/etc/may-vps-manager-tls', 'may-vps-manager-certbot-renew', 'may-vps-manager-certbot-dns'): self.assertNotIn(retained, result.stdout)
 
     def test_fresh_deployment_accepts_only_untouched_new_package_conffile(self):
         for edited in (False, True):
@@ -172,7 +172,7 @@ getent(){ printf 'root:x:0:0:root:%s/root:/bin/bash\n' "$TEST_ROOT"; }
 chmod(){ return 0; }
 chown(){ return 0; }
 install(){ if [[ "$1" == -d ]]; then mkdir -p "${@: -1}"; else cp "${@: -2:1}" "${@: -1}"; fi; }
-mxh_firewall(){
+may_firewall(){
   echo "$1" >> "$TEST_ROOT/firewall-calls"
   case "$1" in
     check) return 0;;
@@ -309,7 +309,7 @@ nft(){ [[ "$1" != -f ]] || { ! grep -q 'flush ruleset' "$2" || return 90; }; }
             root = Path(folder)
             for relative in ('etc/sysctl.d', 'etc/systemd/system', 'usr/local/libexec', 'snapshot'): (root/relative).mkdir(parents=True)
             (root/'snapshot/network-state.json').write_text('{}')
-            config = root/'etc/sysctl.d/99-mxh-vps-deploy.conf'
+            config = root/'etc/sysctl.d/99-may-vps-manager.conf'
             config.write_text('# Managed by May VPS Manager.\nnet.ipv4.tcp_fastopen = 3\nnet.ipv4.tcp_mtu_probing = 1\nnet.core.rmem_max = 16777216\n')
             source = (ROOT/'assets/remote/network-apply.sh').read_text(encoding='utf-8')
             for prefix in ('/etc', '/usr/local'): source = source.replace(prefix, shell_path(root)+prefix)
@@ -317,7 +317,7 @@ nft(){ [[ "$1" != -f ]] || { ! grep -q 'flush ruleset' "$2" || return 90; }; }
             preamble = '''python3(){ "$TEST_PYTHON" "$@"; }
 modprobe(){ return 0; }
 systemctl(){ return 0; }
-mxh_network(){ return 0; }
+may_network(){ return 0; }
 sysctl(){
   if [[ "$1" == -p ]]; then echo 'unexpected broad replay' >&2; return 91; fi
   if [[ "$1" == -w ]]; then echo "$2" >> "$TEST_ROOT/applied"; return 0; fi
@@ -341,7 +341,7 @@ sysctl(){
             root = Path(folder)
             for relative in ('etc/sysctl.d', 'etc/systemd/system', 'usr/local/libexec', 'snapshot'): (root/relative).mkdir(parents=True)
             (root/'snapshot/network-state.json').write_text('{}')
-            config = root/'etc/sysctl.d/99-mxh-vps-deploy.conf'
+            config = root/'etc/sysctl.d/99-may-vps-manager.conf'
             config.write_text('# Managed by May VPS Manager.\nnet.core.rmem_max = 16777216\nnet.ipv4.tcp_rmem = 4096 131072 6291456\nnet.ipv4.tcp_fastopen = 3\n')
             source = (ROOT/'assets/remote/network-apply.sh').read_text(encoding='utf-8')
             for prefix in ('/etc', '/usr/local'): source = source.replace(prefix, shell_path(root)+prefix)
@@ -349,7 +349,7 @@ sysctl(){
             preamble = '''python3(){ "$TEST_PYTHON" "$@"; }
 modprobe(){ return 0; }
 systemctl(){ return 0; }
-mxh_network(){ return 0; }
+may_network(){ return 0; }
 sysctl(){
   if [[ "$1" == -w ]]; then echo "$2" >> "$TEST_ROOT/applied"; return 0; fi
   case "$2" in
@@ -373,12 +373,12 @@ sysctl(){
     def test_anytls_reinstall_reuses_only_verified_managed_certificate_layout(self):
         with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as folder:
             root = Path(folder)
-            for relative in ('etc/letsencrypt/renewal', 'etc/letsencrypt/live/mxh-anytls', 'etc/letsencrypt/archive/mxh-anytls', 'etc/mxh-tls/anytls', 'usr/local/libexec'):
+            for relative in ('etc/letsencrypt/renewal', 'etc/letsencrypt/live/may-vps-manager-anytls', 'etc/letsencrypt/archive/may-vps-manager-anytls', 'etc/may-vps-manager-tls/anytls', 'usr/local/libexec'):
                 (root/relative).mkdir(parents=True)
-            (root/'etc/letsencrypt/renewal/mxh-anytls.conf').write_text('version = 2.1.0\n[renewalparams]\nauthenticator = dns-cloudflare\ndns_cloudflare_credentials = '+root.as_posix()+'/etc/letsencrypt/mxh-anytls-cloudflare.ini\n')
-            runner = root/'usr/local/libexec/mxh-certbot-dns'; runner.write_text('#!/usr/bin/python3\n# MXH managed Cloudflare DNS API transport\n')
+            (root/'etc/letsencrypt/renewal/may-vps-manager-anytls.conf').write_text('version = 2.1.0\n[renewalparams]\nauthenticator = dns-cloudflare\ndns_cloudflare_credentials = '+root.as_posix()+'/etc/letsencrypt/may-vps-manager-anytls-cloudflare.ini\n')
+            runner = root/'usr/local/libexec/may-vps-manager-certbot-dns'; runner.write_text('#!/usr/bin/python3\n# May VPS Manager managed Cloudflare DNS API transport\n')
             for leaf in ('fullchain.pem', 'privkey.pem'):
-                for directory in ('etc/letsencrypt/live/mxh-anytls', 'etc/letsencrypt/archive/mxh-anytls', 'etc/mxh-tls/anytls'): (root/directory/leaf).write_text('synthetic-certificate-data')
+                for directory in ('etc/letsencrypt/live/may-vps-manager-anytls', 'etc/letsencrypt/archive/may-vps-manager-anytls', 'etc/may-vps-manager-tls/anytls'): (root/directory/leaf).write_text('synthetic-certificate-data')
             code = (ROOT/'assets/remote/component-install-preflight.sh').read_text(encoding='utf-8').split("python3 <<'PY'\n", 1)[1].split('\nPY', 1)[0]
             code = re.sub(r'(?<![\w/])/(?:usr/local|usr/bin|etc|var/lib|opt|root|nonexistent)(?=/|[\'"\s])', lambda m: root.as_posix()+m[0], code)
             real_stat, real_resolve = Path.stat, Path.resolve
@@ -386,7 +386,7 @@ sysctl(){
                 value = real_stat(path, *args, **kwargs)
                 return types.SimpleNamespace(st_uid=0, st_mode=value.st_mode)
             def resolve(path, *args, **kwargs):
-                if path.parent == root/'etc/letsencrypt/live/mxh-anytls': return root/'etc/letsencrypt/archive/mxh-anytls'/path.name
+                if path.parent == root/'etc/letsencrypt/live/may-vps-manager-anytls': return root/'etc/letsencrypt/archive/may-vps-manager-anytls'/path.name
                 return real_resolve(path, *args, **kwargs)
             def run(args, **kwargs):
                 return subprocess.CompletedProcess(args, 0 if args[0] in ('ss', 'openssl') else 1, 'DNS:node.example.com, DNS:ech.example.com' if args[0] == 'openssl' else '', '')

@@ -9,7 +9,7 @@ if [[ "${VPS_PARAM_NFT_RELAY:-}" == true ]]; then
     flock -n 9
   fi
   [[ ! -e /var/lib/may-vps-manager/transaction.owner ]]
-  mxh_firewall relay
+  may_firewall relay
 else
   python3 -I -c "$VPS_NETWORK_EXTRAS"
 fi
