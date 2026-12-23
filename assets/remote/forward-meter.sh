@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 set -euo pipefail
 python3 -I - <<'PY'
 import base64
