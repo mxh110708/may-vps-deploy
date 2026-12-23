@@ -40,7 +40,7 @@ internal sealed partial class BoundaryTests
             Refuses(() => new MonitorReadConnection(endpoint, token, bindings, MonitorTestOrigin), "unsafe endpoint accepted");
         foreach (var endpoint in new[] { "http://127.0.0.1:12345/", "http://[::1]:12345/" }) Check(new MonitorReadConnection(endpoint, token, bindings, MonitorTestOrigin).Endpoint.IsLoopback, "loopback test endpoint rejected");
         Refuses(() => new MonitorReadConnection(connection.Endpoint.AbsoluteUri, token, new Dictionary<string, string>(), MonitorTestOrigin), "unscoped connection accepted");
-        Refuses(() => new MonitorReadConnection(connection.Endpoint.AbsoluteUri, token, new Dictionary<string, string> { [relative] = id, ["Example/Other/May-VPS-Deploy"] = id }, MonitorTestOrigin), "ambiguous duplicate binding accepted");
+        Refuses(() => new MonitorReadConnection(connection.Endpoint.AbsoluteUri, token, new Dictionary<string, string> { [relative] = id, ["Example/Other/May-VPS-Manager"] = id }, MonitorTestOrigin), "ambiguous duplicate binding accepted");
         Refuses(() => new MonitorReadConnection(connection.Endpoint.AbsoluteUri, token, new Dictionary<string, string> { ["../escape"] = id }, MonitorTestOrigin), "binding path escaped");
         foreach (var invalidOrigin in new[] { "", Guid.Empty.ToString("D"), "not-an-installation-id" })
             Refuses(() => new MonitorReadConnection(connection.Endpoint.AbsoluteUri, token, bindings, invalidOrigin), "unpinned connection accepted");

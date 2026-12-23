@@ -26,7 +26,7 @@ public sealed partial class MainWindow
             for (var i = 0; i < 3; i++)
             {
                 var p = template.Plan.DeepClone().AsObject(); p["Provider"] = "Example"; p["Instance"] = "ChainUI-" + i + "-" + Guid.NewGuid().ToString("N")[..6]; p["NodeName"] = "线路测试 " + i; p.Put("Import.Status", JsonValue.Create("Completed")); p.Put("Server.IPv4", JsonValue.Create("192.0.2." + (100 + i))); p.Put("Server.IPv6", JsonValue.Create("2001:db8::" + (100 + i))); p.Remove("TcpForwarding"); p.Remove("TcpChain");
-                var relative = p.Text("Provider") + "/" + p.Text("Instance") + "/May-VPS-Deploy"; relatives.Add(relative); plans.Add(p); p.Put("Paths.Archive", JsonValue.Create(paths.Instance(relative)));
+                var relative = p.Text("Provider") + "/" + p.Text("Instance") + "/May-VPS-Manager"; relatives.Add(relative); plans.Add(p); p.Put("Paths.Archive", JsonValue.Create(paths.Instance(relative)));
                 ArchiveStore.WriteJson(SafePath.Resolve(paths.Instance(relative), "deployment-plan.json"), p); ArchiveStore.WriteJson(SafePath.Resolve(paths.Instance(relative), "deployment-state.json"), new JsonObject { ["Engine"] = "dotnet-v1", ["CurrentManagementPort"] = p.Number("Ports.SshPrimary") });
                 store.WriteSecret(SafePath.Resolve(paths.Instance(relative), "secrets.dotnet.private.json"), new JsonObject { ["Xray"] = new JsonObject { ["Uuid"] = Guid.NewGuid().ToString(), ["RealityClientKey"] = ServerConfigurations.RandomKey(32), ["ShortId"] = "abcd1234" } });
             }

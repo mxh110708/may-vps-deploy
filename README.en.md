@@ -1,6 +1,6 @@
-> Current version: **v0.9.45** pins official sing-box to **1.14.8** and May Core/Route to **1.14.8-may.1**, retaining rounds 39–44, immutable HTTPS template/rule caches and separate direct/next-hop address-family policies. See the [synchronization record](docs/UPSTREAM-SING-BOX-1.14.8-2026-12-10.zh-CN.md). Updating Deploy does not install or reload proxy applications or upgrade VPS services.
+> Current version: **v1.0.0** pins official sing-box to **1.14.8** and May Core/Route to **1.14.8-may.1**, retaining rounds 39–44, immutable HTTPS template/rule caches and separate direct/next-hop address-family policies. See the [synchronization record](docs/UPSTREAM-SING-BOX-1.14.8-2026-12-10.zh-CN.md). Updating Deploy does not install or reload proxy applications or upgrade VPS services.
 
-# May VPS Deploy
+# May VPS Manager
 
 v0.9.42 includes rounds 33–38: managed certificates, application UDP routing, XHTTP server next hops, forwarding primary/standby groups, route diagnostics and a versioned client template library. The [release verification record](docs/TESTING-0.9.42.zh-CN.md) preserves the acceptance limits of each round. Updating the desktop app does not modify deployed services.
 
@@ -8,7 +8,7 @@ v0.9.42 includes rounds 33–38: managed certificates, application UDP routing, 
 
 A Windows desktop tool for deploying and maintaining Debian VPS instances, proxy services, client configurations and May Monitor. Changes follow a review, verification, private archive and recovery workflow.
 
-[简体中文](README.md) · [Releases](https://github.com/mxh110708/may-vps-deploy/releases/latest) · [English quick start](docs/USER-GUIDE.en.md) · [Documentation](docs/README.md)
+[简体中文](README.md) · [Releases](https://github.com/mxh110708/may-vps-manager/releases/latest) · [English quick start](docs/USER-GUIDE.en.md) · [Documentation](docs/README.md)
 
 ## Scope
 
@@ -52,7 +52,7 @@ TUIC and bounded UDP chains remain supported. Provider-specific ATT IPv6 leasing
 ## Start using the desktop app
 
 1. Download the Windows amd64 installer or portable ZIP from this repository's Release, together with its checksums. A source archive is not an application package.
-2. Verify the download, install and open May VPS Deploy. The default installer directory is `C:\Programs\May VPS Deploy`; an existing installation keeps its location on update.
+2. Verify the download, install and open May VPS Manager. The default installer directory is `C:\Programs\May VPS Manager`; an existing installation keeps its location on update.
 3. In Deployment, choose a new instance, adoption or an additional component. Prepare current SSH credentials, a host fingerprint and the provider's recovery console.
 4. Review the target, ports, certificates, trusted sources, component scope and archive location before applying.
 5. Verify the actual service and protocol path. Generate and validate client candidates before exporting them to your authoritative files.
@@ -63,7 +63,7 @@ See the [English walkthrough](docs/USER-GUIDE.en.md), [Chinese operational manua
 
 Deploy changes servers and stores private maintenance records. [May Monitor](https://github.com/mxh110708/may-monitor-server) collects telemetry, history, probes and alerts; [May Status](https://github.com/mxh110708/may-monitor-theme-status) displays its public status page. [May Route](https://github.com/mxh110708/may-route-desktop) consumes client profiles and manages Windows traffic capture and failover. Monitoring alerts do not automatically authorize route changes.
 
-The default `private/` directory contains credentials, instance state, schemes and recovery material. Treat it as private data, not a disposable cache. Windows DPAPI material is tied to its protection context; copying encrypted files to another user does not establish a working recovery.
+The desktop archive under `%USERPROFILE%/VPS-Archives/Manager/<application-path-hash>/data/` contains credentials, instance state, schemes and recovery material. Treat it as private data, not a disposable cache. Windows DPAPI material is tied to its protection context; copying encrypted files to another user does not establish a working recovery.
 
 For issues, provide exact versions, operation stage, error code and redacted logs. Configuration parsing, service startup, protocol acceptance and long-duration testing are different evidence levels. Historical reports remain dated and do not certify every later version.
 

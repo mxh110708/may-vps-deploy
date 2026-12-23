@@ -12,7 +12,7 @@ public static class MayMonitorLifecycle
     public static string Label(string role) => role == "Server" ? "May Monitor 服务端" : "May Monitor Agent";
     public static string FileSha256(string path) { SafePath.CheckLinks(path); using var stream = File.OpenRead(path); return Convert.ToHexStringLower(SHA256.HashData(stream)); }
     public static bool TaskId(string value) => Regex.IsMatch(value, "^[a-f0-9]{32}$");
-    public static string BackupPath(string task) => TaskId(task) ? "/root/vps-deploy-backups/may-monitor-" + task : throw new OperationException("May Monitor 事务标识无效。");
+    public static string BackupPath(string task) => TaskId(task) ? "/root/may-vps-manager-backups/may-monitor-" + task : throw new OperationException("May Monitor 事务标识无效。");
 
     public static void Validate(JsonObject options)
     {

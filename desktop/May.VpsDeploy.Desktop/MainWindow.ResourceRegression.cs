@@ -28,7 +28,7 @@ public sealed partial class MainWindow
         var previousSelection = selectedInstance; var oldFilter = resourceFilter.DeepClone().AsObject(); var oldSize = AppWindow.Size;
         var template = store.ListInstances().First(); var plan = template.Plan.DeepClone().AsObject(); plan["Instance"] = "Resource31-" + Guid.NewGuid().ToString("N")[..8]; plan.Put("Import.Status", JsonValue.Create("Completed"));
         foreach (var field in new[] { "InboundModel", "TcpForwarding", "UdpForwarding", "TcpChain", "WireGuardTunnel", "WireGuardTunnel2" }) plan.Remove(field);
-        var relative = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy"; var directory = paths.Instance(relative);
+        var relative = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager"; var directory = paths.Instance(relative);
         var model = InboundCatalog.Empty(); var credentials = InboundCatalog.EmptyCredentials();
         var a = InboundCatalog.AddInbound(model, credentials, "AnyTLS"); var b = InboundCatalog.AddInbound(model, credentials, "AnyTLS");
         a["Name"] = "共享证书入站 A"; b["Name"] = "共享证书入站 B（已停用仍保留依赖）"; b["UserIds"] = a["UserIds"]!.DeepClone(); b["Enabled"] = false;
@@ -82,7 +82,7 @@ public sealed partial class MainWindow
             {
                 var configuration = tunnel ? WireGuardTunnels.New(relative) : TcpChains.New(relative);
                 if (tunnel) configuration["SecondInstance"] = template.RelativePath;
-                else { configuration["RelayInstance"] = template.RelativePath; configuration["LandingInstance"] = plan.Text("Provider") + "/Synthetic-Landing/May-VPS-Deploy"; }
+                else { configuration["RelayInstance"] = template.RelativePath; configuration["LandingInstance"] = plan.Text("Provider") + "/Synthetic-Landing/May-VPS-Manager"; }
                 var recordFile = tunnel ? WireGuardTunnels.FileName(paths, configuration.Text("Id")) : TcpChains.FileName(paths, configuration.Text("Id")); scopedFiles.Add(recordFile);
                 ArchiveStore.WriteJson(recordFile, new JsonObject { ["Version"] = 1, ["Configuration"] = configuration.DeepClone(), ["Phase"] = "NeedsRecovery" });
                 ArchiveStore.WriteJson(pendingFile, new JsonObject { ["Kind"] = tunnel ? "WireGuardTunnel" : "TcpChain", ["Phase"] = "Armed", ["TaskId"] = Guid.NewGuid().ToString("N") });

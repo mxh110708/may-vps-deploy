@@ -24,7 +24,7 @@ cleanup() {
 trap cleanup EXIT
 
 stamp="$(date -u +%Y%m%d-%H%M%S)"
-backup_dir="/root/vps-deploy-backups/${stamp}/local-https-target"
+backup_dir="/root/may-vps-manager-backups/${stamp}/local-https-target"
 install -d -m 0700 "$backup_dir"
 for existing in \
   /etc/nginx/sites-available/mxh-reality-target \

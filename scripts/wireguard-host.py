@@ -35,7 +35,7 @@ class WireGuardHost(ForwardHost):
         key = self.regular(WG_KEY).read_text()
         if wg_command(['wg', 'pubkey'], input=key).stdout.strip() != c['PublicKey']:
             raise ValueError('WireGuard private/public identity mismatch.')
-        unit = '# Managed by May VPS Deploy: WireGuard v1\n[Unit]\nDescription=May point-to-point WireGuard underlay\nWants=network-online.target\nAfter=network-online.target nftables.service\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/python3 ' + WG_PROGRAM + ' up\nExecStop=/usr/bin/python3 ' + WG_PROGRAM + ' down\nTimeoutStartSec=30\nTimeoutStopSec=20\nCapabilityBoundingSet=CAP_NET_ADMIN\nNoNewPrivileges=yes\nProtectSystem=strict\nProtectHome=yes\nPrivateTmp=yes\nRestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6\n[Install]\nWantedBy=multi-user.target\n'
+        unit = '# Managed by May VPS Manager: WireGuard v1\n[Unit]\nDescription=May point-to-point WireGuard underlay\nWants=network-online.target\nAfter=network-online.target nftables.service\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/python3 ' + WG_PROGRAM + ' up\nExecStop=/usr/bin/python3 ' + WG_PROGRAM + ' down\nTimeoutStartSec=30\nTimeoutStopSec=20\nCapabilityBoundingSet=CAP_NET_ADMIN\nNoNewPrivileges=yes\nProtectSystem=strict\nProtectHome=yes\nPrivateTmp=yes\nRestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6\n[Install]\nWantedBy=multi-user.target\n'
         return {WG_CONFIG: encoded(c) + '\n', WG_KEY: key, WG_UNIT: unit, WG_PROGRAM: WIREGUARD_RUNTIME_SOURCE}
 
     def read(self):

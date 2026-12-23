@@ -40,9 +40,9 @@ def main():
         def acquire(self, identifier, settings, token):
             return (base/(self.label+'.pem')).read_bytes(), (base/(self.label+'.key')).read_bytes(), b'{}'
     host=LocalCa(); identifier='a'*32; settings={'Provider':'Cloudflare','Zone':'example.test','Email':'operator@example.test','Domains':['service.example.test'],'PropagationSeconds':30}
-    backup='/root/vps-deploy-backups/20261112-010203/protocol-lifecycle'; request={'Action':'Issue','CertificateId':identifier,'Policy':settings,'ExpectedCertificateHash':'Absent','Token':'x'*40}
+    backup='/root/may-vps-manager-backups/20261112-010203/protocol-lifecycle'; request={'Action':'Issue','CertificateId':identifier,'Policy':settings,'ExpectedCertificateHash':'Absent','Token':'x'*40}
     os.environ['VPS_CERTIFICATE_PROGRAM']=(repository/'managed-certificates.py').read_text()
-    Path('/var/lib/may-vps-deploy').mkdir(mode=0o700,parents=True,exist_ok=True)
+    Path('/var/lib/may-vps-manager').mkdir(mode=0o700,parents=True,exist_ok=True)
     host.snapshot(backup,identifier,'Absent'); observation=host.operate(backup,request)
     assertions=0
     def check(value,message):
@@ -60,7 +60,7 @@ def main():
         model['Inbounds'].append(item)
         config={'log':{'level':'warn'},'dns':{'servers':[{'type':'local','tag':'local'}]},'inbounds':[{'tag':inbound,'type':'anytls','listen':'127.0.0.1','listen_port':port,'users':[{'name':user,'password':'fixture-password-only'}],'tls':{'enabled':True,'server_name':'service.example.test','min_version':'1.3','certificate_path':'/run/credentials/'+I.unit_name(inbound)+'/certificate.pem','key_path':'/run/credentials/'+I.unit_name(inbound)+'/certificate.key'}}],'outbounds':[{'type':'direct','tag':'egress'}],'route':{'final':'egress'}}
         data=I.encoded(config).encode();payload['Configurations'][inbound]=base64.b64encode(data).decode();payload['Bindings'].append({'Id':inbound,'Enabled':enabled,'Sha256':I.digest(data),'ClientSha256':'f'*64,'Port':port,'Address':'127.0.0.1','Udp':False})
-    inbounds=I.Host(); inbound_backup='/root/vps-deploy-backups/20261112-010204/protocol-lifecycle'
+    inbounds=I.Host(); inbound_backup='/root/may-vps-manager-backups/20261112-010204/protocol-lifecycle'
     affected=[b['Id'] for b in payload['Bindings']];inbounds.snapshot(inbound_backup,'Absent',payload,affected);inbounds.apply(inbound_backup,payload,'Absent',affected)
     check(inbounds.read()['Runtime']['b'*32]['Active'],'Managed credentials did not start real sing-box')
     check(not inbounds.read()['Runtime']['c'*32]['Active'],'Disabled consumer started')

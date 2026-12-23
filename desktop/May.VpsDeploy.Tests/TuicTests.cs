@@ -71,7 +71,7 @@ internal sealed partial class BoundaryTests
         public Task<JsonObject> ValidateAsync(JsonObject plan, JsonObject model, JsonObject credentials, string[] ids, string directory, IProgress<string> progress, CancellationToken ct)
         {
             var items = new JsonArray();
-            foreach (var node in InboundRendering.Nodes(store, plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy", plan, model, credentials).Where(n => ids.Contains(n.Text("InboundOrigin.InboundId"))))
+            foreach (var node in InboundRendering.Nodes(store, plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager", plan, model, credentials).Where(n => ids.Contains(n.Text("InboundOrigin.InboundId"))))
             {
                 var result = new JsonObject { ["Status"] = "Reachable", ["ValidatedProtocol"] = node.Text("sing_box.type") };
                 if (node.Text("sing_box.type") == "tuic" && UdpPassed) result["UdpValidation"] = new JsonObject { ["Transport"] = "UDP", ["ResponseMatched"] = true };

@@ -132,7 +132,7 @@ public static class ClientSchemes
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         var full = Path.GetFullPath(path);
         bool Inside(string directory) => full.Equals(directory, comparison) || full.StartsWith(directory + Path.DirectorySeparatorChar, comparison);
-        if (Inside(paths.Private)) throw new OperationException("导出位置不能覆盖应用的私人归档、凭据或候选文件，请选择独立配置位置。");
+        if (Inside(paths.Private) || paths.External && Inside(paths.LocationRoot)) throw new OperationException("导出位置不能覆盖应用的私人归档、凭据或候选文件，请选择独立配置位置。");
         if (!Inside(paths.Root)) return;
         var relative = Path.GetRelativePath(paths.Root, full).Replace('\\', '/');
         var normalized = relative.ToLowerInvariant();

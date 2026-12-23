@@ -241,7 +241,7 @@ class AddressResourceTests(unittest.TestCase):
         self.assertEqual((self.root / 'etc/shadow').read_bytes(), b'not owned')
 
     def test_whitelist_file_and_runtime_change_together(self):
-        content = '#!/usr/sbin/nft -f\n# Managed by May VPS Deploy.\ntable inet filter {\n chain input {\n type filter hook input priority 0; policy drop;\n ip saddr { 192.0.2.10, 192.0.2.199 } tcp dport 443 accept\n }\n}\n'
+        content = '#!/usr/sbin/nft -f\n# Managed by May VPS Manager.\ntable inet filter {\n chain input {\n type filter hook input priority 0; policy drop;\n ip saddr { 192.0.2.10, 192.0.2.199 } tcp dport 443 accept\n }\n}\n'
         self.write('/etc/nftables.conf', content.encode())
         self.run.tables['filter'] = content
         self.document['Resources'] = [{'Kind': 'Firewall', 'Component': 'Firewall', 'Before': {}, 'After': {}, 'ExpectedHash': 'Managed'}]

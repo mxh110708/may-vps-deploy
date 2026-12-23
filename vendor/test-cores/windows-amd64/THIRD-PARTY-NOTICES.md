@@ -1,6 +1,6 @@
 # Third-party test cores
 
-This directory contains pinned Windows amd64 command-line cores used only for local configuration and real-protocol acceptance tests. May VPS Deploy verifies each archive with SHA-256 before extracting it into the ignored `.cache/client-cores/` directory. The official archives remain unmodified; the separately named May Core is a separately published, source-pinned build.
+This directory contains pinned Windows amd64 command-line cores used only for local configuration and real-protocol acceptance tests. May VPS Manager verifies each archive with SHA-256 before extracting it into the ignored `.cache/client-cores/` directory. The official archives remain unmodified; the separately named May Core is a separately published, source-pinned build.
 
 ## Mihomo
 

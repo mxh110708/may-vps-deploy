@@ -19,7 +19,7 @@ fi
 
 config='/etc/sing-box-anytls/config.json'
 stamp="$(date -u +%Y%m%d-%H%M%S)"
-backup_dir="/root/vps-deploy-backups/${stamp}/sing-box-anytls"
+backup_dir="/root/may-vps-manager-backups/${stamp}/sing-box-anytls"
 install -d -m 0700 "$backup_dir"
 for existing in "$config" /etc/sing-box-anytls/ech-key.pem /etc/sing-box-anytls/ech-config.pem; do
   if [[ -f "$existing" ]]; then cp -a "$existing" "$backup_dir/$(basename "$existing")"; fi

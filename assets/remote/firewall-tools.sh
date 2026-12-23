@@ -127,7 +127,7 @@ def scoped(text):
     # Flushing removes rules but keeps base chains and their hooks. Recreate
     # the verified owned table atomically so disabled NAT chains disappear too;
     # other tables and conntrack entries remain outside this operation.
-    return '#!/usr/sbin/nft -f\n# Managed by May VPS Deploy.\ntable inet filter {}\nflush table inet filter\ndelete table inet filter\n\n' + table(text)
+    return '#!/usr/sbin/nft -f\n# Managed by May VPS Manager.\ntable inet filter {}\nflush table inet filter\ndelete table inet filter\n\n' + table(text)
 
 def baseline_identity():
     if config.exists(): regular(config)
@@ -143,7 +143,7 @@ def baseline_matches(state):
 
 def baseline_action():
     root = Path(sys.argv[2])
-    if not re.fullmatch(r'/root/vps-deploy-transaction-baselines/[a-f0-9]{32}', str(root)) or root.is_symlink() or any(p.is_symlink() for p in root.parents): raise SystemExit('Invalid deployment firewall scope.')
+    if not re.fullmatch(r'/root/may-vps-manager-transaction-baselines/[a-f0-9]{32}', str(root)) or root.is_symlink() or any(p.is_symlink() for p in root.parents): raise SystemExit('Invalid deployment firewall scope.')
     regular(root/'baseline.complete')
     statefile = root/'firewall-state.json'
     if action == 'deployment-intent':
@@ -331,7 +331,7 @@ def relay_action():
     if info.st_uid or info.st_mode & 0o022 or info.st_nlink != 1:
         raise SystemExit('Unsafe firewall ownership.')
     before = config.read_text()
-    if '# Managed by May VPS Deploy.' not in before or 'flush ruleset' in before:
+    if '# Managed by May VPS Manager.' not in before or 'flush ruleset' in before:
         raise SystemExit('Managed nftables required.')
     spec = relay_spec(before)
     verify_archive()

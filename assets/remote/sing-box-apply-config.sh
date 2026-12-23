@@ -6,7 +6,7 @@ set -euo pipefail
 
 config='/etc/sing-box/config.json'
 stamp="$(date -u +%Y%m%d-%H%M%S)"
-backup_dir="/root/vps-deploy-backups/${stamp}/sing-box"
+backup_dir="/root/may-vps-manager-backups/${stamp}/sing-box"
 install -d -m 0700 "$backup_dir"
 if [[ -f "$config" ]]; then cp -a "$config" "$backup_dir/config.json"; fi
 if [[ -f /etc/systemd/system/sing-box.service ]]; then

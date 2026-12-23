@@ -44,7 +44,7 @@ if [[ "$check_only" == true ]]; then
 else
   config='/etc/sysctl.d/99-mxh-vps-deploy.conf'
   stamp="$(date -u +%Y%m%d-%H%M%S)"
-  backup_dir="/root/vps-deploy-backups/${stamp}/sysctl"
+  backup_dir="/root/may-vps-manager-backups/${stamp}/sysctl"
   install -d -m 0700 "$backup_dir"
   if [[ -f "$config" ]]; then cp -a "$config" "$backup_dir/"; fi
 fi
@@ -94,7 +94,7 @@ if (( VPS_PARAM_QUEUE_FLOOR > 0 )); then
 fi
 
 {
-  echo '# Managed by May VPS Deploy. Conservative adaptive tuning.'
+  echo '# Managed by May VPS Manager. Conservative adaptive tuning.'
   echo "# profile=${VPS_PARAM_PROFILE} role=${VPS_PARAM_ROLE} memory_kib=${VPS_PARAM_MEMORY_KIB}"
   if [[ -n "${VPS_PARAM_BANDWIDTH_MBPS:-}" ]]; then
     echo "# nominal_bandwidth_mbps=${VPS_PARAM_BANDWIDTH_MBPS} (provider plan value; not an interface speed guess)"

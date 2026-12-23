@@ -47,8 +47,8 @@ internal sealed partial class BoundaryTests
             for (var i = 0; i < 2; i++)
             {
                 Check(await Read(i, scopeRead) == preserved[i], "WireGuard changed default routing, DNS or forwarding sysctls");
-                Check(await Read(i, "test ! -e /var/lib/may-vps-deploy/transaction.owner && ! systemctl is-active --quiet mxh-protocol-migration-rollback.timer && systemctl is-active --quiet may-wireguard.service && printf CLEAN") == "CLEAN", "actual committed tunnel retained owner/timer or stopped");
-                Check((await Read(i, "stat -c '%a' /etc/may-vps-deploy-wireguard/private.key")).Trim() == "600", "private key mode is not 0600");
+                Check(await Read(i, "test ! -e /var/lib/may-vps-manager/transaction.owner && ! systemctl is-active --quiet mxh-protocol-migration-rollback.timer && systemctl is-active --quiet may-wireguard.service && printf CLEAN") == "CLEAN", "actual committed tunnel retained owner/timer or stopped");
+                Check((await Read(i, "stat -c '%a' /etc/may-vps-manager-wireguard/private.key")).Trim() == "600", "private key mode is not 0600");
                 Check(await Read(i, "systemctl show may-wireguard.service -p MainPID --value") == "0", "WireGuard introduced a resident userspace daemon");
             }
             if (family == "IPv4")
@@ -74,24 +74,24 @@ internal sealed partial class BoundaryTests
                 factory.Fault = "relay-commit-ack";
                 var failedRemoval = await Execute("Remove"); Check(failedRemoval.Outcome == TaskOutcome.Failed, "interrupted removal was not compensated: " + failedRemoval.SafeError);
                 Check((await Execute("Check")).Outcome == TaskOutcome.Completed, "actual restored removal could not pass business traffic");
-                for (var i = 0; i < 2; i++) Check(await Read(i, "stat -c '%a' /etc/may-vps-deploy-wireguard") == "700", "restored private key directory has incorrect mode");
+                for (var i = 0; i < 2; i++) Check(await Read(i, "stat -c '%a' /etc/may-vps-manager-wireguard") == "700", "restored private key directory has incorrect mode");
             }
             var removed = await Execute("Remove"); Check(removed.Outcome == TaskOutcome.Completed, "actual WireGuard removal failed: " + removed.SafeError);
             for (var i = 0; i < 2; i++)
-                Check(await Read(i, "test ! -e /etc/may-vps-deploy-wireguard && test ! -e /etc/systemd/system/may-wireguard.service && test ! -e /usr/local/libexec/may-wireguard && test ! -e /var/lib/may-vps-deploy/transaction.owner && ! ip link show maywg0 >/dev/null 2>&1 && ! systemctl is-active --quiet mxh-protocol-migration-rollback.timer && printf CLEAN") == "CLEAN", "actual removal left owned tunnel resources");
+                Check(await Read(i, "test ! -e /etc/may-vps-manager-wireguard && test ! -e /etc/systemd/system/may-wireguard.service && test ! -e /usr/local/libexec/may-wireguard && test ! -e /var/lib/may-vps-manager/transaction.owner && ! ip link show maywg0 >/dev/null 2>&1 && ! systemctl is-active --quiet mxh-protocol-migration-rollback.timer && printf CLEAN") == "CLEAN", "actual removal left owned tunnel resources");
             evidence.Add(new JsonObject { ["Family"] = family, ["Validation"] = record["Validation"]!.DeepClone(), ["RemovedAndClean"] = true, ["RebootedBothGuests"] = family == "IPv4" });
             if (family == "IPv6")
             {
                 Console.WriteLine("START: actual WireGuard lost commit acknowledgement compensation");
                 c["Id"] = Guid.NewGuid().ToString("N"); factory.Fault = "relay-commit-ack";
                 var failed = await Execute("Apply"); Check(failed.Outcome == TaskOutcome.Failed && factory.LostAcknowledgements == 2, "actual lost commit was replayed or not compensated: " + failed.SafeError);
-                for (var i = 0; i < 2; i++) Check(await Read(i, "test ! -e /etc/may-vps-deploy-wireguard && test ! -e /var/lib/may-vps-deploy/transaction.owner && ! ip link show maywg0 >/dev/null 2>&1 && printf CLEAN") == "CLEAN", "committed peer was not compensated");
+                for (var i = 0; i < 2; i++) Check(await Read(i, "test ! -e /etc/may-vps-manager-wireguard && test ! -e /var/lib/may-vps-manager/transaction.owner && ! ip link show maywg0 >/dev/null 2>&1 && printf CLEAN") == "CLEAN", "committed peer was not compensated");
                 c["Id"] = Guid.NewGuid().ToString("N"); factory.Fault = "wireguard-udp-proof";
                 try
                 {
                     var blocked = await Execute("Apply"); Check(blocked.Outcome == TaskOutcome.Failed, "TCP-only success hid a blocked inner UDP response: " + blocked.SafeError);
-                    Check(await Read(0, "nft list table inet may_fixture_wg_udp_block >/dev/null && test ! -e /etc/may-vps-deploy-wireguard && test ! -e /var/lib/may-vps-deploy/transaction.owner && printf SCOPED") == "SCOPED", "failed UDP proof did not restore its own scope or removed the independent interruption table");
-                    Check(await Read(1, "test ! -e /etc/may-vps-deploy-wireguard && test ! -e /var/lib/may-vps-deploy/transaction.owner && printf CLEAN") == "CLEAN", "blocked UDP proof left the other peer installed");
+                    Check(await Read(0, "nft list table inet may_fixture_wg_udp_block >/dev/null && test ! -e /etc/may-vps-manager-wireguard && test ! -e /var/lib/may-vps-manager/transaction.owner && printf SCOPED") == "SCOPED", "failed UDP proof did not restore its own scope or removed the independent interruption table");
+                    Check(await Read(1, "test ! -e /etc/may-vps-manager-wireguard && test ! -e /var/lib/may-vps-manager/transaction.owner && printf CLEAN") == "CLEAN", "blocked UDP proof left the other peer installed");
                 }
                 finally { await Read(0, "nft delete table inet may_fixture_wg_udp_block"); }
             }

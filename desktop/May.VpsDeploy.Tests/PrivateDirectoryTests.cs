@@ -7,6 +7,26 @@ internal sealed partial class BoundaryTests
 {
     private async Task PrivateDirectoryExperience()
     {
+        using (var temp = new Fixture(repository))
+        {
+            var app = Path.Combine(temp.Root, "manager");
+            var profile = Path.Combine(temp.Root, "profile");
+            Directory.CreateDirectory(app);
+            var first = AppPaths.ForDesktop(app, profile);
+            Check(!first.Private.StartsWith(app + Path.DirectorySeparatorChar) && Directory.Exists(first.Private), "archive under program");
+            Refuses(() => ClientSchemes.ValidatePublishPath(first, Path.Combine(Path.GetDirectoryName(first.Private)!, PrivateDirectory.LocationFile)), "export over archive locator");
+            File.WriteAllText(first.Resolve("private/check.txt"), "preserve");
+            var moverForDesktop = new PrivateDirectory(new ArchiveStore(first, new TestProtector()));
+            Refuses(() => moverForDesktop.Review(Path.Combine(app, "private")), "desktop moved data into application");
+            var external = Path.Combine(temp.Root, "external");
+            moverForDesktop.Move(moverForDesktop.Review(external), default);
+            Directory.Delete(app);
+            Directory.CreateDirectory(app);
+            Check(AppPaths.ForDesktop(app, profile).Private == external &&
+                File.ReadAllText(Path.Combine(external, "check.txt")) == "preserve", "reinstall lost external data");
+            Directory.Move(external, external + "-offline");
+            Refuses(() => AppPaths.ForDesktop(app, profile), "missing external archive silently reset");
+        }
         using var f = new Fixture(repository); var source = f.Paths.Private;
         var plan = f.Plan("Relocated"); f.SaveInstance(plan); var relative = f.Relative(plan);
         var directory = f.Paths.Instance(relative);

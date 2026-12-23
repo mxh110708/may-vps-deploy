@@ -191,7 +191,7 @@ def main():
             checks.append('reboot-private-material-and-socket-activation')
             import tarfile
             for index, host in enumerate(hosts):
-                before = host.read(); backup_name = PurePosixPath('/root/vps-deploy-backups/20261116-04000' + str(index) + '/protocol-lifecycle'); backup = host.path(str(backup_name)); backup.mkdir(parents=True)
+                before = host.read(); backup_name = PurePosixPath('/root/may-vps-manager-backups/20261116-04000' + str(index) + '/protocol-lifecycle'); backup = host.path(str(backup_name)); backup.mkdir(parents=True)
                 host.snapshot(backup, before['Hash'])
                 with tarfile.open(backup / 'protocol-files.tar.gz', 'w:gz') as tar:
                     for name in before['Files']: tar.add(host.path(name), arcname=name.lstrip('/'))

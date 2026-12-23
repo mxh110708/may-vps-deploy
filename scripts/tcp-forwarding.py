@@ -15,7 +15,7 @@ CONFIG = '/etc/may-tcp-forward/config.json'
 ACL = '/etc/may-tcp-forward/whitelist.nft'
 ACL_UNIT = 'may-tcp-forward-firewall.service'
 TABLE = 'may_tcp_forward'
-HEADER = '# Managed by May VPS Deploy TCP forwarding.\n'
+HEADER = '# Managed by May VPS Manager TCP forwarding.\n'
 WORKER = '/etc/may-tcp-forward/proxy-worker.py'
 GROUP_WORKER = '/etc/may-tcp-forward/group-worker.py'
 if 'TCP_PROXY_WORKER_SOURCE' not in globals():
@@ -82,7 +82,7 @@ def normalize(value):
                 raise ValueError('Invalid proxy validation reference.')
         elif kind == 'TcpChain':
             parts = check.get('FrontInstance', '').split('/')
-            if set(check) != {'Type', 'ChainId', 'FrontInstance'} or not re.fullmatch('[a-f0-9]{32}', check['ChainId']) or len(parts) != 3 or parts[2] != 'May-VPS-Deploy' or any(not re.fullmatch(r'[^\W_][\w. -]{0,63}', part) or part.endswith(('.', ' ')) for part in parts[:2]):
+            if set(check) != {'Type', 'ChainId', 'FrontInstance'} or not re.fullmatch('[a-f0-9]{32}', check['ChainId']) or len(parts) != 3 or parts[2] != 'May-VPS-Manager' or any(not re.fullmatch(r'[^\W_][\w. -]{0,63}', part) or part.endswith(('.', ' ')) for part in parts[:2]):
                 raise ValueError('Invalid cross-instance TCP owner.')
         else:
             raise ValueError('Application-level validation is required.')

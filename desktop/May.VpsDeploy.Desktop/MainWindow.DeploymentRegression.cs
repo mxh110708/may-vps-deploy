@@ -52,7 +52,7 @@ public sealed partial class MainWindow
             Require(dialog.DefaultButton == ContentDialogButton.None, "审阅允许隐式回车提交。");
             return Task.CompletedTask;
         });
-        activeOperation = new(OperationKind.Deploy, plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy", new());
+        activeOperation = new(OperationKind.Deploy, plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager", new());
         var identity = new HostIdentity("192.0.2.11", 22022, "ssh-ed25519", "SHA256:" + new string('A', 43), false);
         await DialogShot("dialog-ssh-first-trust", HostIdentityDialog(identity), async dialog =>
         {
@@ -60,7 +60,7 @@ public sealed partial class MainWindow
             Require(!dialog.IsPrimaryButtonEnabled, "指纹不一致仍允许连接。"); reference.Text = "256 " + identity.Sha256Fingerprint + " console (ED25519)"; await Task.Delay(80);
             Require(dialog.IsPrimaryButtonEnabled && dialog.PrimaryButtonText == "核对一致并连接", "指纹自动比较未应用。"); reference.Text = ""; await Task.Delay(80);
         }); activeOperation = null;
-        var relative = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy"; var directory = paths.Instance(relative);
+        var relative = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager"; var directory = paths.Instance(relative);
         ArchiveStore.WriteJson(SafePath.Resolve(directory, "deployment-plan.json"), plan);
         ArchiveStore.WriteJson(SafePath.Resolve(directory, "deployment-state.json"), new JsonObject { ["Engine"] = "dotnet-v1", ["LastTask"] = new JsonObject { ["Outcome"] = "Failed", ["SafeError"] = "SSH 连接超时。", ["NextAction"] = "核对当前端口后继续部署。" } });
         try

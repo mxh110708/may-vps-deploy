@@ -17,7 +17,7 @@ import time
 WG_SLOT = globals().get('WG_SLOT', 0)
 if type(WG_SLOT) is not int or WG_SLOT not in (0, 1): raise ValueError('Invalid WireGuard slot.')
 WG_SUFFIX = '' if WG_SLOT == 0 else '-2'
-WG_DIRECTORY = '/etc/may-vps-deploy-wireguard' + WG_SUFFIX
+WG_DIRECTORY = '/etc/may-vps-manager-wireguard' + WG_SUFFIX
 WG_CONFIG = WG_DIRECTORY + '/configuration.json'
 WG_KEY = WG_DIRECTORY + '/private.key'
 WG_INTERFACE = 'maywg' + str(WG_SLOT)
@@ -89,7 +89,7 @@ def wg_load():
 
 def wg_alias(config):
     identity = hashlib.sha256(json.dumps(config, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-    return 'may-vps-deploy:wireguard:' + config['Id'] + ':' + identity
+    return 'may-vps-manager:wireguard:' + config['Id'] + ':' + identity
 
 
 def wg_links():

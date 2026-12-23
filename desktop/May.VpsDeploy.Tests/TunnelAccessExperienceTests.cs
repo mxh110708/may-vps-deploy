@@ -6,8 +6,8 @@ internal sealed partial class BoundaryTests
     private async Task TunnelAccessExperience(Fixture f)
     {
         foreach (var url in new[] { "http://monitor.example.com", "https://127.0.0.1", "https://localhost", "https://user:password@monitor.example.com", "https://monitor.example.com/path", "https://monitor.example.com?token=value", "https://monitor.example.com#fragment" })
-            Refuses(() => OperationPolicy.Validate(new(OperationKind.TunnelAccess, "Example/Route/May-VPS-Deploy", new() { ["PublicUrl"] = url })), "unsafe or incomplete public URL accepted");
-        Refuses(() => OperationPolicy.Validate(new(OperationKind.TunnelAccess, "Example/Route/May-VPS-Deploy", new() { ["PublicUrl"] = "https://monitor.example.com", ["Token"] = "synthetic" })), "route check accepts a credential");
+            Refuses(() => OperationPolicy.Validate(new(OperationKind.TunnelAccess, "Example/Route/May-VPS-Manager", new() { ["PublicUrl"] = url })), "unsafe or incomplete public URL accepted");
+        Refuses(() => OperationPolicy.Validate(new(OperationKind.TunnelAccess, "Example/Route/May-VPS-Manager", new() { ["PublicUrl"] = "https://monitor.example.com", ["Token"] = "synthetic" })), "route check accepts a credential");
         Check(TunnelAccess.Failure("HttpRejected", 403).Contains("HTTP 403") && !TunnelAccess.Failure("HttpRejected", 0).Contains("HTTP 0"), "public route failure hides HTTP status or invents an invalid one");
         foreach (var failure in new[] { "", "TunnelNotConnected", "ControllerUnavailable", "DnsFailure", "HttpRejected", "WrongApplication", "VersionMismatch", "TlsFailure", "Timeout", "EvidenceIncomplete" })
         {

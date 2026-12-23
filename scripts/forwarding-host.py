@@ -172,7 +172,7 @@ class ForwardHost:
         os.replace(temporary, path)
 
     def journal(self, backup):
-        if not re.fullmatch(r'/root/vps-deploy-backups/[0-9]{8}-[0-9]{6}/protocol-lifecycle', str(backup)):
+        if not re.fullmatch(r'/root/may-vps-manager-backups/[0-9]{8}-[0-9]{6}/protocol-lifecycle', str(backup)):
             raise ValueError('Invalid forwarding transaction path.')
         path = self.regular(str(backup) + '/' + self.JOURNAL)
         value = json.loads(path.read_text())

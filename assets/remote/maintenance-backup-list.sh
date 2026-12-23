@@ -2,7 +2,7 @@
 set -euo pipefail
 python3 <<'PY'
 import base64, json, pathlib
-root=pathlib.Path('/root/vps-deploy-backups')
+root=pathlib.Path('/root/may-vps-manager-backups')
 items=[]
 if root.is_dir():
     for path in sorted(root.glob('[0-9]'*8+'-'+'[0-9]'*6+'/protocol-lifecycle'), reverse=True):

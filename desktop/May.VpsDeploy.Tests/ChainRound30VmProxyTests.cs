@@ -55,7 +55,7 @@ internal sealed partial class BoundaryTests
             var records = proof.Output.Split('\n',StringSplitOptions.RemoveEmptyEntries).Select(s=>JsonNode.Parse(s)!.AsObject()).ToArray();
             Check(versions.All(v=>records.Count(p=>p.Text("Version")==v!.GetValue<string>()&&p.Flag("CertificateHandshake"))>=2),"target did not parse both real headers before TLS");
             Check((await Execute("Remove",TcpForwarding.Empty())).Outcome == TaskOutcome.Completed,"actual PROXY component removal failed");
-            await Remote("set -euo pipefail\ntest ! -e /etc/may-tcp-forward/config.json\ntest ! -e /etc/may-tcp-forward/proxy-worker.py\ntest ! -e /var/lib/may-vps-deploy/transaction.owner\n");
+            await Remote("set -euo pipefail\ntest ! -e /etc/may-tcp-forward/config.json\ntest ! -e /etc/may-tcp-forward/proxy-worker.py\ntest ! -e /var/lib/may-vps-manager/transaction.owner\n");
             Check(true,"actual PROXY files/transaction owner leaked");
             return new JsonObject { ["Status"]="Passed", ["Versions"]=versions, ["TlsCertificateValidated"]=true, ["WrongSniRolledBack"]=true, ["PreviousPathRechecked"]=true, ["OwnedComponentRemoved"]=true };
         }

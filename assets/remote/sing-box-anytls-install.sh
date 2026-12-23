@@ -6,7 +6,7 @@ set -euo pipefail
 : "${VPS_PARAM_SHA256:?}"
 
 stamp="$(date -u +%Y%m%d-%H%M%S)"
-backup_dir="/root/vps-deploy-backups/${stamp}/sing-box-anytls-install"
+backup_dir="/root/may-vps-manager-backups/${stamp}/sing-box-anytls-install"
 install -d -m 0700 "$backup_dir"
 for existing in /usr/local/bin/sing-box-anytls /etc/systemd/system/sing-box-anytls.service; do
   if [[ -f "$existing" ]]; then cp -a "$existing" "$backup_dir/$(basename "$existing")"; fi

@@ -23,10 +23,10 @@ try
 {
     // Verify the independent May DPAPI format using a native reference implementation.
     var referenceClear = Encoding.UTF8.GetBytes("synthetic May credential");
-    var referenceCipher = ProtectedData.Protect(referenceClear, Encoding.UTF8.GetBytes("May.VPSDeploy.Credentials.v1"), DataProtectionScope.CurrentUser);
+    var referenceCipher = ProtectedData.Protect(referenceClear, Encoding.UTF8.GetBytes("May.VPSManager.Credentials.v1"), DataProtectionScope.CurrentUser);
     var protector = new WindowsSecretProtector();
     Check(referenceClear.SequenceEqual(protector.Unprotect(referenceCipher)), "May credential round trip failed");
-    Check(referenceClear.SequenceEqual(ProtectedData.Unprotect(protector.Protect(referenceClear), Encoding.UTF8.GetBytes("May.VPSDeploy.Credentials.v1"), DataProtectionScope.CurrentUser)), "May credential format is inconsistent");
+    Check(referenceClear.SequenceEqual(ProtectedData.Unprotect(protector.Protect(referenceClear), Encoding.UTF8.GetBytes("May.VPSManager.Credentials.v1"), DataProtectionScope.CurrentUser)), "May credential format is inconsistent");
     var manager = new ManagedKeys(new WindowsManagedKeyAccess());
     var path = manager.Prepare(SafePath.Resolve(root, "generated"), "");
     Check(File.Exists(path + ".pub") && Protected(path), "generated key is incomplete or readable by other accounts");

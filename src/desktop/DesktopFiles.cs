@@ -60,7 +60,7 @@ namespace May.VpsDeploy.Desktop
             {
                 if(!File.Exists(Path.Combine(root,"installation.json"))) throw new InvalidDataException();
                 var installation=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(File.ReadAllText(Path.Combine(root,"installation.json")));
-                if(installation==null || !installation.ContainsKey("app_id") || !Object.Equals(installation["app_id"],"may-vps-deploy-desktop")) throw new InvalidDataException();
+                if(installation==null || !installation.ContainsKey("app_id") || !Object.Equals(installation["app_id"],"may-vps-manager-desktop")) throw new InvalidDataException();
                 var old=Read(oldPath);
                 if(new Version(next.version)<new Version(old.version)) throw new InvalidDataException();
                 foreach(var file in old.files)

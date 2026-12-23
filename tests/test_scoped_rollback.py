@@ -80,7 +80,7 @@ class ScopedRollbackTests(unittest.TestCase):
         self.env['VPS_PARAM_COMPONENTS']=components
         result=self.run_payload(source)
         self.assertEqual(result.returncode,0,result.stderr)
-        self.backup=next((self.root/'root/vps-deploy-backups').glob('*/protocol-lifecycle'))
+        self.backup=next((self.root/'root/may-vps-manager-backups').glob('*/protocol-lifecycle'))
         return result
 
     def restore(self,argument='--transaction'):
@@ -167,7 +167,7 @@ class ScopedRollbackTests(unittest.TestCase):
         self.env.update(VPS_PARAM_TRANSACTION_ID='a'*32,VPS_PARAM_ADMIN_USER='synthetic-admin',VPS_PARAM_NETWORK_MANAGED='false',VPS_PARAM_RESTORE_NETWORK='false')
         result=subprocess.run([BASH,'--noprofile','--norc','-s'],input=preamble+source('deployment-baseline-arm.sh'),text=True,capture_output=True,timeout=20,env=self.env)
         self.assertEqual(result.returncode,0,result.stderr)
-        baseline=self.root/'root/vps-deploy-transaction-baselines'/('a'*32)
+        baseline=self.root/'root/may-vps-manager-transaction-baselines'/('a'*32)
         with tarfile.open(baseline/'files.tar.gz') as archive:
             self.assertTrue(all('another-site' not in name for name in archive.getnames()))
         owned.write_text('new-owned-cert');foreign.write_text('new-foreign-cert')

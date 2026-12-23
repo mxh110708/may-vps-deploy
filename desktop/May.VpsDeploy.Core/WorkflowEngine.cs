@@ -25,7 +25,7 @@ public sealed partial class WorkflowEngine(ArchiveStore store, IRemoteSessionFac
         var initial = request.Kind is OperationKind.Deploy or OperationKind.ConnectExisting;
         if (initial && File.Exists(planFile)) throw new OperationException("此实例已有本地归档。未完成部署可继续草稿，或删除本地实例后重新创建。", code: "InstanceAlreadyExists", nextAction: "在实例页选择继续部署、继续接入或删除实例。");
         var plan = initial ? request.Options["Plan"]?.DeepClone().AsObject() ?? throw new OperationException("缺少部署计划。") : ArchiveStore.ReadJson(planFile);
-        if (request.InstanceRelativePath != plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy") throw new OperationException("所选实例与归档身份不一致。");
+        if (request.InstanceRelativePath != plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager") throw new OperationException("所选实例与归档身份不一致。");
         if (initial) DeploymentPlans.Validate(plan, request.Kind == OperationKind.ConnectExisting);
         var stateFile = SafePath.Resolve(directory, "deployment-state.json");
         var state = File.Exists(stateFile) ? ArchiveStore.ReadJson(stateFile) : new JsonObject { ["SchemaVersion"] = 1, ["CurrentManagementPort"] = plan.Number("Server.BootstrapSshPort"), ["Modules"] = new JsonObject(), ["BackupDirectories"] = new JsonObject() };

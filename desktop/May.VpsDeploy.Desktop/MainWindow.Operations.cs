@@ -42,9 +42,9 @@ public sealed partial class MainWindow
         if (request.Kind == OperationKind.Inbounds) return await ShowDialog(OperationDialog("审阅通用入站变更", DialogScroll(Column(Text(review.Summary))), "确认并执行")) == ContentDialogResult.Primary;
         if (request.Kind == OperationKind.WireGuardTunnel) return await ShowDialog(OperationDialog("审阅 WireGuard 隧道", DialogScroll(Column(Text(review.Summary))), "确认并执行")) == ContentDialogResult.Primary;
         if (request.Kind == OperationKind.TcpChain) return await ShowDialog(OperationDialog("审阅跨实例线路", DialogScroll(Column(Text(review.Summary))), "确认并执行")) == ContentDialogResult.Primary;
-        if (request.Kind == OperationKind.ServerOutbound) return await ShowDialog(OperationDialog("审阅服务器固定下一跳", DialogScroll(Column(Text(request.InstanceRelativePath.Replace("/May-VPS-Deploy", ""), 17), Text(review.Summary))), "确认并执行")) == ContentDialogResult.Primary;
-        if (request.Kind == OperationKind.TcpForward) return await ShowDialog(OperationDialog(request.Options.Text("Action") == "Check" ? "审阅 TCP 转发检查" : "审阅 TCP 转发变更", DialogScroll(Column(Text(request.InstanceRelativePath.Replace("/May-VPS-Deploy", ""), 17), Text(review.Summary))), "确认并执行")) == ContentDialogResult.Primary;
-        if (request.Kind == OperationKind.UdpForward) return await ShowDialog(OperationDialog(request.Options.Text("Action") == "Check" ? "审阅 UDP 转发检查" : "审阅 UDP 转发变更", DialogScroll(Column(Text(request.InstanceRelativePath.Replace("/May-VPS-Deploy", ""), 17), Text(review.Summary))), "确认并执行")) == ContentDialogResult.Primary;
+        if (request.Kind == OperationKind.ServerOutbound) return await ShowDialog(OperationDialog("审阅服务器固定下一跳", DialogScroll(Column(Text(request.InstanceRelativePath.Replace("/May-VPS-Manager", ""), 17), Text(review.Summary))), "确认并执行")) == ContentDialogResult.Primary;
+        if (request.Kind == OperationKind.TcpForward) return await ShowDialog(OperationDialog(request.Options.Text("Action") == "Check" ? "审阅 TCP 转发检查" : "审阅 TCP 转发变更", DialogScroll(Column(Text(request.InstanceRelativePath.Replace("/May-VPS-Manager", ""), 17), Text(review.Summary))), "确认并执行")) == ContentDialogResult.Primary;
+        if (request.Kind == OperationKind.UdpForward) return await ShowDialog(OperationDialog(request.Options.Text("Action") == "Check" ? "审阅 UDP 转发检查" : "审阅 UDP 转发变更", DialogScroll(Column(Text(request.InstanceRelativePath.Replace("/May-VPS-Manager", ""), 17), Text(review.Summary))), "确认并执行")) == ContentDialogResult.Primary;
         if (request.Kind == OperationKind.InstallComponent) return await ShowDialog(OperationDialog("审阅追加安装计划", InstallationReview(request), "开始安装")) == ContentDialogResult.Primary;
         if (request.Kind is OperationKind.Deploy or OperationKind.ConnectExisting or OperationKind.Resume or OperationKind.ResumeImport)
         {
@@ -57,7 +57,7 @@ public sealed partial class MainWindow
             if (accepted && request.Kind is OperationKind.Deploy or OperationKind.Resume) testSession?.PrepareReviewedDeployment(plan);
             return accepted;
         }
-        return await ConfirmAsync(new("审阅并执行", request.InstanceRelativePath.Replace("/May-VPS-Deploy", "") + "\n\n" + review.Summary), CancellationToken.None);
+        return await ConfirmAsync(new("审阅并执行", request.InstanceRelativePath.Replace("/May-VPS-Manager", "") + "\n\n" + review.Summary), CancellationToken.None);
     }
     private async Task<OperationRequest?> ResolveExistingDraft(OperationRequest request)
     {
@@ -113,7 +113,7 @@ public sealed partial class MainWindow
     }
     private ContentDialog HostIdentityDialog(HostIdentity identity)
     {
-        var label = activeOperation?.InstanceRelativePath.Replace("/May-VPS-Deploy", "") ?? "当前服务器";
+        var label = activeOperation?.InstanceRelativePath.Replace("/May-VPS-Manager", "") ?? "当前服务器";
         var fingerprint = Text(identity.Sha256Fingerprint, 14); fingerprint.IsTextSelectionEnabled = true;
         var reference = Field("粘贴独立取得的 SHA256 指纹（可选）", new JsonObject(), "Fingerprint"); reference.PlaceholderText = "可粘贴服务商控制台命令的整行输出";
         var comparison = Text("首次连接还没有本地记录。可独立核对，或明确选择信任本次身份。", 14, true);

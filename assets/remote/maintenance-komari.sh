@@ -289,7 +289,7 @@ case "$VPS_PARAM_ACTION" in
       printf '%s  %s\n' "$VPS_PARAM_BACKUP_SHA256" "$file" | sha256sum --check --status
     fi
     for directory in /var/lib/komari /opt/komari; do [[ ! -L "$directory" ]] || exit 1; done
-    safety="$(mktemp -d /root/vps-deploy-backups/komari-controller-restore-XXXXXXXX)"; chmod 0700 "$safety"
+    safety="$(mktemp -d /root/may-vps-manager-backups/komari-controller-restore-XXXXXXXX)"; chmod 0700 "$safety"
     current=(); managed_files=(etc/systemd/system/komari.service usr/local/bin/komari usr/bin/komari)
     if [[ "$restore_tunnel" == true ]]; then managed_files+=(etc/systemd/system/cloudflared.service usr/local/bin/cloudflared usr/bin/cloudflared); fi
     for p in var/lib/komari opt/komari "${managed_files[@]}"; do [[ -e "/$p" ]] && current+=("$p"); done
@@ -388,7 +388,7 @@ case "$VPS_PARAM_ACTION" in
       systemctl stop komari.service || return 1
       ! systemctl is-active --quiet komari.service || return 1
       local failed_dir directory leaf
-      failed_dir="$(mktemp -d /root/vps-deploy-backups/komari-failed-upgrade-XXXXXXXX)"
+      failed_dir="$(mktemp -d /root/may-vps-manager-backups/komari-failed-upgrade-XXXXXXXX)"
       chmod 0700 "$failed_dir"
       for directory in /var/lib/komari /opt/komari; do
         [[ -d "$directory" ]] || continue

@@ -2,7 +2,7 @@
 
 > 本文保留 PowerShell CLI 的菜单、参数和历史操作说明。它不是 WinUI 桌面教程，不能据此认为旧 Komari、旧归档或旧向导能力仍在当前桌面提供。命令行与桌面的凭据、事务及归档不得混用；先核对实际版本和当前源码。桌面用户请读[使用手册](USER-GUIDE.zh-CN.md)。
 
-# May VPS Deploy 中文完整使用手册
+# May VPS Manager 中文完整使用手册
 
 本手册面向第一次使用该工具的人。建议先读“快速上手”和“入口选择”，实际操作时再查对应章节。
 
@@ -13,7 +13,7 @@
 文档中的 `<实例受管目录>` 指：
 
 ```text
-<实例归档根目录>\<服务商>\<实例>\May-VPS-Deploy
+<实例归档根目录>\<服务商>\<实例>\May-VPS-Manager
 ```
 
 该目录包含私钥、协议凭据和完整配置，只能保存在你的私人设备上。
@@ -355,7 +355,7 @@ Controller/Agent 的固定版本以 `config/versions.json` 为准。不要把说
 
 使用服务商现有私钥时，默认策略是：
 
-1. 复制到实例的 `May-VPS-Deploy\ssh`；
+1. 复制到实例的 `May-VPS-Manager\ssh`；
 2. 改为规范文件名；
 3. 从私钥推导公钥并复验；
 4. 不修改源文件；
@@ -529,7 +529,7 @@ AnyTLS 密码与 ECH 服务端密钥由服务器生成并进入私有归档，�
 只处理：
 
 - 本地 `<实例受管目录>\migration-backups`；
-- 远端 `/root/vps-deploy-backups/<时间>/protocol-lifecycle`；
+- 远端 `/root/may-vps-manager-backups/<时间>/protocol-lifecycle`；
 - 兼容旧版的 `protocol-migration` 目录。
 
 存在活动回滚计时器或未完成变更时拒绝删除。保留数量 `0` 表示删除所有符合条件的候选，不表示返回。

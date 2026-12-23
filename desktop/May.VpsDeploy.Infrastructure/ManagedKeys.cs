@@ -30,7 +30,7 @@ public sealed class ManagedKeys(IPrivateKeyAccess access) : IManagedKeyStore
         WriteString(encoded, Encoding.ASCII.GetBytes("ecdsa-sha2-nistp256")); WriteString(encoded, Encoding.ASCII.GetBytes("nistp256"));
         WriteString(encoded, [4, .. parameters.Q.X!, .. parameters.Q.Y!]);
         ArchiveStore.AtomicWrite(target, Encoding.ASCII.GetBytes(key.ExportECPrivateKeyPem())); access.PrepareManagedCopy(target);
-        ArchiveStore.AtomicWrite(target + ".pub", Encoding.ASCII.GetBytes("ecdsa-sha2-nistp256 " + Convert.ToBase64String(encoded.ToArray()) + " May-VPS-Deploy\n"));
+        ArchiveStore.AtomicWrite(target + ".pub", Encoding.ASCII.GetBytes("ecdsa-sha2-nistp256 " + Convert.ToBase64String(encoded.ToArray()) + " May-VPS-Manager\n"));
         return target;
     }
     private static void ValidateAndWritePublic(string path, string? passphrase)
@@ -39,7 +39,7 @@ public sealed class ManagedKeys(IPrivateKeyAccess access) : IManagedKeyStore
         var data = key.HostKeyAlgorithms.First().Data;
         var nameLength = BinaryPrimitives.ReadInt32BigEndian(data.AsSpan(0, 4));
         var name = Encoding.ASCII.GetString(data, 4, nameLength);
-        var publicText = name + " " + Convert.ToBase64String(data) + " May-VPS-Deploy\n";
+        var publicText = name + " " + Convert.ToBase64String(data) + " May-VPS-Manager\n";
         if (File.Exists(path + ".pub"))
         {
             var saved = File.ReadAllText(path + ".pub").Split(' ', StringSplitOptions.RemoveEmptyEntries);

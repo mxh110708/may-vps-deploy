@@ -7,7 +7,7 @@ set -euo pipefail
 need_bind_interface="${VPS_PARAM_NEED_BIND_INTERFACE:-false}"
 
 stamp="$(date -u +%Y%m%d-%H%M%S)"
-backup_dir="/root/vps-deploy-backups/${stamp}/sing-box-install"
+backup_dir="/root/may-vps-manager-backups/${stamp}/sing-box-install"
 install -d -m 0700 "$backup_dir"
 for existing in /usr/local/bin/sing-box /etc/systemd/system/sing-box.service \
   /etc/systemd/system/sing-box.service.d/20-bind-interface-capability.conf; do

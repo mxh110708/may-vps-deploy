@@ -89,7 +89,7 @@ public static partial class TcpChains
     public static JsonObject Plan(ArchiveStore store, string instance)
     {
         var plan = ArchiveStore.ReadJson(SafePath.Resolve(store.Paths.Instance(instance), "deployment-plan.json"));
-        if (instance != plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy") throw new OperationException("线路参与实例与归档身份不一致。");
+        if (instance != plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager") throw new OperationException("线路参与实例与归档身份不一致。");
         return plan;
     }
     public static JsonObject Source(ArchiveStore store, JsonObject c)

@@ -7,7 +7,7 @@ using System.Web.Script.Serialization;
 namespace May.VpsDeploy.Desktop
 {
     internal sealed class DataLocation { public int SchemaVersion {get;set;} public string Directory {get;set;} public string OwnerId {get;set;} public string AppRoot {get;set;} }
-    // Native uninstall helper: keep is the default. External deletion requires matching ownership.
+    // Native uninstall helper: keep is the default. An external archive is never an uninstall target.
     internal static class PrivateData
     {
         internal const string LocationFile = "archive-location.private.json";
@@ -50,7 +50,10 @@ namespace May.VpsDeploy.Desktop
             try
             {
                 if(args.Length!=2 || args[0]!="validate" && args[0]!="remove") return 1;
-                string app=DesktopFiles.Root(args[1]); string data=Location(app); var files=Files(data);
+                string app=DesktopFiles.Root(args[1]); string data=Location(app);
+                // Never delete a folder outside the application, even for REMOVEDATA=1.
+                if(!data.Equals(Path.Combine(app,"private"),StringComparison.OrdinalIgnoreCase)) return 0;
+                var files=Files(data);
                 if(args[0]=="validate") return 0;
                 var held=new List<FileStream>();
                 try {foreach(string file in files.Keys) held.Add(new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read));}

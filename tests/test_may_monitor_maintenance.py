@@ -118,7 +118,7 @@ class MaintenanceTests(unittest.TestCase):
             redirect=False
             def do_POST(inner):
                 inner.rfile.read(int(inner.headers['Content-Length']))
-                if inner.headers.get('User-Agent') != 'May-VPS-Deploy/May-Monitor':
+                if inner.headers.get('User-Agent') != 'May-VPS-Manager/May-Monitor':
                     inner.send_response(403);inner.end_headers();return
                 if Handler.redirect:
                     inner.send_response(302);inner.send_header('Location','https://example.invalid/');inner.end_headers();return

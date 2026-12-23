@@ -81,7 +81,7 @@ public static partial class InboundRendering
         }
         else { input["method"] = options.Text("Method"); input["password"] = credentials.Text("Inbounds." + id + ".ServerKey"); }
         var outbound = InboundCatalog.Items(model, "Outbounds").Single(o => o.Text("Id") == inbound.Text("OutboundId"));
-        var actual = ResolveOutbound(store, plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy", outbound);
+        var actual = ResolveOutbound(store, plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager", outbound);
         ValidateOutboundLoop(plan, model, actual);
         if (inbound.Text("Protocol") == "Reality") return InboundRoutingPolicy.Apply(store, plan, model, inbound, XrayReality(inbound, credentials, options.AsObject(), outbound, actual));
         if (inbound.Text("Protocol") == "VLESS") return InboundRoutingPolicy.Apply(store, plan, model, inbound, ApplyManagedCertificate(XrayXhttp(inbound, credentials, outbound, actual), model, inbound));
@@ -110,7 +110,7 @@ public static partial class InboundRendering
     private static JsonArray Lines(string value) => new(value.Replace("\r\n", "\n").Trim().Split('\n').Select(line => (JsonNode?)JsonValue.Create(line)).ToArray());
     public static JsonObject Payload(ArchiveStore store, JsonObject plan, JsonObject model, JsonObject credentials, JsonObject? pinnedCore = null)
     {
-        var statePath = SafePath.Resolve(store.Paths.Instance(plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy"), "deployment-state.json");
+        var statePath = SafePath.Resolve(store.Paths.Instance(plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager"), "deployment-state.json");
         var core = (pinnedCore ?? Core(store.Paths, File.Exists(statePath) ? ArchiveStore.ReadJson(statePath) : null)).DeepClone(); var bindings = new JsonArray(); var configs = new JsonObject();
         foreach (var inbound in InboundCatalog.Items(model, "Inbounds"))
         {
@@ -129,7 +129,7 @@ public static partial class InboundRendering
     public static string BindingFingerprint(JsonObject plan, JsonObject model, JsonObject credentials, JsonObject inbound, ArchiveStore store)
     {
         var config = Configuration(store, plan, model, credentials, inbound);
-        var stateFile = SafePath.Resolve(store.Paths.Instance(plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy"), "deployment-state.json");
+        var stateFile = SafePath.Resolve(store.Paths.Instance(plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager"), "deployment-state.json");
         var core = System.IO.File.Exists(stateFile) ? ArchiveStore.ReadJson(stateFile).At("Inbounds.Core") as JsonObject ?? Core(store.Paths, ArchiveStore.ReadJson(stateFile)) : Core(store.Paths);
         var outbound = InboundCatalog.Items(model, "Outbounds").Single(o => o.Text("Id") == inbound.Text("OutboundId"));
         var selected = InboundCatalog.UsesXray(inbound) ? core["Reality"]! : core; var coreIdentity = selected.DeepClone().AsObject(); coreIdentity.Remove("Reality");

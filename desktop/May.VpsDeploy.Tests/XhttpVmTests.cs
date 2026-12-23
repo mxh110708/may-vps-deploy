@@ -62,7 +62,7 @@ internal sealed partial class BoundaryTests
         var rebooted = false; for (var n = 0; n < 90; n++) { await Task.Delay(1500, ct); try { if (await Read("cat /proc/sys/kernel/random/boot_id") != boot) { rebooted = true; break; } } catch (Exception e) when (e is IOException or OperationException or Renci.SshNet.Common.SshException or System.Net.Sockets.SocketException) { } }
         Check(rebooted && (await Execute("Check")).Outcome == TaskOutcome.Completed, "TLS/Reality XHTTP did not recover after reboot");
         foreach (var i in InboundCatalog.Items(model, "Inbounds").ToArray()) InboundCatalog.RemoveEntity(model, credentials, "Inbounds", i.Text("Id")); Check((await Execute()).Outcome == TaskOutcome.Completed, "XHTTP removal failed");
-        Check(await Read("test -z \"$(find /etc/systemd/system -maxdepth 1 -name 'may-inbound-????????????????????????????????.service' -print -quit)\" && test ! -e /var/lib/may-vps-deploy/transaction.owner && printf CLEAN") == "CLEAN", "XHTTP removal left an owned service or transaction"); await Read("systemctl disable --now may-round19-target.service may-round19-https.service");
+        Check(await Read("test -z \"$(find /etc/systemd/system -maxdepth 1 -name 'may-inbound-????????????????????????????????.service' -print -quit)\" && test ! -e /var/lib/may-vps-manager/transaction.owner && printf CLEAN") == "CLEAN", "XHTTP removal left an owned service or transaction"); await Read("systemctl disable --now may-round19-target.service may-round19-https.service");
         ArchiveStore.WriteJson(Path.Combine(Path.GetDirectoryName(manifestFile)!, "xhttp-result.json"), new JsonObject { ["Status"] = "Passed", ["Assertions"] = assertions, ["Debian"] = host.Number("Debian"), ["EvidenceDirectory"] = f.Root, ["SyntheticOnly"] = true, ["At"] = DateTimeOffset.UtcNow }); credentials.Clear(); Console.WriteLine($"PASS: {assertions} Debian {host.Number("Debian")} XHTTP lifecycle assertions.");
     }
     private sealed class XhttpVmValidation(ArchiveStore store, ClientRouteDiagnostics diagnostics, JsonObject host) : IInboundValidation
@@ -71,7 +71,7 @@ internal sealed partial class BoundaryTests
         public async Task<JsonObject> ValidateAsync(JsonObject plan, JsonObject model, JsonObject credentials, string[] ids, string directory, IProgress<string> progress, CancellationToken ct)
         {
             if (Cancel) throw new OperationCanceledException("Synthetic cancellation after apply."); var items = new JsonArray();
-            foreach (var node in InboundRendering.Nodes(store, plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy", plan, model, credentials).Where(n => ids.Contains(n.Text("InboundOrigin.InboundId"))))
+            foreach (var node in InboundRendering.Nodes(store, plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager", plan, model, credentials).Where(n => ids.Contains(n.Text("InboundOrigin.InboundId"))))
             {
                 var copy = node.DeepClone().AsObject(); var guestPort=node.Number("clash.port");
                 await using var tunnel=VlessXhttp.IsNode(copy)&&VlessXhttp.NodeVersion(copy)=="3"?await HysteriaVmTunnel.Start(host,guestPort,ct):null;

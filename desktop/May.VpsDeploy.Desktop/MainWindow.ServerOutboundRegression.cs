@@ -37,7 +37,7 @@ public sealed partial class MainWindow
         var previous = selectedInstance; var template = store.ListInstances().First(); var plan = template.Plan.DeepClone().AsObject();
         plan["Provider"] = "Example"; plan["Instance"] = "Round3-" + Guid.NewGuid().ToString("N")[..8]; plan["Role"] = "AnyTlsEntry"; plan["Roles"] = new JsonArray("AnyTlsEntry"); plan["ActiveEntry"] = "AnyTlsEntry";
         plan["ProtocolInventory"] = new JsonObject { ["AnyTlsEntry"] = new JsonObject { ["Installed"] = true, ["Enabled"] = true } }; plan.Put("AnyTls.ServerName", JsonValue.Create("entry.example.com"));
-        var relative = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy"; var directory = paths.Instance(relative); plan.Put("Paths.Archive", JsonValue.Create(directory));
+        var relative = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager"; var directory = paths.Instance(relative); plan.Put("Paths.Archive", JsonValue.Create(directory));
         var secrets = new JsonObject { ["AnyTls"] = new JsonObject { ["Password"] = "synthetic-round3-entry", ["EchClientConfigPem"] = "synthetic-ech" } };
         var config = ServerConfigurations.AnyTls(plan, secrets); var file = SafePath.Resolve(directory, ServerOutboundRouting.ConfigRelative("AnyTlsEntry")); ArchiveStore.WriteJson(file, config);
         var state = InstanceState(template.RelativePath).DeepClone().AsObject(); state.Put("ServerConfigHashes.AnyTlsEntry", JsonValue.Create(ClientSchemes.SourceFingerprint(file)));

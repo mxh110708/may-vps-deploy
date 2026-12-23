@@ -261,7 +261,7 @@ internal sealed partial class BoundaryTests(string repository)
     {
         foreach (var name in new[] { "..", "../outside", "a/b", "a\\b", "NUL", "CON.txt", "a.", "a:" }) Refuses(() => AppPaths.Segment(name), "unsafe segment accepted");
         foreach (var name in new[] { "../outside", "/outside", "a/../outside", "a//b", "a\\b", "a:b" }) Refuses(() => f.Paths.Resolve(name), "escaping path accepted");
-        Check(f.Paths.Instance("Example/Node/May-VPS-Deploy").StartsWith(f.Paths.Private), "archive not centralized");
+        Check(f.Paths.Instance("Example/Node/May-VPS-Manager").StartsWith(f.Paths.Private), "archive not centralized");
         var path = f.Paths.Resolve("private/secret.private.json"); f.Store.WriteSecret(path, new JsonObject { ["Password"] = "synthetic-credential" });
         Check(!File.ReadAllText(path).Contains("synthetic-credential"), "clear secret stored"); Check(f.Store.ReadSecret(path).Text("Password") == "synthetic-credential", "protected secret roundtrip");
         Check(ArchiveStore.Fingerprint(JsonNode.Parse("{\"a\":1,\"b\":2}")!) == ArchiveStore.Fingerprint(JsonNode.Parse("{\"b\":2,\"a\":1}")!), "canonical hash unstable");
@@ -272,12 +272,12 @@ internal sealed partial class BoundaryTests(string repository)
     private async Task Coordinator(Fixture f)
     {
         var called = 0; var coordinator = new TaskCoordinator(f.Store, new FakeWorkflow(_ => { called++; return Task.FromResult(TaskOutcome.Completed); }));
-        var request = new OperationRequest(OperationKind.HealthAudit, "Example/Coordinator/May-VPS-Deploy", new()); var review = coordinator.Review(request); request.Options["changed"] = true;
+        var request = new OperationRequest(OperationKind.HealthAudit, "Example/Coordinator/May-VPS-Manager", new()); var review = coordinator.Review(request); request.Options["changed"] = true;
         await RefusesAsync(() => coordinator.ExecuteAsync(review, request, new InlineProgress<TaskProgress>(_ => { }), default), "changed form executed"); Check(called == 0, "stale form sent command"); request.Options.Clear(); review = coordinator.Review(request);
         ArchiveStore.WriteJson(SafePath.Resolve(f.Paths.Instance(request.InstanceRelativePath), "deployment-state.json"), new JsonObject { ["Changed"] = true });
         await RefusesAsync(() => coordinator.ExecuteAsync(review, request, new InlineProgress<TaskProgress>(_ => { }), default), "changed archive executed"); Check(called == 0, "stale archive sent command");
         var entered = new TaskCompletionSource(); var release = new TaskCompletionSource(); var serial = new TaskCoordinator(f.Store, new FakeWorkflow(async _ => { entered.SetResult(); await release.Task; return TaskOutcome.Completed; }));
-        var a = request with { InstanceRelativePath = "Example/Concurrency/May-VPS-Deploy" }; var r = serial.Review(a); var running = serial.ExecuteAsync(r, a, new InlineProgress<TaskProgress>(_ => { }), default); await entered.Task;
+        var a = request with { InstanceRelativePath = "Example/Concurrency/May-VPS-Manager" }; var r = serial.Review(a); var running = serial.ExecuteAsync(r, a, new InlineProgress<TaskProgress>(_ => { }), default); await entered.Task;
         await RefusesAsync(() => serial.ExecuteAsync(r, a, new InlineProgress<TaskProgress>(_ => { }), default), "concurrent task entered"); release.SetResult(); Check((await running).Outcome == TaskOutcome.Completed, "success lost");
         using (f.Store.LockInstance(a.InstanceRelativePath)) Refuses(() => f.Store.LockInstance(a.InstanceRelativePath), "instance lock bypass");
         var cancel = new TaskCoordinator(f.Store, new FakeWorkflow(_ => throw new OperationCanceledException())); Check((await cancel.ExecuteAsync(cancel.Review(a), a, new InlineProgress<TaskProgress>(_ => { }), default)).Outcome == TaskOutcome.Cancelled, "cancel misclassified");
@@ -376,7 +376,7 @@ internal sealed partial class BoundaryTests(string repository)
     {
         var plan = f.Plan("ReadOnly"); f.SaveInstance(plan); var remote = new FakeRemote(); var engine = f.Engine(remote); var request = new OperationRequest(OperationKind.HealthAudit, f.Relative(plan), new());
         await engine.ExecuteAsync(request, Guid.NewGuid().ToString("N"), new InlineProgress<TaskProgress>(_ => { }), default); Check(remote.Commands.SequenceEqual(new[] { "maintenance-health-audit.sh" }) && remote.Mutations == 0, "health mutated remote");
-        var identity = request with { InstanceRelativePath = "Example/Wrong/May-VPS-Deploy" }; ArchiveStore.WriteJson(SafePath.Resolve(f.Paths.Instance(identity.InstanceRelativePath), "deployment-plan.json"), plan); await RefusesAsync(() => engine.ExecuteAsync(identity, Guid.NewGuid().ToString("N"), new InlineProgress<TaskProgress>(_ => { }), default), "identity mismatch executed");
+        var identity = request with { InstanceRelativePath = "Example/Wrong/May-VPS-Manager" }; ArchiveStore.WriteJson(SafePath.Resolve(f.Paths.Instance(identity.InstanceRelativePath), "deployment-plan.json"), plan); await RefusesAsync(() => engine.ExecuteAsync(identity, Guid.NewGuid().ToString("N"), new InlineProgress<TaskProgress>(_ => { }), default), "identity mismatch executed");
         var pending = new JsonObject { ["Phase"] = "Armed", ["TaskId"] = Guid.NewGuid().ToString("N"), ["RemoteBackup"] = FakeRemote.Backup }; ArchiveStore.WriteJson(SafePath.Resolve(f.Paths.Instance(request.InstanceRelativePath), "operation-pending.dotnet.json"), pending);
         var before = remote.Commands.Count; await RefusesAsync(() => engine.ExecuteAsync(request, Guid.NewGuid().ToString("N"), new InlineProgress<TaskProgress>(_ => { }), default), "pending ignored"); Check(before == remote.Commands.Count, "blocked task contacted remote"); remote.StatusTaskId = Guid.NewGuid().ToString("N"); remote.StatusPhase = "Armed";
         await RefusesAsync(() => engine.ExecuteAsync(request with { Kind = OperationKind.Recover }, Guid.NewGuid().ToString("N"), new InlineProgress<TaskProgress>(_ => { }), default), "wrong transaction recovered"); Check(!remote.Commands.Contains("protocol-migration-trigger-rollback.sh"), "unknown rollback sent");

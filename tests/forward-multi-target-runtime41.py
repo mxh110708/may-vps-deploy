@@ -213,7 +213,7 @@ def main():
         # Real scoped snapshots restore a changed policy and its exact worker bytes.
         originals = []
         for host, driver, cfg in zip(hosts, (tcp, udp), configs):
-            before = host.read(); originals.append(before['Hash']); snapshot = Path('/root/vps-deploy-backups/20261124-' + ('120000' if driver is tcp else '120001') + '/protocol-lifecycle'); snapshot.mkdir(parents=True, exist_ok=True)
+            before = host.read(); originals.append(before['Hash']); snapshot = Path('/root/may-vps-manager-backups/20261124-' + ('120000' if driver is tcp else '120001') + '/protocol-lifecycle'); snapshot.mkdir(parents=True, exist_ok=True)
             host.snapshot(snapshot, before['Hash'])
             with tarfile.open(snapshot / 'protocol-files.tar.gz', 'w:gz') as archive:
                 for name in before['Files']: archive.add(host.path(name), arcname=name.lstrip('/'))
@@ -228,7 +228,7 @@ def main():
         checks.append('real-scoped-snapshot-policy-and-worker-restore')
         if args.after_reboot:
             for host, driver, original in zip(hosts, (tcp, udp), originals):
-                snapshot = Path('/root/vps-deploy-backups/20261124-' + ('120000' if driver is tcp else '120001') + '/protocol-lifecycle')
+                snapshot = Path('/root/may-vps-manager-backups/20261124-' + ('120000' if driver is tcp else '120001') + '/protocol-lifecycle')
                 host.apply(dict(Version=1, Rules=[]), original, 'Remove', snapshot); assert host.read()['Hash'] == 'Absent'
             command(['systemctl', 'disable', '--now', target_unit]); checks.append('component-removal-after-reboot')
         print(json.dumps(dict(passed=True, afterReboot=args.after_reboot, checks=checks, productionChanged=False)))

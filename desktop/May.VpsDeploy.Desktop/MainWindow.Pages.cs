@@ -214,8 +214,8 @@ public sealed partial class MainWindow
         var version = ArchiveStore.ReadJson(paths.Resolve("config/application.json")).Text("version");
         page.Children.Add(GroupLabel("关于"));
         var appIcon = new Image { Name = "AboutApplicationIcon", Width = 32, Height = 32, Source = new Microsoft.UI.Xaml.Media.Imaging.SvgImageSource(new Uri("ms-appx:///assets/gui/app.svg")) };
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(appIcon, "May VPS Deploy 应用图标");
-        page.Children.Add(SettingsGroup(SettingRow("May VPS Deploy", "Windows 桌面应用", appIcon, Text("v" + version, 13, true))));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(appIcon, "May VPS Manager 应用图标");
+        page.Children.Add(SettingsGroup(SettingRow("May VPS Manager", "Windows 桌面应用", appIcon, Text("v" + version, 13, true))));
     }
     private void SaveSettings() => ArchiveStore.WriteJson(paths.Resolve("private/desktop-settings.json"), settings);
 }

@@ -13,7 +13,7 @@ public static class InboundSources
     });
     public static void RequireValidation(ArchiveStore store, JsonObject plan, JsonObject model, JsonObject credentials, string[] ids, JsonObject result)
     {
-        var instance = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy";
+        var instance = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager";
         var nodes = InboundRendering.Nodes(store, instance, plan, model, credentials).Where(n => ids.Contains(n.Text("InboundOrigin.InboundId"))).ToArray();
         var items = (result["Items"] as JsonArray)?.OfType<JsonObject>().ToArray() ?? [];
         if (result.Text("Status") != "Passed" || items.Length != nodes.Length) throw new OperationException("入站、用户及地址族的实际代理验收未全部完成。");
@@ -111,7 +111,7 @@ public static class InboundSources
     // view never adopts their files or silently recreates them under new paths.
     public static JsonArray ExistingRoles(JsonObject plan)
     {
-        var instance = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy"; var result = new JsonArray();
+        var instance = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager"; var result = new JsonArray();
         foreach (var role in DeploymentPlans.Roles[..3].Where(r => plan.Flag("ProtocolInventory." + r + ".Installed", DeploymentPlans.Uses(plan, r))))
             result.Add(new JsonObject { ["Id"] = ArchiveStore.Digest(System.Text.Encoding.UTF8.GetBytes(instance + ":existing:" + role))[..32], ["Name"] = ComponentInstallations.Label(role), ["Source"] = "ExistingRole", ["Role"] = role, ["Enabled"] = plan.Flag("ProtocolInventory." + role + ".Enabled", DeploymentPlans.Uses(plan, role)), ["RecoveryScope"] = role });
         return result;

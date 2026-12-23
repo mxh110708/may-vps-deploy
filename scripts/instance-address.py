@@ -143,7 +143,7 @@ class Adapter:
             return value
         if self.kind == 'Firewall':
             content = self.path('/etc/nftables.conf').read_text()
-            if '# Managed by May VPS Deploy.' not in content:
+            if '# Managed by May VPS Manager.' not in content:
                 raise ValueError('Unmanaged firewall is outside address-change scope.')
             canonical = self.ns['canonical']
             table = canonical(self.command(['nft', '-s', '-nn', 'list', 'table', 'inet', 'filter']).stdout)
@@ -310,7 +310,7 @@ class AddressHost:
         if len(document['Resources']) > 24 or len({r['Kind'] for r in document['Resources']}) != len(document['Resources']):
             raise ValueError('Invalid or duplicate component scope.')
         self.adapters = [Adapter(r, root, run, addresses) for r in document['Resources']]
-        self.directory = root / 'root/vps-deploy-address' / document['Task']
+        self.directory = root / 'root/may-vps-manager-address' / document['Task']
         self.file = self.directory / 'transaction.json'
         for p in [self.directory, *self.directory.parents]:
             if p.is_symlink():

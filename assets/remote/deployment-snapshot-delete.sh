@@ -6,7 +6,7 @@ set -euo pipefail
 snapshot="$VPS_PARAM_SNAPSHOT_DIR"
 case "$VPS_PARAM_KIND" in
   deployment-aborted-before-mutations)
-    root='/root/vps-deploy-transaction-baselines'
+    root='/root/may-vps-manager-transaction-baselines'
     [[ "$snapshot" =~ ^${root}/[a-f0-9]{32}$ ]]
     if [[ ! -e "$snapshot" ]]; then
       printf '%s\n' 'VPSDEPLOY_SNAPSHOT_DELETE_OK'
@@ -20,7 +20,7 @@ case "$VPS_PARAM_KIND" in
     exit 0
     ;;
   deployment-committed|deployment-rolled-back)
-    root='/root/vps-deploy-transaction-baselines'
+    root='/root/may-vps-manager-transaction-baselines'
     [[ "$snapshot" =~ ^${root}/[a-f0-9]{32}$ ]]
     if [[ "$VPS_PARAM_KIND" == 'deployment-rolled-back' && ! -e "$snapshot" ]]; then
       printf '%s\n' 'VPSDEPLOY_SNAPSHOT_DELETE_OK'
@@ -33,11 +33,11 @@ case "$VPS_PARAM_KIND" in
     [[ -f "$resolved/baseline.complete" ]]
     if [[ "$VPS_PARAM_KIND" == 'deployment-rolled-back' ]]; then
       [[ -f "$resolved/rollback.complete" && -f "$resolved/backup-directories.before" ]]
-      if [[ -d /root/vps-deploy-backups ]]; then
+      if [[ -d /root/may-vps-manager-backups ]]; then
         while IFS= read -r candidate; do
           [[ "$candidate" =~ ^[0-9]{8}-[0-9]{6}$ ]] || continue
           grep -qxF "$candidate" "$resolved/backup-directories.before" && continue
-          candidate_path="/root/vps-deploy-backups/$candidate"
+          candidate_path="/root/may-vps-manager-backups/$candidate"
           [[ "$(readlink -f "$candidate_path")" == "$candidate_path" ]]
           for component in ssh certbot-dns local-https-target nftables sysctl \
             sing-box-anytls-install sing-box-anytls sing-box-install sing-box \
@@ -46,12 +46,12 @@ case "$VPS_PARAM_KIND" in
             rm -rf -- "${candidate_path:?}/${component:?}"
           done
           rmdir -- "$candidate_path" 2>/dev/null || true
-        done < <(find /root/vps-deploy-backups -mindepth 1 -maxdepth 1 -type d -printf '%f\n')
+        done < <(find /root/may-vps-manager-backups -mindepth 1 -maxdepth 1 -type d -printf '%f\n')
       fi
     fi
     ;;
   protocol-rolled-back)
-    root='/root/vps-deploy-backups'
+    root='/root/may-vps-manager-backups'
     [[ "$snapshot" =~ ^${root}/[0-9]{8}-[0-9]{6}/protocol-lifecycle$ ]]
     if [[ ! -e "$snapshot" ]]; then
       printf '%s\n' 'VPSDEPLOY_SNAPSHOT_DELETE_OK'

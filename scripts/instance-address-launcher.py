@@ -10,7 +10,7 @@ def select(document, action, current, root=Path('/')):
     task, expected = document.get('Task', ''), document.get('ProgramSha256', '')
     if not re.fullmatch('[a-f0-9]{32}', task) or not re.fullmatch('[a-f0-9]{64}', expected):
         raise ValueError('Invalid reviewed address program identity.')
-    directory = root / 'root/vps-deploy-address' / task
+    directory = root / 'root/may-vps-manager-address' / task
     saved = directory / 'recovery.py'
     path = current if action in ('Inspect', 'Prepare') or action == 'Status' and not directory.exists() else saved
     if path.is_symlink() or any(p.is_symlink() for p in path.parents) or not path.is_file():

@@ -106,7 +106,7 @@ fi
 
 phase='backup-existing-certbot-state'
 stamp="$(date -u +%Y%m%d-%H%M%S)"
-backup_dir="/root/vps-deploy-backups/${stamp}/certbot-dns"
+backup_dir="/root/may-vps-manager-backups/${stamp}/certbot-dns"
 install -d -m 0700 "$backup_dir"
 for existing in \
   /etc/letsencrypt/cloudflare.ini \

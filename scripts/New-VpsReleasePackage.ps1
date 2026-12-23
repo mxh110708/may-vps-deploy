@@ -78,10 +78,10 @@ try{
   $compilerMessages=@(& $compiler @compileArgs)
   if($LASTEXITCODE -ne 0){$compilerMessages|Write-Host;throw ('桌面原生 EXE 编译失败：'+$target.Name)}
  }
- $critical=@('May-VPS-Deploy.exe','May-VPS-Deploy.dll','App.xbf','May-VPS-Deploy.pri','May.VpsDeploy.Core.dll','Microsoft.WinUI.dll','System.Private.CoreLib.dll','runtime/python/python.exe','app-helpers/InstalledUpdate.exe','app-helpers/SetupGuard.exe','app-helpers/CleanupUpdate.exe','app-helpers/PrivateData.exe')
- @{schema_version=2;engine='dotnet';ui='winui3';test_build=[bool]$TestBuild;files=@($critical|ForEach-Object{@{path=$_;sha256=(Get-FileHash -LiteralPath (Join-Path $bundle $_)).Hash.ToLowerInvariant()}});versions=@{dotnet=(Get-Content -Raw -LiteralPath (Join-Path $bundle 'May-VPS-Deploy.runtimeconfig.json')|ConvertFrom-Json -AsHashtable).runtimeOptions.includedFrameworks[0].version;windows_app_sdk='1.8.260804001';ssh_net='2026.0.0';python=$dependencies.Assets.python.version;yaml=$dependencies.Assets.yaml.version}}|ConvertTo-Json -Depth 6|Set-Content -LiteralPath (Join-Path $bundle 'desktop-runtime.json') -Encoding utf8
+ $critical=@('May-VPS-Manager.exe','May-VPS-Manager.dll','App.xbf','May-VPS-Manager.pri','May.VpsDeploy.Core.dll','Microsoft.WinUI.dll','System.Private.CoreLib.dll','runtime/python/python.exe','app-helpers/InstalledUpdate.exe','app-helpers/SetupGuard.exe','app-helpers/CleanupUpdate.exe','app-helpers/PrivateData.exe')
+ @{schema_version=2;engine='dotnet';ui='winui3';test_build=[bool]$TestBuild;files=@($critical|ForEach-Object{@{path=$_;sha256=(Get-FileHash -LiteralPath (Join-Path $bundle $_)).Hash.ToLowerInvariant()}});versions=@{dotnet=(Get-Content -Raw -LiteralPath (Join-Path $bundle 'May-VPS-Manager.runtimeconfig.json')|ConvertFrom-Json -AsHashtable).runtimeOptions.includedFrameworks[0].version;windows_app_sdk='1.8.260804001';ssh_net='2026.0.0';python=$dependencies.Assets.python.version;yaml=$dependencies.Assets.yaml.version}}|ConvertTo-Json -Depth 6|Set-Content -LiteralPath (Join-Path $bundle 'desktop-runtime.json') -Encoding utf8
  $proof=Join-Path $bundle 'runtime-proof.json'
- $start=[Diagnostics.ProcessStartInfo]::new((Join-Path $bundle 'May-VPS-Deploy.exe'));$start.UseShellExecute=$false;$start.CreateNoWindow=$true
+ $start=[Diagnostics.ProcessStartInfo]::new((Join-Path $bundle 'May-VPS-Manager.exe'));$start.UseShellExecute=$false;$start.CreateNoWindow=$true
  $start.ArgumentList.Add('--verify-runtime');$start.ArgumentList.Add($proof)
  $native=[Diagnostics.Process]::Start($start)
  try{if(-not $native.WaitForExit(120000)){$native.Kill($true);throw 'WinUI 3 运行环境复核超时。'};if($native.ExitCode -ne 0){throw 'WinUI 3 窗口或 .NET 核心加载失败。'}}finally{$native.Dispose()}
@@ -94,7 +94,7 @@ try{
  $files=@(Get-ChildItem -LiteralPath $bundle -File -Recurse|ForEach-Object{$relative=[IO.Path]::GetRelativePath($bundle,$_.FullName).Replace('\','/');Assert-VpsApplicationFilePath $relative;@{path=$relative;sha256=(Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant()}}|Sort-Object path)
  @{schema_version=1;version=$version;files=$files}|ConvertTo-Json -Depth 6|Set-Content -LiteralPath (Join-Path $bundle 'application-files.json') -Encoding utf8
  [IO.Directory]::CreateDirectory($Destination)|Out-Null
- $suffix=if($Development){'-ui-preview'}else{''};$stem="may-vps-deploy-v$version$suffix-windows-amd64"
+ $suffix=if($Development){'-ui-preview'}else{''};$stem="may-vps-manager-v$version$suffix-windows-amd64"
  $archive=Join-Path $Destination ($stem+'.zip');$setup=Join-Path $Destination ($stem+'-setup.exe');$publicManifest=Join-Path $Destination ($stem+'.files.json')
  foreach($path in @($archive,$setup,$publicManifest)){if(Test-Path -LiteralPath $path){throw '目标发布附件已存在，未覆盖。'}}
  [IO.Directory]::CreateDirectory($installerSource)|Out-Null

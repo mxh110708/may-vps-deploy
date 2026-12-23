@@ -13,7 +13,7 @@ $module=Get-Module VpsDeploy.Core
     [IO.Directory]::CreateDirectory($work)|Out-Null
     try {
         # The fresh baseline guard is absent from completed maintenance payloads.
-        $payloadContext=[pscustomobject]@{ProjectRoot=$root;State=@{DeploymentTransaction=@{Status='Armed';RemoteBaselineDirectory='/root/vps-deploy-transaction-baselines/'+'a'*32}}}
+        $payloadContext=[pscustomobject]@{ProjectRoot=$root;State=@{DeploymentTransaction=@{Status='Armed';RemoteBaselineDirectory='/root/may-vps-manager-transaction-baselines/'+'a'*32}}}
         $payload=New-VpsRemoteScriptPayload $payloadContext 'nftables-apply.sh' @{TCP_PORTS='22,443'}
         Check ($payload.Contains('export VPS_PARAM_DEPLOYMENT_BASELINE=') -and -not $payload.Contains("`r")) 'fresh deployment uses owned firewall baseline with LF payload'
         $payloadContext.State.DeploymentTransaction.Status='Committed'

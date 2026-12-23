@@ -258,7 +258,7 @@ public static class InstanceReplacement
 
     public static string Label(string relative)
     {
-        const string suffix = "/May-VPS-Deploy";
+        const string suffix = "/May-VPS-Manager";
         if (relative == "") return "本地方案";
         return relative.EndsWith(suffix, StringComparison.Ordinal) ? relative[..^suffix.Length] : relative;
     }

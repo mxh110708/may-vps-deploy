@@ -20,7 +20,7 @@ public sealed partial class MainWindow
         var template = store.ListInstances().First(); var plan = template.Plan.DeepClone().AsObject();
         plan["Provider"] = "Example"; plan["Instance"] = "Round11-" + Guid.NewGuid().ToString("N")[..8]; plan["NodeName"] = "测试转发实例";
         plan.Remove("TcpForwarding"); plan.Remove("UdpForwarding");
-        var relative = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy"; var directory = paths.Instance(relative);
+        var relative = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager"; var directory = paths.Instance(relative);
         plan.Put("Paths.Archive", JsonValue.Create(directory)); plan.Put("Import.Status", JsonValue.Create("Completed"));
         var source = ClientSchemes.New(paths); source["Name"] = "测试转发目标";
         ClientNodeImport.Apply(source, ClientNodeImport.Preview("ss://aes-128-gcm:synthetic-forwarded-password@192.0.2.20:443#Target", source, "US-West-LA Entry", "entry")); workbench.Save(source);

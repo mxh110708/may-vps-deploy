@@ -116,7 +116,7 @@ def main():
     if args.after_reboot: assert host.read()['Configuration'] == config
     else:
         assert host.read()['Hash'] == 'Absent'
-        initial = Path('/root/vps-deploy-backups/20261125-004200/protocol-lifecycle'); initial.mkdir(parents=True, exist_ok=True)
+        initial = Path('/root/may-vps-manager-backups/20261125-004200/protocol-lifecycle'); initial.mkdir(parents=True, exist_ok=True)
         host.snapshot(initial, 'Absent'); host.apply(config, 'Absent', 'Apply', initial)
     context = ssl.create_default_context()
     def response(tls):
@@ -199,7 +199,7 @@ def main():
     (LAB/'disabled').write_text(''); start = time.monotonic(); wait([True]*3); assert time.monotonic()-start >= 9.5
     checks.append('continuous-target-recovery-with-proxy-health')
     before = host.read(); original_worker = host.path(tcp.WORKER).read_bytes(); unrelated = LAB/'unrelated-monitor.conf'; unrelated.write_bytes(b'untouched')
-    backup = Path('/root/vps-deploy-backups/20261125-'+('004202' if args.after_reboot else '004201')+'/protocol-lifecycle'); backup.mkdir(parents=True, exist_ok=True)
+    backup = Path('/root/may-vps-manager-backups/20261125-'+('004202' if args.after_reboot else '004201')+'/protocol-lifecycle'); backup.mkdir(parents=True, exist_ok=True)
     host.snapshot(backup, before['Hash'])
     with tarfile.open(backup/'protocol-files.tar.gz', 'w:gz') as archive:
         for name in before['Files']: archive.add(host.path(name), arcname=name.lstrip('/'))

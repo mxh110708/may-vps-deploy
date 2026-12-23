@@ -61,7 +61,7 @@ internal sealed partial class BoundaryTests
         public bool BadEvidence;
         public Task<JsonObject> ValidateAsync(JsonObject plan, JsonObject model, JsonObject credentials, string[] ids, string directory, IProgress<string> progress, CancellationToken ct)
         {
-            var nodes = InboundRendering.Nodes(store, plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy", plan, model, credentials).Where(n => ids.Contains(n.Text("InboundOrigin.InboundId")));
+            var nodes = InboundRendering.Nodes(store, plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager", plan, model, credentials).Where(n => ids.Contains(n.Text("InboundOrigin.InboundId")));
             var items = new JsonArray(nodes.Select(n => { var result = VlessXhttp.IsNode(n) ? XhttpTestResult(n) : new JsonObject { ["Status"] = "Reachable" }; if (BadEvidence) result.Remove("Transport"); return (JsonNode)new JsonObject { ["InboundId"] = n.Text("InboundOrigin.InboundId"), ["UserId"] = n.Text("InboundOrigin.UserId"), ["Family"] = n.Text("InboundOrigin.Family"), ["ConnectionFingerprint"] = ClientNodeImport.ConnectionFingerprint(n), ["Status"] = "Passed", ["From"] = "Controller", ["Scope"] = "ProxyHttps", ["Result"] = result }; }).ToArray());
             return Task.FromResult(new JsonObject { ["Status"] = "Passed", ["Items"] = items });
         }

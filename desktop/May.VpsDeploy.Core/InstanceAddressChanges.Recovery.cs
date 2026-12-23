@@ -20,7 +20,7 @@ public static partial class InstanceAddressChanges
         {
             var relative = host.Text("Instance"); _ = store.Paths.Instance(relative);
             Require(relative.Replace('\\', '/') == relative && participants.Add(relative) && host["Before"] is JsonObject && host["After"] is JsonObject && host["State"] is JsonObject && host["Resources"] is JsonArray);
-            foreach (var version in new[] { "Before", "After" }) Require(relative == host.Text(version + ".Provider") + "/" + host.Text(version + ".Instance") + "/May-VPS-Deploy");
+            foreach (var version in new[] { "Before", "After" }) Require(relative == host.Text(version + ".Provider") + "/" + host.Text(version + ".Instance") + "/May-VPS-Manager");
             Require(Regex.IsMatch(host.Text("Pin"), @"^SHA256:[A-Za-z0-9+/]{43}$"));
             foreach (var kind in new[] { "Plan", "State", "Secrets" }) Require(Regex.IsMatch(host.Text("Hashes." + kind), "^[a-f0-9]{64}$"));
             foreach (var file in new[] { "deployment-plan.json", "deployment-state.json" }) allowed.Add("instances/" + relative + "/" + file);

@@ -70,7 +70,7 @@ public sealed partial class MainWindow
                 plan["InstallationVersions"] = selection;
                 InstallationVersions.ApplyPlan(plan, InstallationVersions.Resolve(selection, components, ArchiveStore.ReadJson(paths.Resolve("config/versions.json"))), components, selection.Text("Source"));
             }
-            var relative = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy";
+            var relative = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager";
             await Submit(new(existing ? OperationKind.ConnectExisting : OperationKind.Deploy, relative, new JsonObject { ["Plan"] = plan }));
         }, true);
     }

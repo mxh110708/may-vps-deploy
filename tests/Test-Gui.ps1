@@ -174,7 +174,7 @@ Set-VpsInteractionSession $Session
     Assert-Gui (-not $session.Failed -and $session.Result[0].Saved -and $session.Result[0].Encrypted -and -not $session.Result[0].Dirty) 'desktop cancellation saves encrypted dirty draft'
     $session.Dispose()
 
-    $archive=Join-Path $fixture 'FixtureProvider/FixtureInstance/May-VPS-Deploy'
+    $archive=Join-Path $fixture 'FixtureProvider/FixtureInstance/May-VPS-Manager'
     [IO.Directory]::CreateDirectory($archive)|Out-Null
     $plan=Join-Path $archive 'deployment-plan.json'
     @{Provider='FixtureProvider';Instance='FixtureInstance';Role='AuditOnly';Paths=@{Archive=$archive;InstanceDirectory=(Split-Path -Parent $archive);KeyDirectory=(Join-Path $archive 'ssh')}}|ConvertTo-Json -Depth 5|Set-Content $plan

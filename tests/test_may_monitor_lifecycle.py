@@ -81,7 +81,7 @@ class LifecycleTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix='codex-may-monitor-')
         self.host = FakeHost(Path(self.temp.name))
         self.host.path('/etc').mkdir(); self.host.path('/etc/machine-id').write_text('synthetic-machine')
-        self.host.path('/var/lib/may-vps-deploy').mkdir(parents=True)
+        self.host.path('/var/lib/may-vps-manager').mkdir(parents=True)
         self.life = FixtureLifecycle(self.host, 'Server')
         self.patches = [patch.object(module.pwd, 'getpwnam', self.host.account), patch.object(module.grp, 'getgrnam', self.host.group), patch.object(module.time, 'sleep', lambda _: None)]
         for item in self.patches: item.start()

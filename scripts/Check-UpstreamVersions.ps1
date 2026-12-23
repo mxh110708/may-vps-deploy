@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 
 $versions = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'config\versions.json') | ConvertFrom-Json
 $settings = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'config\app-defaults.json') | ConvertFrom-Json
-$headers = @{ Accept = 'application/vnd.github+json'; 'User-Agent' = 'may-vps-deploy-version-check' }
+$headers = @{ Accept = 'application/vnd.github+json'; 'User-Agent' = 'may-vps-manager-version-check' }
 $components = @(
     @{Name='Xray-core'; Pinned=[string]$versions.xray.version; Api=$settings.release_apis.xray},
     @{Name='Komari Agent'; Pinned=[string]$versions.komari_agent.version; Api=$settings.release_apis.komari_agent},

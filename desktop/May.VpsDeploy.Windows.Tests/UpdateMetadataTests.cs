@@ -10,7 +10,7 @@ internal static class UpdateMetadataTests
     {
         Directory.CreateDirectory(Path.Combine(root, "config"));
         ArchiveStore.WriteJson(Path.Combine(root, "config/application.json"), new JsonObject { ["version"] = "0.9.38" });
-        JsonObject Release(long bytes) => new() { ["tag_name"] = "v0.9.39", ["assets"] = new JsonArray(new[] { ("may-vps-deploy-v0.9.39-windows-amd64-setup.exe", bytes), ("may-vps-deploy-v0.9.39-windows-amd64.files.json", 100L), ("SHA256SUMS.txt", 100L) }.Select(p => (JsonNode?)new JsonObject { ["name"] = p.Item1, ["size"] = p.Item2, ["digest"] = "sha256:" + new string('a', 64), ["state"] = "uploaded", ["browser_download_url"] = "https://github.com/mxh110708/may-vps-deploy/releases/download/v0.9.39/" + p.Item1 }).ToArray()) };
+        JsonObject Release(long bytes) => new() { ["tag_name"] = "v0.9.39", ["assets"] = new JsonArray(new[] { ("may-vps-manager-v0.9.39-windows-amd64-setup.exe", bytes), ("may-vps-manager-v0.9.39-windows-amd64.files.json", 100L), ("SHA256SUMS.txt", 100L) }.Select(p => (JsonNode?)new JsonObject { ["name"] = p.Item1, ["size"] = p.Item2, ["digest"] = "sha256:" + new string('a', 64), ["state"] = "uploaded", ["browser_download_url"] = "https://github.com/mxh110708/may-vps-manager/releases/download/v0.9.39/" + p.Item1 }).ToArray()) };
         async Task<ApplicationUpdate?> Read(JsonObject data)
         {
             using var updater = new WindowsUpdates(new AppPaths(root), new HttpClient(new MetadataTransport(data)));
@@ -37,7 +37,7 @@ internal static class UpdateMetadataTests
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            if (request.RequestUri?.AbsoluteUri != "https://api.github.com/repos/mxh110708/may-vps-deploy/releases/latest") throw new InvalidOperationException("Unexpected update request.");
+            if (request.RequestUri?.AbsoluteUri != "https://api.github.com/repos/mxh110708/may-vps-manager/releases/latest") throw new InvalidOperationException("Unexpected update request.");
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(data.ToJsonString(), Encoding.UTF8, "application/json") });
         }
     }

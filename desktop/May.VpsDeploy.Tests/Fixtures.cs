@@ -14,7 +14,7 @@ internal sealed class Fixture : IDisposable
         Root = Path.Combine(repository, ".test-output", "dotnet-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(Root); Paths = new(Root); Store = new(Paths, new TestProtector());
         foreach (var name in new[] { "assets/remote", "assets/kernel", "config", "templates/client", "scripts" }) { var source = Path.Combine(repository, name); foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories).Where(p => !p.EndsWith(".local.json", StringComparison.OrdinalIgnoreCase) && !p.Contains("__pycache__", StringComparison.Ordinal))) { SafePath.CheckLinks(file); var target = Paths.Resolve(name + "/" + Path.GetRelativePath(source, file).Replace('\\', '/')); Directory.CreateDirectory(Path.GetDirectoryName(target)!); File.Copy(file, target); } }
     }
-    public string Relative(JsonObject plan) => plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy";
+    public string Relative(JsonObject plan) => plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager";
     public JsonObject Plan(string name) => DeploymentPlans.Create(new JsonObject { ["Provider"] = "Example", ["Instance"] = name, ["NodeName"] = name, ["Role"] = "RealityEntry", ["RealityTarget"] = "example.com", ["IPv4"] = "192.0.2.10", ["SshPort"] = 22, ["BandwidthMbps"] = 100 }, Versions, Paths, false);
     public void SaveInstance(JsonObject plan) { var directory = Paths.Instance(Relative(plan)); ArchiveStore.WriteJson(SafePath.Resolve(directory, "deployment-plan.json"), plan); Store.WriteSecret(SafePath.Resolve(directory, "secrets.dotnet.private.json"), RealitySecrets()); ArchiveStore.WriteJson(SafePath.Resolve(directory, "deployment-state.json"), new JsonObject { ["Engine"] = "dotnet-v1", ["CurrentManagementPort"] = plan.Number("Ports.SshPrimary"), ["Audit"] = new JsonObject { ["MemoryKiB"] = 1048576 } }); }
     public static JsonObject RealitySecrets() => new() { ["Xray"] = new JsonObject { ["Uuid"] = Guid.NewGuid().ToString(), ["RealityPrivateKey"] = ServerConfigurations.RandomKey(32), ["RealityClientKey"] = ServerConfigurations.RandomKey(32), ["ShortId"] = "abcd1234" }, ["AdminPassword"] = "synthetic-password" };
@@ -56,7 +56,7 @@ internal sealed class FakeRemote : IRemoteSessionFactory, IRemoteSession
     public string InstallationCheckCode { get; set; } = "";
     public string PostInstallationCheckCode { get; set; } = "";
     public Action<string>? ObserveAsset { get; set; }
-    public const string Backup = "/root/vps-deploy-backups/20000101-000000/protocol-lifecycle";
+    public const string Backup = "/root/may-vps-manager-backups/20000101-000000/protocol-lifecycle";
     public List<string> Commands { get; } = new(); public int Mutations { get; private set; } public string FailAsset { get; set; } = ""; public string StatusTaskId { get; set; } = ""; public string StatusPhase { get; set; } = "None"; public string ArmedComponents { get; private set; } = "";
     public List<SshEndpoint> Endpoints { get; } = new();
     public string BaselineNetworkCapture { get; private set; } = "";
@@ -193,7 +193,7 @@ internal sealed class FakeRemote : IRemoteSessionFactory, IRemoteSession
         if (asset == "maintenance-decommission.sh") foreach (var role in DeploymentPlans.Roles[..3]) { protocolInventory[role]!["Enabled"] = false; protocolInventory[role]!["Active"] = false; if (Parameter("SCOPE") == "RemoveManaged") protocolInventory[role]!["Installed"] = false; }
         var deploymentOutput = asset switch
         {
-            "deployment-baseline-arm.sh" => "VPSDEPLOY_DEPLOYMENT_BASELINE_OK\n" + Marker("BASELINE_DIR", "/root/vps-deploy-transaction-baselines/" + Parameter("TRANSACTION_ID")),
+            "deployment-baseline-arm.sh" => "VPSDEPLOY_DEPLOYMENT_BASELINE_OK\n" + Marker("BASELINE_DIR", "/root/may-vps-manager-transaction-baselines/" + Parameter("TRANSACTION_ID")),
             "deployment-baseline-status.sh" => Marker("DEPLOYMENT_BASELINE_STATUS", "Ready"),
             "deployment-baseline-rollback.sh" => "VPSDEPLOY_DEPLOYMENT_ROLLBACK_OK\n",
             "base-system.sh" => "VPSDEPLOY_BASE_OK\n", "target-audit.sh" => Marker("TARGET_JSON", "{\"automatic_pass\":true}"),

@@ -14,7 +14,7 @@ $script:GuiProjectRoot = $PSScriptRoot
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 trap {
     if ($NoShow -or $PreviewPath) { break }
-    [void][Windows.MessageBox]::Show("应用无法继续：$($_.Exception.Message)",'May VPS Deploy','OK','Error')
+    [void][Windows.MessageBox]::Show("应用无法继续：$($_.Exception.Message)",'May VPS Manager','OK','Error')
     exit 1
 }
 if (-not ('May.VpsDeploy.Gui.Session' -as [type])) {
@@ -538,11 +538,11 @@ if ($PreviewPath) {
     return
 }
 if ($NoShow) { return }
-$mutexName='Local\may-vps-deploy-'+[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($script:GuiProjectRoot.ToLowerInvariant()))).Substring(0,24)
+$mutexName='Local\may-vps-manager-'+[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($script:GuiProjectRoot.ToLowerInvariant()))).Substring(0,24)
 $instanceMutex=[Threading.Mutex]::new($false,$mutexName)
 $mutexHeld=$false
 try {$mutexHeld=$instanceMutex.WaitOne(0)}catch [Threading.AbandonedMutexException]{$mutexHeld=$true}
-if(-not $mutexHeld){[void][Windows.MessageBox]::Show('此目录中的应用已在运行，请使用已有窗口。','May VPS Deploy','OK','Information');$instanceMutex.Dispose();return}
+if(-not $mutexHeld){[void][Windows.MessageBox]::Show('此目录中的应用已在运行，请使用已有窗口。','May VPS Manager','OK','Information');$instanceMutex.Dispose();return}
 $script:GuiTimer.Start()
 $script:GuiWindow.Add_ContentRendered({
     if ($script:GuiPreferences.automatic_update_check) { Start-VpsGuiTask 'CheckUpdate' '检查应用更新' }

@@ -22,7 +22,7 @@ WORKER = '/etc/may-udp-forward/worker.py'
 GROUP_WORKER = '/etc/may-udp-forward/group-worker.py'
 ACL_UNIT = 'may-udp-forward-firewall.service'
 TABLE = 'may_udp_forward'
-HEADER = '# Managed by May VPS Deploy UDP forwarding.\n'
+HEADER = '# Managed by May VPS Manager UDP forwarding.\n'
 
 
 def normalize(value):
@@ -60,7 +60,7 @@ def normalize(value):
             raise ValueError('UDP application validation is required.')
         if check.get('Type') == 'TcpChain':
             parts = check.get('FrontInstance', '').split('/')
-            if set(check) != {'Type', 'ChainId', 'FrontInstance'} or not isinstance(check.get('ChainId'), str) or not re.fullmatch('[a-f0-9]{32}', check['ChainId']) or len(parts) != 3 or parts[2] != 'May-VPS-Deploy' or any(not re.fullmatch(r'[^\W_][\w. -]{0,63}', p) or p.endswith(('.', ' ')) for p in parts[:2]):
+            if set(check) != {'Type', 'ChainId', 'FrontInstance'} or not isinstance(check.get('ChainId'), str) or not re.fullmatch('[a-f0-9]{32}', check['ChainId']) or len(parts) != 3 or parts[2] != 'May-VPS-Manager' or any(not re.fullmatch(r'[^\W_][\w. -]{0,63}', p) or p.endswith(('.', ' ')) for p in parts[:2]):
                 raise ValueError('Invalid UDP chain reference.')
         elif check.get('Type') == 'Echo':
             if set(check) != {'Type'}:

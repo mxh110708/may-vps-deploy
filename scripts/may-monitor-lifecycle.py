@@ -27,7 +27,7 @@ SCHEMA = 1
 MAX_BACKUP = 2 * 1024 ** 3
 ROLES = ('Server', 'Agent')
 ACTIONS = ('Check', 'Begin', 'Apply', 'Commit', 'Rollback', 'Transaction')
-OWNER = '/var/lib/may-vps-deploy/transaction.owner'
+OWNER = '/var/lib/may-vps-manager/transaction.owner'
 
 
 def canonical(value):
@@ -263,7 +263,7 @@ class Lifecycle:
     def backup_path(self, task):
         if not re.fullmatch('[a-f0-9]{32}', task):
             raise ValueError('Invalid monitoring task identity.')
-        return self.host.path('/root/vps-deploy-backups/may-monitor-' + task)
+        return self.host.path('/root/may-vps-manager-backups/may-monitor-' + task)
 
     def transaction(self, task):
         backup = self.backup_path(task)
@@ -401,7 +401,7 @@ class Lifecycle:
         command = self.binary + (' server --listen 127.0.0.1:' + str(configuration['Port']) if self.role == 'Server' else ' --config ' + self.config + '/config.json')
         environment = ('EnvironmentFile=' + self.config + '/runtime.env\nEnvironmentFile=-' + self.config + '/read-access.env\n') if self.role == 'Server' else ''
         capabilities = 'CapabilityBoundingSet=CAP_NET_RAW\nAmbientCapabilities=CAP_NET_RAW\n' if self.role == 'Agent' else 'CapabilityBoundingSet=\n'
-        return ('# Managed by May VPS Deploy monitoring v1\n[Unit]\nDescription=May Monitor ' + self.role + '\nAfter=network-online.target\nWants=network-online.target\n[Service]\nType=exec\nUser=' + self.leaf + '\nGroup=' + self.leaf + '\nWorkingDirectory=' + self.data + '\nExecStart=' + command + '\n' + environment + capabilities + 'Restart=on-failure\nRestartSec=5\nTimeoutStopSec=30\nUMask=0077\nNoNewPrivileges=true\nPrivateTmp=true\nProtectHome=true\nProtectSystem=strict\nReadWritePaths=' + self.data + '\nStandardOutput=append:' + self.data + '/logs/service.log\nStandardError=inherit\n[Install]\nWantedBy=multi-user.target\n').encode()
+        return ('# Managed by May VPS Manager monitoring v1\n[Unit]\nDescription=May Monitor ' + self.role + '\nAfter=network-online.target\nWants=network-online.target\n[Service]\nType=exec\nUser=' + self.leaf + '\nGroup=' + self.leaf + '\nWorkingDirectory=' + self.data + '\nExecStart=' + command + '\n' + environment + capabilities + 'Restart=on-failure\nRestartSec=5\nTimeoutStopSec=30\nUMask=0077\nNoNewPrivileges=true\nPrivateTmp=true\nProtectHome=true\nProtectSystem=strict\nReadWritePaths=' + self.data + '\nStandardOutput=append:' + self.data + '/logs/service.log\nStandardError=inherit\n[Install]\nWantedBy=multi-user.target\n').encode()
 
     def account(self, backup, record):
         try:
@@ -469,7 +469,7 @@ class Lifecycle:
         class NoRedirect(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, *args, **kwargs):
                 return None
-        request = urllib.request.Request(address + '/api/clients/credential-check', canonical({'token': token}), {'Content-Type': 'application/json', 'User-Agent': 'May-VPS-Deploy/May-Monitor'})
+        request = urllib.request.Request(address + '/api/clients/credential-check', canonical({'token': token}), {'Content-Type': 'application/json', 'User-Agent': 'May-VPS-Manager/May-Monitor'})
         try:
             opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
             with opener.open(request, timeout=10) as response:
@@ -898,7 +898,7 @@ def main():
     if os.geteuid() != 0:
         raise ValueError('Monitoring maintenance requires the reviewed root session.')
     reading = action in ('Check', 'Transaction', 'VerifyAgent', 'ValidateAgentConfiguration')
-    lock_path = host.path('/var/lib/may-vps-deploy/transaction.lock')
+    lock_path = host.path('/var/lib/may-vps-manager/transaction.lock')
     if not reading:
         lock_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     lock_context = lock_path.open('r' if reading else 'a') if lock_path.exists() or not reading else contextlib.nullcontext()

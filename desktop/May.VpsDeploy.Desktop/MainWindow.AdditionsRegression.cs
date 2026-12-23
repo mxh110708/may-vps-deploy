@@ -23,7 +23,7 @@ public sealed partial class MainWindow
         {
             var fixture = DeploymentPlans.Create(new JsonObject { ["Provider"] = "Example", ["Instance"] = "UI Additions", ["IPv4"] = "192.0.2.10", ["RealityTarget"] = "example.com" }, ArchiveStore.ReadJson(paths.Resolve("config/versions.json")), paths, false);
             fixture.Put("Import.Status", JsonValue.Create("Completed"));
-            createdDirectory = paths.Instance("Example/UI Additions/May-VPS-Deploy");
+            createdDirectory = paths.Instance("Example/UI Additions/May-VPS-Manager");
             ArchiveStore.WriteJson(SafePath.Resolve(createdDirectory, "deployment-plan.json"), fixture);
             ArchiveStore.WriteJson(SafePath.Resolve(createdDirectory, "deployment-state.json"), new JsonObject { ["Engine"] = "dotnet-v1", ["CurrentManagementPort"] = fixture.Number("Ports.SshPrimary") });
         }

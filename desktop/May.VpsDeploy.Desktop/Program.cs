@@ -68,14 +68,20 @@ public sealed partial class DesktopApplication : Application
         }
         var index = Array.IndexOf(arguments, "--app-root");
         if (index >= 0 && smoke && testSession == null) root = Path.GetFullPath(arguments[index + 1]);
-        singleton = new Mutex(true, "Local\\may-vps-deploy-desktop" + (smoke || testSession != null ? "-qa-" + ArchiveStore.Digest(System.Text.Encoding.UTF8.GetBytes(root))[..12] : ""), out var acquired);
+        singleton = new Mutex(true, "Local\\may-vps-manager-desktop" + (smoke || testSession != null ? "-qa-" + ArchiveStore.Digest(System.Text.Encoding.UTF8.GetBytes(root))[..12] : ""), out var acquired);
         if (!acquired) { Exit(); return; }
-        try { window = new MainWindow(new AppPaths(root), arguments, testSession); }
+        try
+        {
+            var paths = smoke || testSession != null ? new AppPaths(root) :
+                AppPaths.ForDesktop(root, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                    May.VpsDeploy.Windows.WindowsPrivateDirectoryAccess.Prepare);
+            window = new MainWindow(paths, arguments, testSession);
+        }
         catch (Exception error)
         {
             Program.Trace(arguments, "Startup refused: " + error.GetType().Name);
             if (smoke || testSession != null) { Environment.ExitCode = 1; Exit(); return; }
-            startupErrorWindow = new Window { Title = "May VPS Deploy", Content = new Microsoft.UI.Xaml.Controls.TextBlock { Text = error is OperationException safe ? safe.Message : "本地配置或运行环境无法读取。请核对应用目录，现有文件已保留。", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(30), FontSize = 16 } }; startupErrorWindow.Activate(); return;
+            startupErrorWindow = new Window { Title = "May VPS Manager", Content = new Microsoft.UI.Xaml.Controls.TextBlock { Text = error is OperationException safe ? safe.Message : "本地配置或运行环境无法读取。请核对应用目录，现有文件已保留。", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(30), FontSize = 16 } }; startupErrorWindow.Activate(); return;
         }
         Program.Trace(arguments, "Window constructed");
         if (smoke || testSession != null) window.ShowInBackground(); else window.Activate();

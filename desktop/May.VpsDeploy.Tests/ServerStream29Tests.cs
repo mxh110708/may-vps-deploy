@@ -39,7 +39,7 @@ internal sealed partial class BoundaryTests
             Check(ServerOutboundRouting.SupportedNode(node, "AnyTlsEntry") && ServerOutboundRouting.SupportedNode(node, "RealityEntry") == convertible, "round29 core support matrix changed parameters or guessed a conversion: " + scenario);
             var next = ServerOutboundRouting.NextHop(node); var compared = next.DeepClone().AsObject(); compared["tag"] = native["tag"]!.DeepClone();
             Check(JsonNode.DeepEquals(native, compared) && ArchiveStore.Fingerprint(node) == original, "round29 normalized away source protocol/TLS/session/transport parameters");
-            var forwardedCandidate = node.DeepClone().AsObject(); forwardedCandidate["ForwardedOrigin"] = new JsonObject { ["Instance"] = "Example/Other/May-VPS-Deploy" };
+            var forwardedCandidate = node.DeepClone().AsObject(); forwardedCandidate["ForwardedOrigin"] = new JsonObject { ["Instance"] = "Example/Other/May-VPS-Manager" };
             Check(!ServerOutboundRouting.SupportedNode(forwardedCandidate) && ServerOutboundRouting.SupportedIndependentNode(forwardedCandidate), "fixed-role source restrictions hid a previously supported independent stream candidate");
             foreach (var field in new[] { "detour", "network", "bind_interface", "certificate_path", "multiplex" }) { var bad = node.DeepClone().AsObject(); bad["sing_box"]![field] = "unsupported"; Refuses(() => ServerOutboundRouting.NextHop(bad), "round29 accepted hidden native dial/relay field " + field); }
             foreach (var field in new[] { "insecure", "certificate_path", "key", "enabled", "alpn" })

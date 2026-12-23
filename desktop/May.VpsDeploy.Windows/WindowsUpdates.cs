@@ -27,24 +27,24 @@ public sealed class WindowsUpdates : IDisposable
     private static HttpClient CreateClient(string proxy)
     {
         var handler = new HttpClientHandler { UseProxy = proxy != "", Proxy = proxy == "" ? null : new WebProxy(proxy) };
-        var client = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(8) }; client.DefaultRequestHeaders.UserAgent.ParseAdd("May-VPS-Deploy-Desktop"); return client;
+        var client = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(8) }; client.DefaultRequestHeaders.UserAgent.ParseAdd("May-VPS-Manager-Desktop"); return client;
     }
     public async Task<ApplicationUpdate?> CheckAsync(CancellationToken cancellationToken)
     {
         var current = ArchiveStore.ReadJson(paths.Resolve("config/application.json")).Text("version");
-        var release = JsonNode.Parse(await ReadLimitedAsync("https://api.github.com/repos/mxh110708/may-vps-deploy/releases/latest", 2 * 1024 * 1024, cancellationToken))!.AsObject();
+        var release = JsonNode.Parse(await ReadLimitedAsync("https://api.github.com/repos/mxh110708/may-vps-manager/releases/latest", 2 * 1024 * 1024, cancellationToken))!.AsObject();
         var tag = release.Text("tag_name");
         if (!Regex.IsMatch(tag, "^v[0-9]+\\.[0-9]+\\.[0-9]+$")) throw new OperationException("正式发行版本无效。");
         var version = tag[1..];
         if (release.Flag("draft") || release.Flag("prerelease") || !Version.TryParse(version, out var latest) || latest <= Version.Parse(current)) return null;
-        var name = "may-vps-deploy-v" + version + "-windows-amd64"; var entries = release["assets"]!.AsArray();
+        var name = "may-vps-manager-v" + version + "-windows-amd64"; var entries = release["assets"]!.AsArray();
         UpdateAsset Asset(string filename, long maximum)
         {
             var entry = entries.SingleOrDefault(a => a!.Text("name") == filename) ?? throw new OperationException("正式发行缺少桌面更新资产。");
             var digest = entry.Text("digest"); var bytes = entry.Long("size");
             if (!Regex.IsMatch(digest, "^sha256:[a-f0-9]{64}$") || bytes <= 0 || bytes > maximum || entry.Text("state") != "uploaded") throw new OperationException("发行资产摘要或大小无效。");
             var url = entry.Text("browser_download_url");
-            if (url != "https://github.com/mxh110708/may-vps-deploy/releases/download/" + tag + "/" + filename) throw new OperationException("发行资产来源异常。");
+            if (url != "https://github.com/mxh110708/may-vps-manager/releases/download/" + tag + "/" + filename) throw new OperationException("发行资产来源异常。");
             return new(filename, url, digest[7..], bytes);
         }
         return new(version, Asset(name + "-setup.exe", MaximumInstallerBytes), Asset(name + ".files.json", 2 * 1024 * 1024), Asset("SHA256SUMS.txt", 1024 * 1024), release.Text("body"));
@@ -63,7 +63,7 @@ public sealed class WindowsUpdates : IDisposable
         var marker = paths.Resolve("installation.json");
         if (!File.Exists(marker)) throw new OperationException("此目录尚未使用安装包安装，请先选择正式安装包。");
         var installed = ArchiveStore.ReadJson(marker);
-        if (installed.Number("schema_version") != 1 || installed.Text("type") != "installed" || installed.Text("app_id") != "may-vps-deploy-desktop") throw new OperationException("应用安装记录无效。");
+        if (installed.Number("schema_version") != 1 || installed.Text("type") != "installed" || installed.Text("app_id") != "may-vps-manager-desktop") throw new OperationException("应用安装记录无效。");
         var checksumText = await ReadLimitedAsync(update.Checksums.Url, 1024 * 1024, cancellationToken);
         if (ArchiveStore.Digest(checksumText) != update.Checksums.Sha256 || checksumText.LongLength != update.Checksums.Bytes) throw new OperationException("发行校验清单摘要不匹配。");
         var sums = new Dictionary<string, string>(StringComparer.Ordinal);

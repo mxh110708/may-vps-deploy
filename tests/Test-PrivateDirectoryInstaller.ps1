@@ -26,7 +26,7 @@ try{
  $hash=(Get-FileHash -LiteralPath (Join-Path $app 'private/record.txt')).Hash
  $proof=Join-Path $app '.tmp/storage-ui/runtime-proof.json'
  [IO.Directory]::CreateDirectory((Split-Path -Parent $proof))|Out-Null
- $uiExit=Invoke-Private (Join-Path $app 'May-VPS-Deploy.exe') @('--ui-smoke',$proof,'--app-root',$app,'--exercise-storage')
+ $uiExit=Invoke-Private (Join-Path $app 'May-VPS-Manager.exe') @('--ui-smoke',$proof,'--app-root',$app,'--exercise-storage')
  if($uiExit -ne 0 -and (Test-Path -LiteralPath $proof)){Get-Content -Raw -LiteralPath $proof|Write-Host}
  if($uiExit -ne 0 -and (Test-Path -LiteralPath ($proof+'.startup.txt'))){Get-Content -LiteralPath ($proof+'.startup.txt')|Select-Object -Last 15|Write-Host}
  Assert-Private ($uiExit -eq 0) 'native storage and node picker regression failed'
@@ -54,14 +54,12 @@ try{
  $marker=Join-Path $custom '.may-private-directory.json';$original=[IO.File]::ReadAllBytes($marker)
  @{SchemaVersion=1;OwnerId=[guid]::NewGuid().ToString('N');AppRoot=$app}|ConvertTo-Json|Set-Content -LiteralPath $marker -Encoding utf8
  Assert-Private ((Invoke-Private (Join-Path $app 'unins000.exe') @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/REMOVEDATA=1')) -ne 0) 'uninstall accepted mismatching archive ownership'
- Assert-Private ((Test-Path -LiteralPath (Join-Path $app 'May-VPS-Deploy.exe')) -and (Get-FileHash -LiteralPath (Join-Path $custom 'record.txt')).Hash -eq $hash) 'blocked uninstall modified app or data'
+ Assert-Private ((Test-Path -LiteralPath (Join-Path $app 'May-VPS-Manager.exe')) -and (Get-FileHash -LiteralPath (Join-Path $custom 'record.txt')).Hash -eq $hash) 'blocked uninstall modified app or data'
  [IO.File]::WriteAllBytes($marker,$original)
  $outside=Join-Path $fixture 'unrelated.txt';'keep unrelated file'|Set-Content -LiteralPath $outside
  $uninstallLog=Join-Path $fixture 'remove-data.log'
  Assert-Private ((Invoke-Private (Join-Path $app 'unins000.exe') @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/REMOVEDATA=1',('/LOG='+$uninstallLog))) -eq 0) 'remove-data uninstall failed'
- $watch=[Diagnostics.Stopwatch]::StartNew();while((Test-Path -LiteralPath $custom) -and $watch.ElapsedMilliseconds -lt 15000){[Threading.Thread]::Sleep(100)}
- if(Test-Path -LiteralPath $custom){Get-Content -LiteralPath $uninstallLog|Select-Object -Last 18|Write-Host}
- Assert-Private (-not(Test-Path -LiteralPath $custom) -and (Test-Path -LiteralPath $outside)) 'uninstall removal boundary failed'
+ Assert-Private ((Get-FileHash -LiteralPath (Join-Path $custom 'record.txt')).Hash -eq $hash -and (Test-Path -LiteralPath $outside)) 'external archive and unrelated files survive full removal'
  Write-Host "PASS: $passed custom private directory, WinUI picker and installer assertions; no production connections."
 }finally{
  $boundary=[IO.Path]::GetFullPath((Join-Path $ProjectRoot '.test-output')).TrimEnd('\')+'\'

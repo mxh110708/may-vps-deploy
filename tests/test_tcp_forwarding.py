@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location('tcp_forwarding', ROOT / 'scripts/tcp-forwarding.py')
 TCP = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(TCP)
-BACKUP = PurePosixPath('/root/vps-deploy-backups/20261021-120000/protocol-lifecycle')
+BACKUP = PurePosixPath('/root/may-vps-manager-backups/20261021-120000/protocol-lifecycle')
 
 
 def port():
@@ -116,10 +116,10 @@ class ForwardingOwnership(unittest.TestCase):
 
     def test_chain_owned_rules_keep_strict_identity(self):
         value = config()
-        value['Rules'][0]['Validation'] = {'Type': 'TcpChain', 'ChainId': 'b' * 32, 'FrontInstance': 'Example/Front/May-VPS-Deploy'}
+        value['Rules'][0]['Validation'] = {'Type': 'TcpChain', 'ChainId': 'b' * 32, 'FrontInstance': 'Example/Front/May-VPS-Manager'}
         normalized = TCP.normalize(value)
         self.assertEqual(normalized['Rules'][0]['Validation'], value['Rules'][0]['Validation'])
-        for field, bad in [('ChainId', '../other'), ('FrontInstance', 'Example/../May-VPS-Deploy')]:
+        for field, bad in [('ChainId', '../other'), ('FrontInstance', 'Example/../May-VPS-Manager')]:
             edited = copy.deepcopy(value)
             edited['Rules'][0]['Validation'][field] = bad
             with self.assertRaises(ValueError): TCP.normalize(edited)

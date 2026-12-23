@@ -100,7 +100,7 @@ class ReviewRepairs(unittest.TestCase):
             config = root/'nftables.conf'; config.write_text('original conffile')
             with tarfile.open(baseline/'files.tar.gz', 'w:gz') as archive: archive.add(config, arcname='etc/nftables.conf')
             candidate = root/'candidate'; candidate.write_text('table inet filter {\n chain input {\n type filter hook input priority 0; policy drop;\n tcp dport { 22, 443 } accept\n }\n}\n')
-            code = FIREWALL.replace("Path('/etc/nftables.conf')", 'Path('+repr(str(config))+')').replace("r'/root/vps-deploy-transaction-baselines/[a-f0-9]{32}'", 're.escape('+repr(str(baseline))+')')
+            code = FIREWALL.replace("Path('/etc/nftables.conf')", 'Path('+repr(str(config))+')').replace("r'/root/may-vps-manager-transaction-baselines/[a-f0-9]{32}'", 're.escape('+repr(str(baseline))+')')
             live = {'managed': None, 'unrelated': 'preserved'}; calls = []
             def run(command, **kwargs):
                 calls.append(command)
@@ -142,7 +142,7 @@ class ReviewRepairs(unittest.TestCase):
                 with tarfile.open(baseline/'files.tar.gz', 'w:gz'): pass
                 config = root/'nftables.conf'; original = b'package default'; config.write_bytes(original + (b'\nexternal edit' if edited else b''))
                 candidate = root/'candidate'; candidate.write_text('table inet filter {\n chain input {\n type filter hook input priority 0; policy drop;\n tcp dport 22 accept\n }\n}\n')
-                code = FIREWALL.replace("Path('/etc/nftables.conf')", 'Path('+repr(str(config))+')').replace("r'/root/vps-deploy-transaction-baselines/[a-f0-9]{32}'", 're.escape('+repr(str(baseline))+')')
+                code = FIREWALL.replace("Path('/etc/nftables.conf')", 'Path('+repr(str(config))+')').replace("r'/root/may-vps-manager-transaction-baselines/[a-f0-9]{32}'", 're.escape('+repr(str(baseline))+')')
                 def run(command, **kwargs):
                     output = json.dumps({'nftables': []}) if command[0] == 'nft' else ' /etc/nftables.conf '+hashlib.md5(original).hexdigest()+'\n'
                     return subprocess.CompletedProcess(command, 0, output, '')
@@ -160,7 +160,7 @@ class ReviewRepairs(unittest.TestCase):
                 root = Path(folder)
                 for relative, content in {'etc/ssh/sshd_config': 'original ssh', 'etc/nftables.conf': 'flush ruleset\noriginal rules', 'root/.ssh/authorized_keys': 'ssh-ed25519 old'}.items():
                     file = root/relative; file.parent.mkdir(parents=True, exist_ok=True); file.write_text(content)
-                for relative in ('etc/systemd/system', 'root/vps-deploy-backups', 'var/lib/may-vps-deploy'): (root/relative).mkdir(parents=True, exist_ok=True)
+                for relative in ('etc/systemd/system', 'root/may-vps-manager-backups', 'var/lib/may-vps-manager'): (root/relative).mkdir(parents=True, exist_ok=True)
                 source = (ROOT/'assets/remote/maintenance-ssh-apply.sh').read_text()
                 source = re.sub(r"/(?:var/lib|root|etc)(?=/|['\"\s])", lambda match: shell_path(root)+match[0], source)
                 preamble = r'''
@@ -186,7 +186,7 @@ nft(){ [[ "$1" != -f ]] || { ! grep -q 'flush ruleset' "$2" || return 90; }; }
                 env = dict(os.environ, TEST_ROOT=shell_path(root), VPS_PARAM_OLD_PORTS='22,2222', VPS_PARAM_NEW_PRIMARY='3333', VPS_PARAM_NEW_RESCUE='4444', VPS_PARAM_NEW_PUBLIC_KEY='ssh-ed25519 synthetic-new', VPS_PARAM_ADMIN_USER='root', VPS_PARAM_FIREWALL_REQUIRED=firewall)
                 result = subprocess.run([BASH, '--noprofile', '--norc', '-s'], input=preamble+source, text=True, capture_output=True, env=env, timeout=15)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                backup = next((root/'root/vps-deploy-backups').glob('*/ssh-maintenance'))
+                backup = next((root/'root/may-vps-manager-backups').glob('*/ssh-maintenance'))
                 self.assertTrue((backup/'deadline-epoch').is_file())
                 before = (root/'etc/nftables.conf').read_bytes()
                 result = subprocess.run([BASH, '--noprofile', '--norc', '-s'], input=preamble+'source "'+shell_path(backup/'rollback')+'"\n', text=True, capture_output=True, env=env, timeout=15)
@@ -310,7 +310,7 @@ nft(){ [[ "$1" != -f ]] || { ! grep -q 'flush ruleset' "$2" || return 90; }; }
             for relative in ('etc/sysctl.d', 'etc/systemd/system', 'usr/local/libexec', 'snapshot'): (root/relative).mkdir(parents=True)
             (root/'snapshot/network-state.json').write_text('{}')
             config = root/'etc/sysctl.d/99-mxh-vps-deploy.conf'
-            config.write_text('# Managed by May VPS Deploy.\nnet.ipv4.tcp_fastopen = 3\nnet.ipv4.tcp_mtu_probing = 1\nnet.core.rmem_max = 16777216\n')
+            config.write_text('# Managed by May VPS Manager.\nnet.ipv4.tcp_fastopen = 3\nnet.ipv4.tcp_mtu_probing = 1\nnet.core.rmem_max = 16777216\n')
             source = (ROOT/'assets/remote/network-apply.sh').read_text(encoding='utf-8')
             for prefix in ('/etc', '/usr/local'): source = source.replace(prefix, shell_path(root)+prefix)
             source = re.sub(r"(<<'PY'\n)(.*?)(\nPY)", lambda m: m[1]+m[2].replace(shell_path(root), root.as_posix())+m[3], source, flags=re.S)
@@ -342,7 +342,7 @@ sysctl(){
             for relative in ('etc/sysctl.d', 'etc/systemd/system', 'usr/local/libexec', 'snapshot'): (root/relative).mkdir(parents=True)
             (root/'snapshot/network-state.json').write_text('{}')
             config = root/'etc/sysctl.d/99-mxh-vps-deploy.conf'
-            config.write_text('# Managed by May VPS Deploy.\nnet.core.rmem_max = 16777216\nnet.ipv4.tcp_rmem = 4096 131072 6291456\nnet.ipv4.tcp_fastopen = 3\n')
+            config.write_text('# Managed by May VPS Manager.\nnet.core.rmem_max = 16777216\nnet.ipv4.tcp_rmem = 4096 131072 6291456\nnet.ipv4.tcp_fastopen = 3\n')
             source = (ROOT/'assets/remote/network-apply.sh').read_text(encoding='utf-8')
             for prefix in ('/etc', '/usr/local'): source = source.replace(prefix, shell_path(root)+prefix)
             source = re.sub(r"(<<'PY'\n)(.*?)(\nPY)", lambda m: m[1]+m[2].replace(shell_path(root), root.as_posix())+m[3], source, flags=re.S)

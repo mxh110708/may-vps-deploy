@@ -87,7 +87,7 @@ internal sealed partial class BoundaryTests
         await RefusesAsync(() => coordinator.ExecuteAsync(review, request with { Options = changed }, new InlineProgress<TaskProgress>(_ => { }), default), "post-review standby mutation accepted");
         var path = f.Paths.Resolve("scripts/forward-target-groups.py"); var bytes = File.ReadAllBytes(path); File.AppendAllText(path, "\n# fixture drift\n");
         await RefusesAsync(() => coordinator.ExecuteAsync(review, request, new InlineProgress<TaskProgress>(_ => { }), default), "post-review health worker mutation accepted"); File.WriteAllBytes(path, bytes);
-        var chain = Group36Config(); chain["Rules"]![0]!["Validation"] = new JsonObject { ["Type"] = "TcpChain", ["ChainId"] = new string('a',32), ["FrontInstance"] = "Example/Front/May-VPS-Deploy" };
+        var chain = Group36Config(); chain["Rules"]![0]!["Validation"] = new JsonObject { ["Type"] = "TcpChain", ["ChainId"] = new string('a',32), ["FrontInstance"] = "Example/Front/May-VPS-Manager" };
         Refuses(() => TcpForwarding.Normalize(chain), "implicit group changed a pinned cross-instance chain");
         var password = ServerConfigurations.RandomKey(16); var scheme = ClientSchemes.New(f.Paths);
         var source = new JsonObject { ["Id"] = Guid.NewGuid().ToString("N"), ["name"] = "Synthetic replicated SS", ["kind"] = "entry", ["region_group"] = "Example Entry",

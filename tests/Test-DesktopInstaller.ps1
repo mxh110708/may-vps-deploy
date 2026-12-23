@@ -28,8 +28,8 @@ try{
  $next=& (Join-Path $ProjectRoot 'scripts/New-VpsReleasePackage.ps1') -ProjectRoot $ProjectRoot -Destination (Join-Path $fixture 'next-package') -Development -TestBuild -PackageVersion $nextVersion -Proxy $Proxy
  $installArgs=@('/SP-','/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/NOICONS',('/DIR='+$app))
  Assert-Desktop ((Invoke-DesktopFixtureProcess $first.Installer $installArgs) -eq 0) 'real installer installs to isolated directory with spaces and Chinese'
- Assert-Desktop (Test-Path -LiteralPath (Join-Path $app 'May-VPS-Deploy.exe')) 'native desktop EXE installed'
- foreach($resource in @('App.xbf','May-VPS-Deploy.pri')){Assert-Desktop ((Get-Item -LiteralPath (Join-Path $app $resource)).Length -gt 0) ('installed compiled WinUI resource: '+$resource)}
+ Assert-Desktop (Test-Path -LiteralPath (Join-Path $app 'May-VPS-Manager.exe')) 'native desktop EXE installed'
+ foreach($resource in @('App.xbf','May-VPS-Manager.pri')){Assert-Desktop ((Get-Item -LiteralPath (Join-Path $app $resource)).Length -gt 0) ('installed compiled WinUI resource: '+$resource)}
  $kernelCatalog=Get-Content -Raw -LiteralPath (Join-Path $app 'config/kernel-catalog.json')|ConvertFrom-Json -AsHashtable
  $kernelFile=Join-Path $app 'assets/kernel/kernel.deb'
  Assert-Desktop ((Get-Item -LiteralPath $kernelFile).Length -eq $kernelCatalog.Prebuilt.Bytes -and (Get-FileHash -LiteralPath $kernelFile).Hash.ToLowerInvariant() -eq $kernelCatalog.Prebuilt.Sha256) 'installer preserves the exact fixed precompiled kernel'
@@ -47,14 +47,14 @@ try{
  $legacyIdentity.app_id='mxh-vps-deploy-desktop'
  try{
   $legacyIdentity|ConvertTo-Json|Set-Content -LiteralPath $installationPath -Encoding utf8
-  $managedExeHash=(Get-FileHash -LiteralPath (Join-Path $app 'May-VPS-Deploy.exe')).Hash
+  $managedExeHash=(Get-FileHash -LiteralPath (Join-Path $app 'May-VPS-Manager.exe')).Hash
   Assert-Desktop ((Invoke-DesktopFixtureProcess $next.Installer $installArgs) -ne 0) 'independent May installer refuses the previous product installation identity'
-  Assert-Desktop ((Get-FileHash -LiteralPath (Join-Path $app 'May-VPS-Deploy.exe')).Hash -eq $managedExeHash) 'rejected legacy-identity installation leaves managed application intact'
+  Assert-Desktop ((Get-FileHash -LiteralPath (Join-Path $app 'May-VPS-Manager.exe')).Hash -eq $managedExeHash) 'rejected legacy-identity installation leaves managed application intact'
  }finally{[IO.File]::WriteAllBytes($installationPath,$installationBytes)}
- $exeBytes=[IO.File]::ReadAllBytes((Join-Path $app 'May-VPS-Deploy.exe'));$pe=[BitConverter]::ToInt32($exeBytes,0x3c)
+ $exeBytes=[IO.File]::ReadAllBytes((Join-Path $app 'May-VPS-Manager.exe'));$pe=[BitConverter]::ToInt32($exeBytes,0x3c)
  Assert-Desktop ([BitConverter]::ToUInt16($exeBytes,$pe+4) -eq 0x8664 -and [BitConverter]::ToUInt16($exeBytes,$pe+24+68) -eq 2) 'x64 Windows GUI EXE, no console subsystem'
  $proof=Join-Path $app 'runtime-proof.json'
- Assert-Desktop ((Invoke-DesktopFixtureProcess (Join-Path $app 'May-VPS-Deploy.exe') @('--verify-runtime',$proof) -MinimalPath) -eq 0) 'native EXE works without global PowerShell or Python on PATH'
+ Assert-Desktop ((Invoke-DesktopFixtureProcess (Join-Path $app 'May-VPS-Manager.exe') @('--verify-runtime',$proof) -MinimalPath) -eq 0) 'native EXE works without global PowerShell or Python on PATH'
  $runtimeProof=Get-Content -Raw -LiteralPath $proof|ConvertFrom-Json -AsHashtable
  Assert-Desktop ($runtimeProof.winui_loaded -and $runtimeProof.runtime_paths_local -and -not $runtimeProof.wpf_loaded -and -not $runtimeProof.powershell_loaded) 'real WinUI 3 and private .NET runtime loaded without PowerShell or WPF'
  Remove-Item -LiteralPath $proof
@@ -88,17 +88,17 @@ try{
  Assert-Desktop ((Invoke-DesktopFixtureProcess (Join-Path $app 'app-helpers/SetupGuard.exe') @($app,$fakePath)) -ne 0) 'new managed path cannot overwrite an unmanaged file'
  Remove-Item -LiteralPath $collision
  $updateFixture=Join-Path $app '.tmp/qa-update-fixture';[IO.Directory]::CreateDirectory($updateFixture)|Out-Null
- $setup=Join-Path $updateFixture "may-vps-deploy-v$nextVersion-windows-amd64-setup.exe"
- $files=Join-Path $updateFixture "may-vps-deploy-v$nextVersion-windows-amd64.files.json"
+ $setup=Join-Path $updateFixture "may-vps-manager-v$nextVersion-windows-amd64-setup.exe"
+ $files=Join-Path $updateFixture "may-vps-manager-v$nextVersion-windows-amd64.files.json"
  Copy-Item -LiteralPath $next.Installer -Destination $setup
  Copy-Item -LiteralPath $next.FileManifest -Destination $files
  $checksums=Join-Path $updateFixture 'SHA256SUMS.txt'
  @($setup,$files)|ForEach-Object{(Get-FileHash -LiteralPath $_).Hash.ToLowerInvariant()+'  '+[IO.Path]::GetFileName($_)}|Set-Content -LiteralPath $checksums -Encoding ascii
- $assets=@($setup,$files,$checksums)|ForEach-Object{@{name=[IO.Path]::GetFileName($_);browser_download_url=('https://github.com/mxh110708/may-vps-deploy/releases/download/v'+$nextVersion+'/'+[IO.Path]::GetFileName($_));digest=('sha256:'+(Get-FileHash -LiteralPath $_).Hash.ToLowerInvariant());size=(Get-Item -LiteralPath $_).Length;state='uploaded'}}
+ $assets=@($setup,$files,$checksums)|ForEach-Object{@{name=[IO.Path]::GetFileName($_);browser_download_url=('https://github.com/mxh110708/may-vps-manager/releases/download/v'+$nextVersion+'/'+[IO.Path]::GetFileName($_));digest=('sha256:'+(Get-FileHash -LiteralPath $_).Hash.ToLowerInvariant());size=(Get-Item -LiteralPath $_).Length;state='uploaded'}}
  @{tag_name=('v'+$nextVersion);draft=$false;prerelease=$false;body="## 本次更新`n- 修正检查更新结束后的状态提示。`n- 在更新弹窗显示下载与校验进度。`n- 安装时显示进度窗口，保留私人归档和本地配置。`n`n这是隔离测试的示例更新说明。";assets=@($assets)}|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $updateFixture 'release.json') -Encoding utf8
  $updateArguments=@('--verify-installed-update')
  if(-not $EvidenceDirectory){$updateArguments+='--skip-ui-captures'}
- Assert-Desktop ((Invoke-DesktopFixtureProcess (Join-Path $app 'May-VPS-Deploy.exe') $updateArguments -MinimalPath) -eq 0) 'actual WinUI check-update and confirmation download and launch update'
+ Assert-Desktop ((Invoke-DesktopFixtureProcess (Join-Path $app 'May-VPS-Manager.exe') $updateArguments -MinimalPath) -eq 0) 'actual WinUI check-update and confirmation download and launch update'
  $uiProof=Get-Content -LiteralPath (Join-Path $app '.tmp/ui-update-proof.json') -Raw|ConvertFrom-Json -AsHashtable
  Assert-Desktop ($uiProof.ui_update_started -and $uiProof.confirmation_clicked -and $uiProof.launcher_pid_recorded) 'real update confirmation and parent process handoff verified'
  $captured=@($uiProof.progress.Downloading.captured,$uiProof.progress.Verifying.captured)
@@ -137,27 +137,27 @@ try{
  @{SchemaVersion=1;OwnerId=$owner;AppRoot=$app}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $custom '.may-private-directory.json') -Encoding utf8
  @{SchemaVersion=1;OwnerId=$owner;Directory=$custom}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $app 'archive-location.private.json') -Encoding utf8
  $customProof=Join-Path $app '.tmp/custom-location-proof.json'
- Assert-Desktop ((Invoke-DesktopFixtureProcess (Join-Path $app 'May-VPS-Deploy.exe') @('--verify-runtime',$customProof)) -eq 0) 'native EXE opens the custom private directory'
+ Assert-Desktop ((Invoke-DesktopFixtureProcess (Join-Path $app 'May-VPS-Manager.exe') @('--verify-runtime',$customProof)) -eq 0) 'native EXE opens the custom private directory'
  $customRuntime=Get-Content -Raw -LiteralPath $customProof|ConvertFrom-Json
  Assert-Desktop (-not $customRuntime.font_fallback -and $customRuntime.initial_font -eq ('Custom:'+$fontDigest+'.ttf')) 'custom archive preserves imported font rendering'
  $uninstaller=Join-Path $app 'unins000.exe'
  Assert-Desktop ((Invoke-DesktopFixtureProcess $uninstaller @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART')) -eq 0) 'normal uninstall defaults to keeping data'
- Assert-Desktop (-not(Test-Path -LiteralPath (Join-Path $app 'May-VPS-Deploy.exe')) -and (Get-FileHash -LiteralPath (Join-Path $custom 'instances/record.txt')).Hash -eq $privateHash -and (Get-FileHash -LiteralPath (Join-Path $app 'config/app-defaults.local.json')).Hash -eq $localHash -and (Test-Path -LiteralPath (Join-Path $app 'archive-location.private.json'))) 'keep-data uninstall preserves custom directory, locator and local settings'
+ Assert-Desktop (-not(Test-Path -LiteralPath (Join-Path $app 'May-VPS-Manager.exe')) -and (Get-FileHash -LiteralPath (Join-Path $custom 'instances/record.txt')).Hash -eq $privateHash -and (Get-FileHash -LiteralPath (Join-Path $app 'config/app-defaults.local.json')).Hash -eq $localHash -and (Test-Path -LiteralPath (Join-Path $app 'archive-location.private.json'))) 'keep-data uninstall preserves custom directory, locator and local settings'
  Assert-Desktop ((Invoke-DesktopFixtureProcess $next.Installer $installArgs) -eq 0) 'reinstall supports retained local data'
  Assert-Desktop ((Get-FileHash -LiteralPath (Join-Path $custom 'instances/record.txt')).Hash -eq $privateHash) 'reinstall does not replace retained custom archive'
  $outsideDirectory=Join-Path $fixture 'outside-data';[IO.Directory]::CreateDirectory($outsideDirectory)|Out-Null
  $outsideRecord=Join-Path $outsideDirectory 'record.txt';'fixture outside data'|Set-Content -LiteralPath $outsideRecord
  $outsideRecordHash=(Get-FileHash -LiteralPath $outsideRecord).Hash
- $junction=Join-Path $custom 'linked-data'
+ $junction=Join-Path $app 'linked-data'
  New-Item -ItemType Junction -Path $junction -Target $outsideDirectory|Out-Null
  try{
   Assert-Desktop ((Invoke-DesktopFixtureProcess (Join-Path $app 'unins000.exe') @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/REMOVEDATA=1')) -ne 0) 'complete removal refuses a linked data directory'
-  Assert-Desktop ((Test-Path -LiteralPath (Join-Path $app 'May-VPS-Deploy.exe')) -and (Get-FileHash -LiteralPath $outsideRecord).Hash -eq $outsideRecordHash) 'blocked linked uninstall preserves app and external data'
+  Assert-Desktop ((Test-Path -LiteralPath (Join-Path $app 'May-VPS-Manager.exe')) -and (Get-FileHash -LiteralPath $outsideRecord).Hash -eq $outsideRecordHash) 'blocked linked uninstall preserves app and external data'
  }finally{if(Test-Path -LiteralPath $junction){[IO.Directory]::Delete($junction)}}
  Assert-Desktop ((Invoke-DesktopFixtureProcess (Join-Path $app 'unins000.exe') @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/REMOVEDATA=1')) -eq 0) 'explicit delete-data uninstall succeeds'
  $watch=[Diagnostics.Stopwatch]::StartNew();while((Test-Path -LiteralPath $app) -and $watch.ElapsedMilliseconds -lt 15000){[Threading.Thread]::Sleep(50)}
  Assert-Desktop (-not(Test-Path -LiteralPath $app)) 'explicit complete removal deletes only isolated app directory'
- Assert-Desktop (-not(Test-Path -LiteralPath $custom)) 'explicit complete removal also deletes owned custom private directory'
+ Assert-Desktop ((Get-FileHash -LiteralPath (Join-Path $custom 'instances/record.txt')).Hash -eq $privateHash) 'even complete application removal preserves external archive'
  Assert-Desktop ((Get-FileHash -LiteralPath $outside).Hash -eq $outsideHash) 'external authority is unaffected by complete app removal'
  Write-Host "Windows installer lifecycle passed: $script:desktopPassed assertions"
 }catch{

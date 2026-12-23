@@ -61,7 +61,7 @@ internal sealed partial class BoundaryTests
         var workbench=new ClientWorkbench(f.Store,tools,assets,Environment.GetEnvironmentVariable("MAY_TEST_PYTHON")??"python");await workbench.BuildAsync(export,ct);await workbench.ValidateAsync(export,ct);Check(export.Text("Candidate.ValidationStatus")=="Passed" && export["Nodes"]!.AsArray().Count==5,"generic per-user dual-client output rejected by fixed cores");
         foreach(var item in InboundCatalog.Items(model,"Inbounds").ToArray())InboundCatalog.RemoveEntity(model,secrets,"Inbounds",item.Text("Id"));
         Check((await Execute()).Outcome==TaskOutcome.Completed,"real inbound removal failed");
-        Check(await Read("test -z \"$(find /etc/systemd/system -maxdepth 1 -name 'may-inbound-????????????????????????????????.service' -print -quit)\" && test ! -e /var/lib/may-vps-deploy/transaction.owner && printf CLEAN")=="CLEAN","removal left service or pending ownership");
+        Check(await Read("test -z \"$(find /etc/systemd/system -maxdepth 1 -name 'may-inbound-????????????????????????????????.service' -print -quit)\" && test ! -e /var/lib/may-vps-manager/transaction.owner && printf CLEAN")=="CLEAN","removal left service or pending ownership");
         ArchiveStore.WriteJson(Path.Combine(Path.GetDirectoryName(manifestFile)!,"core-result.json"),new JsonObject{["Debian"]=host.Number("Debian"),["Assertions"]=assertions,["EvidenceDirectory"]=f.Root,["Status"]="Passed",["SyntheticOnly"]=true,["At"]=DateTimeOffset.UtcNow});secrets.Clear();
         Console.WriteLine($"PASS: {assertions} real Debian {host.Number("Debian")} multi-inbound, multi-user SS2022, AnyTLS, Reality, HTTPS, scoped restart/rollback, reboot, provenance and lost-commit assertions.");
     }
@@ -71,7 +71,7 @@ internal sealed partial class BoundaryTests
         public async Task<JsonObject> ValidateAsync(JsonObject plan,JsonObject model,JsonObject credentials,string[] ids,string directory,IProgress<string> progress,CancellationToken ct)
         {
             if(Fail)throw new OperationException("Disposable post-apply validation interruption.");var items=new JsonArray();
-            foreach(var node in InboundRendering.Nodes(store,plan.Text("Provider")+"/"+plan.Text("Instance")+"/May-VPS-Deploy",plan,model,credentials).Where(n=>ids.Contains(n.Text("InboundOrigin.InboundId"))))
+            foreach(var node in InboundRendering.Nodes(store,plan.Text("Provider")+"/"+plan.Text("Instance")+"/May-VPS-Manager",plan,model,credentials).Where(n=>ids.Contains(n.Text("InboundOrigin.InboundId"))))
             {
                 var copy=node.DeepClone().AsObject();var port=ports.Number(node.Number("sing_box.server_port").ToString());copy["clash"]!["server"]="127.0.0.1";copy["clash"]!["port"]=port;copy["sing_box"]!["server"]="127.0.0.1";copy["sing_box"]!["server_port"]=port;
                 if(copy.Text("sing_box.type")=="anytls"){copy["sing_box"]!["tls"]!["certificate"]=new JsonArray(certificate);copy["clash"]!["ca-str"]=certificate;}

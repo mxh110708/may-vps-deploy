@@ -61,7 +61,7 @@ s.settimeout(1);s.bind((sys.argv[3],0));s.connect((sys.argv[2],int(sys.argv[4]))
 
 
 def snapshot(host, index):
-    backup = Path('/root/vps-deploy-backups/20261023-' + str(index).zfill(6) + '/protocol-lifecycle')
+    backup = Path('/root/may-vps-manager-backups/20261023-' + str(index).zfill(6) + '/protocol-lifecycle')
     backup.mkdir(parents=True)
     host.snapshot(backup)
     with tarfile.open(backup / 'protocol-files.tar.gz', 'w:gz') as archive:

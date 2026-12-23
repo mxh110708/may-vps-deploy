@@ -21,13 +21,14 @@ public sealed class PrivateDirectory(ArchiveStore store)
         if (full.Length < 4 || full == Normal(Path.GetPathRoot(full)!) || full.Equals(app, Comparison) || Inside(app, full) || Inside(full, app) && !full.Equals(standard, Comparison)) throw new OperationException("归档目录不能是磁盘根目录、安装目录或其父目录。");
         SafePath.CheckLinks(full); return full;
     }
-    public static string Load(string appRoot)
+    public static string Load(string appRoot) => Load(appRoot, SafePath.Resolve(appRoot, LocationFile), false);
+    internal static string Load(string appRoot, string file, bool external)
     {
-        var file = SafePath.Resolve(appRoot, LocationFile); var standard = SafePath.Resolve(appRoot, "private");
-        if (!File.Exists(file)) return standard;
+        if (!File.Exists(file) && !external) return SafePath.Resolve(appRoot, "private");
         var locator = ArchiveStore.ReadJson(file);
         if (locator.Number("SchemaVersion") != 1 || !Guid.TryParseExact(locator.Text("OwnerId"), "N", out _)) throw new OperationException("归档目录设置无效，请核对本地设置。");
         var directory = Validate(appRoot, locator.Text("Directory"));
+        if (external && Inside(directory, appRoot)) throw new OperationException("私人归档必须在程序目录之外。");
         var markerFile = SafePath.Resolve(directory, OwnershipFile);
         if (!File.Exists(markerFile)) throw new OperationException("自定义归档目录不可用，请接回对应磁盘或核对目录；未创建空归档。");
         var marker = ArchiveStore.ReadJson(markerFile);
@@ -46,6 +47,9 @@ public sealed class PrivateDirectory(ArchiveStore store)
     private static string Fingerprint(Dictionary<string, string> files) => ArchiveStore.Fingerprint(new JsonObject(files.Select(p => new KeyValuePair<string, JsonNode?>(p.Key, JsonValue.Create(p.Value)))));
     private void Ready(string target)
     {
+        if (store.Paths.External && (Inside(target, store.Paths.Root) || Inside(target, store.Paths.LocationRoot) ||
+            Inside(store.Paths.LocationRoot, target) || target.Equals(store.Paths.LocationRoot, Comparison)))
+            throw new OperationException("请选择程序目录与归档定位目录之外的独立目录。");
         ClientSourceBarrier.RequireNoPending(store);
         var source = Normal(store.Paths.Private);
         if (Directory.Exists(source)) SafePath.CheckTree(source);
@@ -59,15 +63,15 @@ public sealed class PrivateDirectory(ArchiveStore store)
     {
         var target = Validate(store.Paths.Root, destination); Ready(target);
         var files = Snapshot(store.Paths.Private);
-        return new(store.Paths.Private, target, files.Count, files.Keys.Sum(p => new FileInfo(SafePath.Resolve(store.Paths.Private, p)).Length), Fingerprint(files), ClientSchemes.SourceFingerprint(store.Paths.Resolve(LocationFile)));
+        return new(store.Paths.Private, target, files.Count, files.Keys.Sum(p => new FileInfo(SafePath.Resolve(store.Paths.Private, p)).Length), Fingerprint(files), ClientSchemes.SourceFingerprint(store.Paths.Locator));
     }
     public PrivateDirectoryResult Move(PrivateDirectoryReview review, CancellationToken cancellationToken = default, Action<string>? prepareDestination = null)
     {
         var target = Validate(store.Paths.Root, review.Destination);
-        using var guard = new FileStream(store.Paths.Resolve("archive-location.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        using var guard = new FileStream(SafePath.Resolve(store.Paths.LocationRoot, "archive-location.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         Ready(target);
         var source = store.Paths.Private; var originals = Snapshot(source);
-        if (source != review.Source || Fingerprint(originals) != review.Fingerprint || ClientSchemes.SourceFingerprint(store.Paths.Resolve(LocationFile)) != review.LocationFingerprint) throw new OperationException("归档或目录设置在审阅后发生变化，请重新审阅。");
+        if (source != review.Source || Fingerprint(originals) != review.Fingerprint || ClientSchemes.SourceFingerprint(store.Paths.Locator) != review.LocationFingerprint) throw new OperationException("归档或目录设置在审阅后发生变化，请重新审阅。");
         var handles = new List<FileStream>(); var written = new Dictionary<string, string>(); var committed = false;
         try
         {
@@ -99,7 +103,7 @@ public sealed class PrivateDirectory(ArchiveStore store)
             written[OwnershipFile] = ClientSchemes.SourceFingerprint(SafePath.Resolve(target, OwnershipFile));
             cancellationToken.ThrowIfCancellationRequested();
             if (Fingerprint(Snapshot(source)) != review.Fingerprint || Directory.EnumerateFiles(target, "*", SearchOption.AllDirectories).Count() != written.Count || written.Any(p => ClientSchemes.SourceFingerprint(SafePath.Resolve(target, p.Key)) != p.Value)) throw new OperationException("迁移期间目录发生变化，原目录保持有效。");
-            ArchiveStore.WriteJson(store.Paths.Resolve(LocationFile), new JsonObject { ["SchemaVersion"] = 1, ["Directory"] = target, ["OwnerId"] = id });
+            ArchiveStore.WriteJson(store.Paths.Locator, new JsonObject { ["SchemaVersion"] = 1, ["Directory"] = target, ["OwnerId"] = id });
             committed = true; store.Paths.SetPrivate(target);
         }
         catch

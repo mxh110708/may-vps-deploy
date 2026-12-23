@@ -19,7 +19,7 @@ public sealed partial class MainWindow
         {
             foreach(var name in new[]{"Access-Server","Access-Agent"})
             {
-                var relative="Example/"+name+"/May-VPS-Deploy"; var directory=paths.Instance(relative);
+                var relative="Example/"+name+"/May-VPS-Manager"; var directory=paths.Instance(relative);
                 if(Directory.Exists(directory)) throw new OperationException("合成接入实例已经存在。"); added.Add(relative);
                 var plan=new JsonObject{["Provider"]="Example",["Instance"]=name,["NodeName"]=name,["Role"]="RealityEntry",["Import"]=new JsonObject{["Status"]="Completed"}};
                 var state=new JsonObject{["Engine"]="dotnet-v1"};

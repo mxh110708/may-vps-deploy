@@ -24,7 +24,7 @@ import zipfile
 DIRECTORY = '/etc/may-inbounds'
 REGISTRY = DIRECTORY + '/model.json'
 CORE_DIRECTORY = '/usr/local/lib/may-inbound-cores'
-HEADER = '# Managed by May VPS Deploy inbound identities.\n'
+HEADER = '# Managed by May VPS Manager inbound identities.\n'
 JOURNAL = 'inbound-state.json'
 
 
@@ -480,7 +480,7 @@ class Host:
         os.chmod(temporary,mode); os.replace(temporary,path)
 
     def journal(self, backup):
-        if not re.fullmatch('/root/vps-deploy-backups/[0-9]{8}-[0-9]{6}/protocol-lifecycle',str(backup)): raise ValueError('Invalid inbound snapshot path.')
+        if not re.fullmatch('/root/may-vps-manager-backups/[0-9]{8}-[0-9]{6}/protocol-lifecycle',str(backup)): raise ValueError('Invalid inbound snapshot path.')
         value = json.loads(self.regular(str(backup)+'/'+JOURNAL).read_text())
         if value.get('Version') != 1: raise ValueError('Unsupported inbound snapshot.')
         for i in value['Affected']: identity(i)

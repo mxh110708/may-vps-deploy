@@ -16,7 +16,7 @@ public sealed partial class MainWindow
         var sidebar = new StackPanel { Padding = new Thickness(14, 18, 14, 16), Spacing = 3 };
         sidebar.Children.Add(new TextBlock
         {
-            Text = "May Deploy", FontSize = 26, Margin = new Thickness(12, 0, 0, 14),
+            Text = "May Manager", FontSize = 26, Margin = new Thickness(12, 0, 0, 14),
             Foreground = Brush(Paint.SidebarText), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             FontFamily = new FontFamily("ms-appx:///Fonts/SourceSerif4-600.ttf#Source Serif 4")
         });

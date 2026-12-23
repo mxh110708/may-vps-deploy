@@ -79,7 +79,7 @@ def main():
     command([binary, 'check', '-c', str(config_path)])
     command(['systemctl', 'daemon-reload'])
     command(['systemctl', 'enable', '--now', 'sing-box.service'])
-    rules = '#!/usr/sbin/nft -f\n# Managed by May VPS Deploy.\ntable inet filter {}\nflush table inet filter\ndelete table inet filter\ntable inet filter {\n chain input {\n type filter hook input priority 0; policy accept;\n ct state established,related accept\n ip saddr { ' + before + ' } tcp dport ' + str(ss_port) + ' accept\n ip saddr { ' + before + ' } udp dport ' + str(ss_port) + ' accept\n tcp dport ' + str(ss_port) + ' drop\n udp dport ' + str(ss_port) + ' drop\n }\n}\n'
+    rules = '#!/usr/sbin/nft -f\n# Managed by May VPS Manager.\ntable inet filter {}\nflush table inet filter\ndelete table inet filter\ntable inet filter {\n chain input {\n type filter hook input priority 0; policy accept;\n ct state established,related accept\n ip saddr { ' + before + ' } tcp dport ' + str(ss_port) + ' accept\n ip saddr { ' + before + ' } udp dport ' + str(ss_port) + ' accept\n tcp dport ' + str(ss_port) + ' drop\n udp dport ' + str(ss_port) + ' drop\n }\n}\n'
     Path('/etc/nftables.conf').write_text(rules)
     Path('/etc/nftables.conf').chmod(0o600)
     command(['nft', '-f', '/etc/nftables.conf'])

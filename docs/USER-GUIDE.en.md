@@ -10,7 +10,7 @@ Included [round 34](APPLICATION-UDP-ROUND-34-2026-11-13.zh-CN.md) adds an applic
 
 Round 30 adds both adjacent WireGuard segments, independently mapped listener/target ports and explicit TCP PROXY v1/v2 output, included in v0.9.41. Accept each tunnel first, then select both segments in the chain editor. Consult the [scope and recovery guide](FORWARDING-WIREGUARD-ROUND-30-2026-11-02.zh-CN.md); branch documentation does not prove installed capabilities.
 
-Baseline: May VPS Deploy v0.9.42 on Windows amd64. The Chinese [full manual](USER-GUIDE.zh-CN.md) covers all current desktop workflows; this guide gives the installation, acceptance and recovery sequence in English.
+Baseline: May VPS Manager v0.9.42 on Windows amd64. The Chinese [full manual](USER-GUIDE.zh-CN.md) covers all current desktop workflows; this guide gives the installation, acceptance and recovery sequence in English.
 
 ## Versioned client templates (round 38, v0.9.42)
 
@@ -34,7 +34,7 @@ Download the installer or portable Windows amd64 ZIP and `SHA256SUMS.txt` from t
 Get-FileHash -Algorithm SHA256 -LiteralPath '<absolute-path-to-downloaded-installer>'
 ```
 
-The default installation directory is `C:\Programs\May VPS Deploy`. Existing installations keep their location. Extract a portable package to a persistent writable directory before opening `May-VPS-Deploy.exe`. Runtime dependencies are bundled; development tools are not desktop prerequisites.
+The default installation directory is `C:\Programs\May VPS Manager`. Existing installations keep their location. Extract a portable package to a persistent writable directory before opening `May-VPS-Manager.exe`. Runtime dependencies are bundled; development tools are not desktop prerequisites.
 
 ## Choose a workflow
 
@@ -87,7 +87,7 @@ UDP route selection alone does not prove connectivity: the original QUIC protoco
 
 ## Private data and recovery
 
-The default `<application>/private/` directory contains instance plans, state, protected credentials, schemes, SSH trust and component backups. Do not treat it as a cache or upload it with a bug report. DPAPI encryption depends on the Windows protection context; copying encrypted files to another account does not prove recoverability.
+The desktop archive under `%USERPROFILE%/VPS-Archives/Manager/<application-path-hash>/data/` contains instance plans, state, protected credentials, schemes, SSH trust and component backups. Do not treat it as a cache or upload it with a bug report. DPAPI encryption depends on the Windows protection context; copying encrypted files to another account does not prove recoverability.
 
 Before updates, back up the entire private set. Application updates, remote core updates, certificate replacement, monitoring maintenance and client-file export have different scopes. Restore only the matching instance/component/transaction and verify file digests. A controller-only restore must not silently restore a tunnel or proxy.
 

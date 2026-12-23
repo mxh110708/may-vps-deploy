@@ -263,7 +263,7 @@ function ConvertTo-MxhCompatiblePlan {
     if(-not$result.Contains('Komari')){$result.Komari=[ordered]@{Enabled=$false;Endpoint=$null;AgentVersion=$null}}
     if(-not$result.Contains('Firewall')){$result.Firewall=[ordered]@{Mode='PreserveExisting'}}
     if(-not$result.Paths.Contains('InstanceDirectory')){$result.Paths.InstanceDirectory=[string]$result.Paths.Archive}
-    if(-not$result.Contains('Compatibility')){$result.Compatibility=[ordered]@{NormalizedBy='May-VPS-Deploy';OriginalSchema=if($result.Contains('SchemaVersion')){$result.SchemaVersion}else{$null};NormalizedAt=(Get-Date).ToString('o')}}
+    if(-not$result.Contains('Compatibility')){$result.Compatibility=[ordered]@{NormalizedBy='May-VPS-Manager';OriginalSchema=if($result.Contains('SchemaVersion')){$result.SchemaVersion}else{$null};NormalizedAt=(Get-Date).ToString('o')}}
     return $result
 }
 
@@ -1327,7 +1327,7 @@ function Invoke-MxhProtocolBackupCleanup {
     Write-Host '备份清理摘要' -ForegroundColor White
     Write-Host "  保留最近：$keep 份"
     if ($scope -in @(1, 3)) { Write-Host "  本地将删除：$($localRemove.Count) 份（限定于 $localRoot）" }
-    if ($scope -in @(2, 3)) { Write-Host '  远端：仅匹配 /root/vps-deploy-backups/<时间戳>/protocol-lifecycle 或旧 protocol-migration' }
+    if ($scope -in @(2, 3)) { Write-Host '  远端：仅匹配 /root/may-vps-manager-backups/<时间戳>/protocol-lifecycle 或旧 protocol-migration' }
     Write-VpsUi '备份清理不可由自动回滚恢复；远端存在活动回滚计时器时会强制拒绝。' Warning
     $phrase = Read-VpsText '输入 DELETE-BACKUPS 确认' -AllowBack
     if ($phrase -cne 'DELETE-BACKUPS') {

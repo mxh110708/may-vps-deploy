@@ -75,7 +75,7 @@ internal sealed partial class BoundaryTests
         using (f.Store.LockInstance(relative)) { Refuses(() => deletion.Delete(review), "running archive deleted"); Check(Directory.Exists(directory), "busy refusal removed archive"); }
         using (var legacy = new FileStream(SafePath.Resolve(directory, ".operation.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None)) Refuses(() => deletion.Delete(review), "legacy instance lock bypassed");
         var pending = SafePath.Resolve(directory, "operation-pending.dotnet.json"); ArchiveStore.WriteJson(pending, new JsonObject { ["Phase"] = "Armed" }); Refuses(() => deletion.Review(relative), "unresolved transaction deleted"); File.Delete(pending);
-        Refuses(() => deletion.Review("../KeepLocal/May-VPS-Deploy"), "delete escaped instance root");
+        Refuses(() => deletion.Review("../KeepLocal/May-VPS-Manager"), "delete escaped instance root");
         var link = SafePath.Resolve(directory, "outside-link");
         try { File.CreateSymbolicLink(link, source); Refuses(() => deletion.Review(relative), "external source link traversed"); File.Delete(link); }
         catch (Exception e) when (OperatingSystem.IsWindows() && (e is UnauthorizedAccessException || e.HResult == unchecked((int)0x80070522))) { Console.WriteLine("SKIP: delete symlink fixture requires Windows privilege."); }

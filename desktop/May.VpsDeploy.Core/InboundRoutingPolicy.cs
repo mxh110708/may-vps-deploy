@@ -67,7 +67,7 @@ public static class InboundRoutingPolicy
         Validate(model, inbound); var xray = InboundCatalog.UsesXray(inbound); var outputs = configuration["outbounds"]!.AsArray();
         foreach (var target in InboundCatalog.Items(model, "Outbounds").Where(o => References(inbound).Contains(o.Text("Id")) && o.Text("Id") != inbound.Text("OutboundId")))
         {
-            var native = InboundRendering.ResolveOutbound(store, plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy", target);
+            var native = InboundRendering.ResolveOutbound(store, plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager", target);
             ServerOutboundRouting.RequireNativeEngine(native, xray);
             InboundRendering.ValidateOutboundLoop(plan, model, native);
             var value = target.Text("Kind") == "Direct" ? Direct(target.Text("Family"), Tag(inbound, target.Text("Id")), xray) : xray ? ServerOutboundRouting.XrayNextHop(native) : native;
@@ -126,7 +126,7 @@ public static class InboundRoutingPolicy
         try { RequirePaths(ProbeRequest(store, plan, model, credentials, inbound), evidence); return true; }
         catch (OperationException) { return false; }
     }
-    public static bool NeedsProbe(ArchiveStore store, JsonObject plan, JsonObject model, JsonObject inbound) => Rules(inbound).Count > 0 || References(inbound).Any(id => ServerOutboundRouting.IsXhttp(InboundRendering.ResolveOutbound(store, plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy", InboundCatalog.Items(model, "Outbounds").Single(o => o.Text("Id") == id))));
+    public static bool NeedsProbe(ArchiveStore store, JsonObject plan, JsonObject model, JsonObject inbound) => Rules(inbound).Count > 0 || References(inbound).Any(id => ServerOutboundRouting.IsXhttp(InboundRendering.ResolveOutbound(store, plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager", InboundCatalog.Items(model, "Outbounds").Single(o => o.Text("Id") == id))));
     public static string Summary(JsonObject model, JsonObject inbound)
     {
         var rules = Rules(inbound); if (rules.Count == 0) return "分流：未设置例外，TCP／UDP 使用默认去向。";

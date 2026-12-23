@@ -16,7 +16,7 @@ $root = [IO.Path]::GetFullPath($FixtureRoot).TrimEnd('\','/')
 $source = [IO.Path]::GetFullPath($PublicAssetRoot).TrimEnd('\','/')
 if ($root -eq $app -or $root.StartsWith($app + '\', [StringComparison]::OrdinalIgnoreCase) -or $app.StartsWith($root + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Test data must be independent of the application directory.' }
 if (Test-Path -LiteralPath $root) { throw 'Choose a new, empty test directory. Existing data was preserved.' }
-$exe = Join-Path $app 'May-VPS-Deploy.exe'
+$exe = Join-Path $app 'May-VPS-Manager.exe'
 if (-not (Test-Path -LiteralPath $exe)) { throw 'Native application not found.' }
 for ($candidate = $root; $candidate; $candidate = [IO.Path]::GetDirectoryName($candidate)) {
     if ((Test-Path -LiteralPath $candidate) -and ((Get-Item -LiteralPath $candidate -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Test directory contains a link.' }
@@ -56,7 +56,7 @@ $manifest = Join-Path $root 'test-session.private.json'
 if ($SyntheticFixture) {
     if ($AllowedEndpoints.Count) { throw 'Synthetic UI suites must not have remote targets.' }
     @{ schema_version = 1; synthetic_only = $true } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'qa-ui-review.fixture.json') -Encoding utf8
-    $directory = Join-Path $root 'private/instances/Example/Managed-Demo/May-VPS-Deploy'
+    $directory = Join-Path $root 'private/instances/Example/Managed-Demo/May-VPS-Manager'
     [IO.Directory]::CreateDirectory($directory) | Out-Null
     @{ Provider='Example';Instance='Managed-Demo';NodeName='合成演示实例';Role='RealityEntry';Roles=@('RealityEntry');ActiveEntry='RealityEntry';Server=@{IPv4='192.0.2.10';IPv6='2001:db8::10';BootstrapSshPort=22};Ports=@{SshPrimary=22022;SshRescue=33022;XrayPrimary=443;XrayBackup=44443};Import=@{Status='Completed'};NetworkTuning=@{BandwidthMbps=100;ReferenceRttMs=0};ProtocolInventory=@{RealityEntry=@{Installed=$true;Enabled=$true}}} | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $directory 'deployment-plan.json') -Encoding utf8
     @{ Engine='dotnet-v1';CurrentManagementPort=22022 } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $directory 'deployment-state.json') -Encoding utf8

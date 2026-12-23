@@ -56,14 +56,14 @@ public sealed partial class MainWindow : Window, IUserInteraction
         DesktopTypography.Load(settings); DesktopTypography.Mark(heading, TypeRole.Title, 27); DesktopTypography.Mark(caption, TypeRole.Note, 13); DesktopTypography.Mark(taskText, TypeRole.Note, 13);
         try { SetFont(settings.Text("FontId", "Route")); }
         catch (OperationException) { SetFont("Route"); fontFallback = true; }
-        Title = "May VPS Deploy"; ExtendsContentIntoTitleBar = true;
+        Title = "May VPS Manager"; ExtendsContentIntoTitleBar = true;
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "assets", "gui", "app.ico"));
         AppWindow.TitleBar.ButtonForegroundColor = ColorHelper.FromArgb(255, 230, 233, 238); AppWindow.TitleBar.ButtonBackgroundColor = ColorHelper.FromArgb(0, 0, 0, 0); AppWindow.TitleBar.ButtonInactiveBackgroundColor = ColorHelper.FromArgb(0, 0, 0, 0);
         Application.Current.Resources["ContentDialogMaxWidth"] = 760d; Application.Current.Resources["ContentDialogMinWidth"] = 400d; Application.Current.Resources["ContentDialogCornerRadius"] = new CornerRadius(12);
         Application.Current.Resources["ContentControlThemeFontFamily"] = InterfaceFont;
         var root = new UserControl { FontFamily = InterfaceFont, FontSize = 14, RequestedTheme = ElementTheme.Dark, Background = Brush(Paint.Canvas), Content = shell }; Content = root;
         shell.Background = Brush(Paint.Canvas); shell.RowDefinitions.Add(new() { Height = new GridLength(40) }); shell.RowDefinitions.Add(new() { Height = new GridLength(1, GridUnitType.Star) }); shell.RowDefinitions.Add(new() { Height = GridLength.Auto });
-        var title = new Grid { Background = Brush(Paint.Title), Margin = new Thickness(20, 0, 145, 0) }; title.Children.Add(new TextBlock { Text = "May VPS Deploy", VerticalAlignment = VerticalAlignment.Center, FontSize = 13, Foreground = Brush(Paint.Muted) }); shell.Children.Add(title); SetTitleBar(title);
+        var title = new Grid { Background = Brush(Paint.Title), Margin = new Thickness(20, 0, 145, 0) }; title.Children.Add(new TextBlock { Text = "May VPS Manager", VerticalAlignment = VerticalAlignment.Center, FontSize = 13, Foreground = Brush(Paint.Muted) }); shell.Children.Add(title); SetTitleBar(title);
         var body = new Grid(); body.ColumnDefinitions.Add(new() { Width = new GridLength(220) }); body.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
         var sidebar = BuildNavigation();
         body.Children.Add(new Border { Background = Brush(Paint.Sidebar), BorderBrush = Brush(Paint.SidebarBorder), BorderThickness = new Thickness(0, 0, 1, 0), Child = new ScrollViewer { Content = sidebar, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });

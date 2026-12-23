@@ -168,7 +168,7 @@ internal sealed partial class BoundaryTests
         }
         var oldSnapshot = Snapshot(now, origin) with { ReceivedAt = now.AddMinutes(-3) };
         Check(RouteDiagnostics.MonitorEvidence(plan, connection, oldSnapshot, now, false)[0]!.Text("Status").Contains("过期"), "cached old monitor snapshot represented as current");
-        var missing = plan with { Instances = ["Example/Absent/May-VPS-Deploy"] };
+        var missing = plan with { Instances = ["Example/Absent/May-VPS-Manager"] };
         Check(RouteDiagnostics.MonitorEvidence(missing, connection, snapshots[0], now, false)[0]!.Text("Status") == "未绑定监测 UUID", "monitor matched by name or IP instead of explicit UUID");
         var monitor = new Diagnostic37Monitor(snapshots[0]); var fake = new Diagnostic37Client((_, _) => Task.FromResult(Diagnostic37Raw())); var progress = new InlineProgress<string>(_ => { });
         var service = new RouteDiagnosticWorkbench(f.Store, fake, probe, monitor, () => new string('d', 64));

@@ -3,7 +3,7 @@ set -euo pipefail
 
 config='/etc/ssh/sshd_config.d/00-00-mxh-import-key-only.conf'
 stamp="$(date -u +%Y%m%d-%H%M%S)"
-backup_dir="/root/vps-deploy-backups/${stamp}/existing-import-ssh"
+backup_dir="/root/may-vps-manager-backups/${stamp}/existing-import-ssh"
 install -d -m 0700 "$backup_dir"
 if [[ -f "$config" ]]; then cp -a "$config" "$backup_dir/"; fi
 had_existing='false'
@@ -25,7 +25,7 @@ cleanup() {
 trap cleanup EXIT
 
 cat > "$config" <<'EOF'
-# Managed by May VPS Deploy existing-instance import.
+# Managed by May VPS Manager existing-instance import.
 PubkeyAuthentication yes
 PasswordAuthentication no
 KbdInteractiveAuthentication no

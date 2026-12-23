@@ -19,7 +19,7 @@ import tempfile
 import tarfile
 
 ROOT = '/etc/may-certificates'
-HEADER = '# Managed by May VPS Deploy certificate identities.\n'
+HEADER = '# Managed by May VPS Manager certificate identities.\n'
 FILES = ('policy.json', 'state.json', 'cloudflare.ini', 'accounts.json', 'runner.py', 'fullchain.pem', 'privkey.pem', 'renewal-journal.json')
 LIMIT = 2 * 1024 * 1024
 
@@ -169,7 +169,7 @@ class Host:
         return {'Hash': digest(encoded(hashes).encode()), 'State': state, 'Policy': p['Policy']}
 
     def snapshot(self, backup, identifier, expected):
-        if not re.fullmatch(r'/root/vps-deploy-backups/[0-9]{8}-[0-9]{6}/protocol-lifecycle', backup):
+        if not re.fullmatch(r'/root/may-vps-manager-backups/[0-9]{8}-[0-9]{6}/protocol-lifecycle', backup):
             raise ValueError('Invalid certificate recovery path.')
         observed = self.observe(identifier)
         if observed['Hash'] != expected:
@@ -178,7 +178,7 @@ class Host:
         self.write(backup + '/certificate-state.json', encoded({'Version': 1, 'Id': identifier, 'Original': original, 'Applied': {}}).encode())
 
     def journal(self, backup):
-        if not re.fullmatch(r'/root/vps-deploy-backups/[0-9]{8}-[0-9]{6}/protocol-lifecycle', backup):
+        if not re.fullmatch(r'/root/may-vps-manager-backups/[0-9]{8}-[0-9]{6}/protocol-lifecycle', backup):
             raise ValueError('Invalid certificate recovery path.')
         j = json.loads(self.read(backup + '/certificate-state.json'))
         if j.get('Version') != 1:
@@ -192,7 +192,7 @@ class Host:
     def tracked(self, backup, logical, content):
         j = self.journal(backup)
         if os.environ.get('VPS_PARAM_EXPECTED_TRANSACTION'):
-            owner = self.read('/var/lib/may-vps-deploy/transaction.owner').decode().strip()
+            owner = self.read('/var/lib/may-vps-manager/transaction.owner').decode().strip()
             deadline = self.read(backup + '/deadline-epoch').decode().strip()
             if owner != backup or os.environ['VPS_PARAM_EXPECTED_TRANSACTION'] != backup or not deadline.isdecimal() or time.time() >= int(deadline) or self.path(backup + '/transaction-committed').exists() or self.path(backup + '/rollback-executed').exists():
                 raise ValueError('Certificate transaction lease expired or changed.')
@@ -375,7 +375,7 @@ class Host:
     def timer_units(self, identifier):
         directory = ROOT + '/' + identifier
         common = HEADER + '[Unit]\nDescription=May managed certificate ' + identifier + '\n'
-        unit = common + '\n[Service]\nType=oneshot\nExecStart=/usr/bin/python3 ' + directory + '/runner.py scheduled ' + identifier + '\nUMask=0077\nNoNewPrivileges=yes\nPrivateTmp=yes\nProtectHome=read-only\nProtectSystem=strict\nReadWritePaths=' + directory + ' /var/lib/may-vps-deploy\nRestrictAddressFamilies=AF_UNIX AF_INET AF_INET6\nTimeoutStartSec=900\nMemoryMax=256M\nCPUQuota=25%\n'
+        unit = common + '\n[Service]\nType=oneshot\nExecStart=/usr/bin/python3 ' + directory + '/runner.py scheduled ' + identifier + '\nUMask=0077\nNoNewPrivileges=yes\nPrivateTmp=yes\nProtectHome=read-only\nProtectSystem=strict\nReadWritePaths=' + directory + ' /var/lib/may-vps-manager\nRestrictAddressFamilies=AF_UNIX AF_INET AF_INET6\nTimeoutStartSec=900\nMemoryMax=256M\nCPUQuota=25%\n'
         timer = common + '\n[Timer]\nOnCalendar=*-*-* 00,12:00:00\nRandomizedDelaySec=3600\nPersistent=true\nUnit=' + service(identifier) + '.service\n\n[Install]\nWantedBy=timers.target\n'
         return {('/etc/systemd/system/' + service(identifier) + suffix): data.encode() for suffix, data in (('.service', unit), ('.timer', timer))}
 
@@ -514,16 +514,16 @@ class Host:
     def scheduled(self, identifier):
         # Serialize against desktop operations and independent rollback actors.
         import fcntl
-        lock = self.path('/var/lib/may-vps-deploy/transaction.lock')
+        lock = self.path('/var/lib/may-vps-manager/transaction.lock')
         with lock.open('a+b') as stream:
             try:
                 fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 return
-            owner = self.path('/var/lib/may-vps-deploy/transaction.owner')
+            owner = self.path('/var/lib/may-vps-manager/transaction.owner')
             if owner.exists():
                 backup = owner.read_text().strip()
-                if not re.fullmatch(r'/root/vps-deploy-backups/[0-9]{8}-[0-9]{6}/(?:protocol-lifecycle|ssh-maintenance)', backup):
+                if not re.fullmatch(r'/root/may-vps-manager-backups/[0-9]{8}-[0-9]{6}/(?:protocol-lifecycle|ssh-maintenance)', backup):
                     raise ValueError('Unknown active transaction owner.')
                 if not self.path(backup + '/transaction-committed').exists() and not self.path(backup + '/rollback-executed').exists():
                     return

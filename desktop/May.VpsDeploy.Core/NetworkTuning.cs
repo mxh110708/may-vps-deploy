@@ -57,7 +57,7 @@ public static partial class NetworkTuning
         if (Topology(options) == "Relay")
         {
             var names = options.Text("PeerInstance").Split('/');
-            if (names.Length != 3 || names[2] != "May-VPS-Deploy" || AppPaths.Segment(names[0]) != names[0] || AppPaths.Segment(names[1]) != names[1] || options.Text("PeerFamily", "IPv4") is not ("IPv4" or "IPv6")) throw new OperationException("请选择已纳管的落地及有效连接地址族。");
+            if (names.Length != 3 || names[2] != "May-VPS-Manager" || AppPaths.Segment(names[0]) != names[0] || AppPaths.Segment(names[1]) != names[1] || options.Text("PeerFamily", "IPv4") is not ("IPv4" or "IPv6")) throw new OperationException("请选择已纳管的落地及有效连接地址族。");
         }
         if (options.Text("PeakStartHour").Trim() == "" || options.Text("PeakEndHour").Trim() == "" || options.Number("PeakStartHour") is < 0 or > 23 || options.Number("PeakEndHour") is < 0 or > 24 || options.Number("PeakStartHour") == options.Number("PeakEndHour")) throw new OperationException("高峰开始应在 0–23 时，结束应在 0–24 时，且不能相同；24 表示次日零点。");
         _ = Zone(options.Text("TimeZoneId"));

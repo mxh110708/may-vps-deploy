@@ -110,7 +110,7 @@ internal sealed partial class BoundaryTests
         foreach (var name in new[] { "Front", "Relay" })
         {
             var host = manifest["Nodes"]![name]!; await using var remote = await factory.OpenAsync(new(host.Text("Address"), 22, "root", host.Text("KeyFile")), user, token);
-            var response = await remote.RunAsync("test ! -e /etc/may-tcp-forward/config.json && test ! -e /var/lib/may-vps-deploy/transaction.owner && ! systemctl is-active --quiet mxh-protocol-migration-rollback.timer && printf RESTORED", TimeSpan.FromSeconds(8), token);
+            var response = await remote.RunAsync("test ! -e /etc/may-tcp-forward/config.json && test ! -e /var/lib/may-vps-manager/transaction.owner && ! systemctl is-active --quiet mxh-protocol-migration-rollback.timer && printf RESTORED", TimeSpan.FromSeconds(8), token);
             Check(response.Output.Trim() == "RESTORED" && response.ExitCode == 0, "real partial commit left rules, ownership or a rollback timer");
         }
         await using (var remote = await factory.OpenAsync(new(plans[2].Text("Server.IPv4"), 22, "root", manifest.Text("Nodes.Landing.KeyFile")), user, token)) Check(ArchiveStore.Digest(await remote.ReadFileAsync("/etc/sing-box/config.json", token)) == serverHash, "real orchestration touched the landing proxy bytes");

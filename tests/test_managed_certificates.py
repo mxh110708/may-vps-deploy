@@ -17,7 +17,7 @@ spec = importlib.util.spec_from_file_location('managed_certificates', REPOSITORY
 M = importlib.util.module_from_spec(spec); spec.loader.exec_module(M)
 OPENSSL = r'D:\Program Files\Git\usr\bin\openssl.exe' if os.name == 'nt' and Path(r'D:\Program Files\Git\usr\bin\openssl.exe').exists() else shutil.which('openssl')
 IDENTIFIER = 'a' * 32
-BACKUP = '/root/vps-deploy-backups/20261112-010203/protocol-lifecycle'
+BACKUP = '/root/may-vps-manager-backups/20261112-010203/protocol-lifecycle'
 POLICY = {'Provider': 'Cloudflare', 'Zone': 'example.test', 'Email': 'operator@example.test', 'Domains': ['service.example.test'], 'PropagationSeconds': 30}
 
 
@@ -220,7 +220,7 @@ class Certificates(unittest.TestCase):
 
     def test_expired_or_changed_lease_stops_before_write(self):
         self.host.snapshot(BACKUP,IDENTIFIER,'Absent')
-        self.host.write('/var/lib/may-vps-deploy/transaction.owner',BACKUP.encode())
+        self.host.write('/var/lib/may-vps-manager/transaction.owner',BACKUP.encode())
         self.host.write(BACKUP+'/deadline-epoch',b'0')
         with patch.dict(os.environ,{'VPS_PARAM_EXPECTED_TRANSACTION':BACKUP}):
             with self.assertRaises(ValueError): self.host.tracked(BACKUP,self.directory+'/policy.json',b'{}')

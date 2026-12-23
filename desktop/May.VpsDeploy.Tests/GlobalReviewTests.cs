@@ -30,7 +30,7 @@ internal sealed partial class BoundaryTests
         Check(HealthReports.Build(plan, new(), remote.HealthAudit).Text("Status") == "Warnings", "expired local Reality certificate appears healthy");
         remote.HealthAudit["Certificates"]!["Reality"]!["DaysRemaining"] = 90; remote.HealthAudit["Timers"]!["CertbotRenewActive"] = false;
         Check(HealthReports.Build(plan, new(), remote.HealthAudit).Text("Status") == "Warnings", "stopped certificate renewal appears healthy");
-        foreach (var relative in new[] { "config/application.json", "runtime/python/python.exe", "private/desktop-settings.json", "private/client-candidates/output.json", "archive-location.private.json", "May-VPS-Deploy.exe" }) Refuses(() => ClientSchemes.ValidatePublishPath(f.Paths, f.Paths.Resolve(relative)), "export can overwrite application or private data: " + relative);
+        foreach (var relative in new[] { "config/application.json", "runtime/python/python.exe", "private/desktop-settings.json", "private/client-candidates/output.json", "archive-location.private.json", "May-VPS-Manager.exe" }) Refuses(() => ClientSchemes.ValidatePublishPath(f.Paths, f.Paths.Resolve(relative)), "export can overwrite application or private data: " + relative);
         ClientSchemes.ValidatePublishPath(f.Paths, f.Paths.Resolve("exports/independent.json")); Check(true, "independent output directory rejected");
         var diagnostics = "Cloudflare Zone API 拒绝 Token，请核对区域权限。";
         var safe = SafeFailures.Remote(new(21, "VPSDEPLOY_CERTBOT_SAFE_ERROR_B64=" + Convert.ToBase64String(Encoding.UTF8.GetBytes(diagnostics)) + "\n", "synthetic-hidden-diagnostic"), "certificate");

@@ -19,7 +19,7 @@ public sealed class InstanceDeletion(ArchiveStore store)
         if (InboundCatalog.Items(plan["InboundModel"] as JsonObject ?? InboundCatalog.Empty(), "Inbounds").Any()) throw new OperationException("请先在通用多入站中移除全部独立入站，再删除其归档；停用仍保留恢复材料。");
         if (WireGuardTunnels.Peers(plan).Any() || WireGuardTunnels.List(store).Any(r => WireGuardTunnels.Pending(r) && WireGuardTunnels.Instances(r["Configuration"]!.AsObject()).Contains(relative, StringComparer.OrdinalIgnoreCase))) throw new OperationException("请先移除或恢复两端 WireGuard 隧道，再删除实例归档。");
         if (TcpChains.Bindings(plan).Length != 0 || TcpChains.List(store).Any(r => (TcpChains.Pending(r) || r.Text("Phase") == "Active") && TcpChains.Instances(r["Configuration"]!.AsObject()).Contains(relative, StringComparer.OrdinalIgnoreCase))) throw new OperationException("此实例仍被跨实例线路依赖，请先移除或恢复全部线路，再删除归档。");
-        if (relative != plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy") throw new OperationException("实例归档身份不一致，未删除。", code: "InstanceIdentityMismatch");
+        if (relative != plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager") throw new OperationException("实例归档身份不一致，未删除。", code: "InstanceIdentityMismatch");
         var stateFile = SafePath.Resolve(directory, "deployment-state.json");
         var state = File.Exists(stateFile) ? ArchiveStore.ReadJson(stateFile) : new JsonObject();
         var pendingFile = SafePath.Resolve(directory, "operation-pending.dotnet.json");

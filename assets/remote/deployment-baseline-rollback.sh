@@ -3,7 +3,7 @@ set -euo pipefail
 
 : "${VPS_PARAM_BASELINE_DIR:?}"
 : "${VPS_PARAM_ADMIN_USER:?}"
-root='/root/vps-deploy-transaction-baselines'
+root='/root/may-vps-manager-transaction-baselines'
 baseline="$(readlink -f "$VPS_PARAM_BASELINE_DIR")"
 [[ "$(dirname "$baseline")" == "$root" ]]
 [[ "$(basename "$baseline")" =~ ^[a-f0-9]{32}$ ]]
@@ -30,10 +30,10 @@ elif command -v nft >/dev/null 2>&1 && nft list table inet filter >/dev/null 2>&
   echo 'Firewall ownership is unavailable; deployment rollback needs explicit review.' >&2; exit 1
 fi
 
-for service in xray.service sing-box.service sing-box-anytls.service nginx.service komari-agent.service mxh-certbot-renew.timer vps-deploy-ssh-rollback.timer vps-deploy-ssh-rollback.service; do
+for service in xray.service sing-box.service sing-box-anytls.service nginx.service komari-agent.service mxh-certbot-renew.timer may-vps-manager-ssh-rollback.timer may-vps-manager-ssh-rollback.service; do
   systemctl disable --now "$service" >/dev/null 2>&1 || true
 done
-rm -f /usr/local/sbin/vps-deploy-ssh-rollback /run/vps-deploy-ssh-cutover-ok
+rm -f /usr/local/sbin/may-vps-manager-ssh-rollback /run/may-vps-manager-ssh-cutover-ok
 
 # Historical baselines listed both TLS roots. Remove/restore only the owned
 # lineages even for those snapshots; never clear another site's certificate.

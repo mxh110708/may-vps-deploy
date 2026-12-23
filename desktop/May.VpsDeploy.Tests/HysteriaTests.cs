@@ -50,7 +50,7 @@ versions.Put("sing_box.version",JsonValue.Create(upgradeVersion));versions.Put("
         public bool Typed{get;set;}=true;
         public Task<JsonObject> ValidateAsync(JsonObject plan,JsonObject model,JsonObject credentials,string[] ids,string directory,IProgress<string> progress,CancellationToken ct)
         {
-            var items=new JsonArray();foreach(var node in InboundRendering.Nodes(store,plan.Text("Provider")+"/"+plan.Text("Instance")+"/May-VPS-Deploy",plan,model,credentials).Where(n=>ids.Contains(n.Text("InboundOrigin.InboundId"))))
+            var items=new JsonArray();foreach(var node in InboundRendering.Nodes(store,plan.Text("Provider")+"/"+plan.Text("Instance")+"/May-VPS-Manager",plan,model,credentials).Where(n=>ids.Contains(n.Text("InboundOrigin.InboundId"))))
             {
                 var item=new JsonObject{["InboundId"]=node.Text("InboundOrigin.InboundId"),["UserId"]=node.Text("InboundOrigin.UserId"),["Family"]=node.Text("InboundOrigin.Family"),["ConnectionFingerprint"]=ClientNodeImport.ConnectionFingerprint(node),["Status"]="Passed",["From"]="Controller",["Scope"]="ProxyHttps",["Result"]=new JsonObject{["Status"]="Reachable",["ValidatedProtocol"]=Typed?"hysteria2":"tcp"}};
                 if(Hysteria2Ports.ValidationPorts(node) is { Length: > 0 } ports)item["HopPorts"]=new JsonArray(ports.Select(p=>(JsonNode?)JsonValue.Create(p)).ToArray());items.Add(item);

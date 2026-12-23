@@ -38,7 +38,7 @@ VPS_PARAM_PUBLIC_KEY=$(cat key.pub)
 [[ "$(command -v apt-get)" == /usr/local/platform-test/apt-get ]]
 export VPS_PARAM_TRANSACTION_ID="${1//-/}" VPS_PARAM_NETWORK_MANAGED=false
 remote deployment-baseline-arm
-export VPS_PARAM_DEPLOYMENT_BASELINE="/root/vps-deploy-transaction-baselines/$VPS_PARAM_TRANSACTION_ID"
+export VPS_PARAM_DEPLOYMENT_BASELINE="/root/may-vps-manager-transaction-baselines/$VPS_PARAM_TRANSACTION_ID"
 remote bootstrap-access
 remote base-system
 for tool in nft jq unzip dig sudo ip python3; do command -v "$tool"; done
@@ -89,7 +89,7 @@ sha256sum /usr/local/bin/sing-box > original
 export VPS_PARAM_SOURCE_ROLE=$VPS_PARAM_ROLE VPS_PARAM_TARGET_ROLE=$VPS_PARAM_ROLE VPS_PARAM_COMPONENTS=Protocols VPS_PARAM_TIMEOUT_MINUTES=30
 remote protocol-migration-arm-rollback
 export VPS_PARAM_EXPECTED_BACKUP
-VPS_PARAM_EXPECTED_BACKUP=$(cat /var/lib/may-vps-deploy/transaction.owner)
+VPS_PARAM_EXPECTED_BACKUP=$(cat /var/lib/may-vps-manager/transaction.owner)
 # shellcheck disable=SC1091
 source /mnt/may/new
 if VPS_PARAM_SHA256=$(printf '%064d' 0) remote proxy-core-upgrade; then exit 2; fi

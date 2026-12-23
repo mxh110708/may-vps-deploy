@@ -26,7 +26,7 @@ public sealed class UdpForwardValidation(ArchiveStore? store = null, IValidation
                     if (kind == "Shadowsocks")
                     {
                         if (store == null || assets == null || tools == null) throw new OperationException("UDP 代理验收适配器不可用，未提交变更。");
-                        var changingInstance = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy";
+                        var changingInstance = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager";
                         var node = UdpForwarding.ProxyNode(store, rule, changingInstance);
                         try
                         {

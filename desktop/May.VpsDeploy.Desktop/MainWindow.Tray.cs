@@ -26,7 +26,7 @@ public sealed partial class MainWindow
     {
         try
         {
-            trayIcon ??= new WindowsTrayIcon(WinRT.Interop.WindowNative.GetWindowHandle(this), Path.Combine(AppContext.BaseDirectory, "assets", "gui", "app.ico"), testSession == null ? "May VPS Deploy" : "May VPS Deploy 后台测试", () => RestoreFromTray(), RequestTrayExit);
+            trayIcon ??= new WindowsTrayIcon(WinRT.Interop.WindowNative.GetWindowHandle(this), Path.Combine(AppContext.BaseDirectory, "assets", "gui", "app.ico"), testSession == null ? "May VPS Manager" : "May VPS Manager 后台测试", () => RestoreFromTray(), RequestTrayExit);
             CancelNodeReorder(); WindowsWindowLifecycle.ResetCaptionInteraction(WinRT.Interop.WindowNative.GetWindowHandle(this));
             PauseMonitoring(); AppWindow.Hide(); minimizedToTray = true; return true;
         }

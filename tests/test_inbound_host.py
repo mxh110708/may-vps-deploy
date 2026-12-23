@@ -19,7 +19,7 @@ from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 SPEC=importlib.util.spec_from_file_location('inbound_host',ROOT/'scripts/inbound-host.py')
 M=importlib.util.module_from_spec(SPEC);SPEC.loader.exec_module(M)
-BACKUP=PurePosixPath('/root/vps-deploy-backups/20261025-010101/protocol-lifecycle')
+BACKUP=PurePosixPath('/root/may-vps-manager-backups/20261025-010101/protocol-lifecycle')
 A,B='a'*32,'b'*32
 
 
@@ -71,7 +71,7 @@ class InboundOwnership(unittest.TestCase):
     def setUp(self):
         (ROOT/'.test-output').mkdir(exist_ok=True);self.temp=tempfile.TemporaryDirectory(prefix='inbound-host-',dir=ROOT/'.test-output' if os.name=='nt' else None);self.addCleanup(self.temp.cleanup);self.root=Path(self.temp.name).resolve();(self.root/'etc/systemd/system').mkdir(parents=True);self.kernel=Kernel(self.root);self.host=FixtureHost(self.root,self.kernel);self.index=0
     def snapshot(self,value,affected):
-        self.index+=1;backup=PurePosixPath('/root/vps-deploy-backups/20261025-'+str(self.index).zfill(6)+'/protocol-lifecycle');self.host.path(str(backup)).mkdir(parents=True)
+        self.index+=1;backup=PurePosixPath('/root/may-vps-manager-backups/20261025-'+str(self.index).zfill(6)+'/protocol-lifecycle');self.host.path(str(backup)).mkdir(parents=True)
         before=self.host.read();self.host.snapshot(backup,before['Hash'],value,affected)
         with tarfile.open(self.host.path(str(backup))/'protocol-files.tar.gz','w:gz') as archive:
             for path in self.host.paths(affected):archive.add(self.host.path(path),arcname=path.lstrip('/'))

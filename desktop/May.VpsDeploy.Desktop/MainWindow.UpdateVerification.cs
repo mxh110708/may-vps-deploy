@@ -157,9 +157,9 @@ internal sealed class UpdateFixtureTransport(string directory, JsonObject releas
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested(); var uri = request.RequestUri!; Requests.Add(uri.AbsoluteUri);
-        if (uri.AbsoluteUri == "https://api.github.com/repos/mxh110708/may-vps-deploy/releases/latest") return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Release.ToJsonString(), Encoding.UTF8, "application/json") });
+        if (uri.AbsoluteUri == "https://api.github.com/repos/mxh110708/may-vps-manager/releases/latest") return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Release.ToJsonString(), Encoding.UTF8, "application/json") });
         var name = Uri.UnescapeDataString(uri.Segments.Last());
-        if (uri.Host != "github.com" || !uri.AbsolutePath.StartsWith("/mxh110708/may-vps-deploy/releases/download/", StringComparison.Ordinal)) throw new OperationException("QA 请求超出更新范围。");
+        if (uri.Host != "github.com" || !uri.AbsolutePath.StartsWith("/mxh110708/may-vps-manager/releases/download/", StringComparison.Ordinal)) throw new OperationException("QA 请求超出更新范围。");
         HttpContent content = name == Corrupt ? new ByteArrayContent([1, 2, 3]) : new StreamContent(new UpdateFixtureStream(File.OpenRead(SafePath.Resolve(directory, name)), SlowReads));
         return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
     }

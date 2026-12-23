@@ -11,10 +11,10 @@ case "$VPS_PARAM_TARGET_ROLE" in RealityEntry|AnyTlsEntry|ShadowsocksLanding|Mon
 (( VPS_PARAM_TIMEOUT_MINUTES >= 5 && VPS_PARAM_TIMEOUT_MINUTES <= 60 ))
 
 command -v flock >/dev/null || { echo 'Missing flock (util-linux); install it before starting maintenance.' >&2; exit 1; }
-install -d -m 0700 /var/lib/may-vps-deploy
-exec 9>/var/lib/may-vps-deploy/transaction.lock
+install -d -m 0700 /var/lib/may-vps-manager
+exec 9>/var/lib/may-vps-manager/transaction.lock
 flock -n 9 || { echo 'Another transaction command is running.' >&2; exit 1; }
-owner=/var/lib/may-vps-deploy/transaction.owner
+owner=/var/lib/may-vps-manager/transaction.owner
 [[ ! -e "$owner" ]] || { echo 'An unfinished transaction exists; inspect and recover it before starting another.' >&2; exit 1; }
 if systemctl is-active --quiet mxh-ssh-maintenance-rollback.timer; then exit 1; fi
 if systemctl is-active --quiet mxh-ssh-maintenance-rollback.service; then exit 1; fi
@@ -22,7 +22,7 @@ if systemctl is-active --quiet mxh-protocol-migration-rollback.timer || systemct
   echo 'An existing rollback unit is active; refusing to replace it.' >&2; exit 1
 fi
 stamp="$(date -u +%Y%m%d-%H%M%S)"
-backup_dir="/root/vps-deploy-backups/${stamp}/protocol-lifecycle"
+backup_dir="/root/may-vps-manager-backups/${stamp}/protocol-lifecycle"
 [[ ! -e "$backup_dir" ]] || { echo 'Snapshot timestamp collision; retry later.' >&2; exit 1; }
 install -d -m 0700 "$backup_dir"
 if [[ -n "${VPS_PARAM_CONTROL_TASK_ID:-}" ]]; then
@@ -222,12 +222,12 @@ if [[ "${2:-}" == '--protocol-files-only' ]]; then
 fi
 scope_has(){ [[ ",$components," == *",$1,"* ]]; }
 if [[ "${VPS_TRANSACTION_LOCK_HELD:-false}" != true ]]; then
-  exec 9>/var/lib/may-vps-deploy/transaction.lock
+  exec 9>/var/lib/may-vps-manager/transaction.lock
   flock -w 30 9 || exit 1
 fi
 if [[ "${2:-}" == '--transaction' ]]; then
   [[ ! -f "$backup_dir/transaction-committed" ]] || exit 0
-  [[ "$(cat /var/lib/may-vps-deploy/transaction.owner)" == "$backup_dir" ]]
+  [[ "$(cat /var/lib/may-vps-manager/transaction.owner)" == "$backup_dir" ]]
 fi
 if scope_has TcpForwarding; then
   [[ -f "$backup_dir/tcp-forwarding.py" && ! -L "$backup_dir/tcp-forwarding.py" ]]
@@ -449,7 +449,7 @@ if scope_has TcpForwarding; then python3 "$backup_dir/tcp-forwarding.py" rollbac
 if scope_has UdpForwarding; then python3 "$backup_dir/udp-forwarding.py" rollback-complete "$backup_dir"; fi
 date -u +%FT%TZ > "$backup_dir/rollback-executed"
 if [[ "${2:-}" == '--transaction' ]]; then
-  rm -f /var/lib/may-vps-deploy/transaction.owner
+  rm -f /var/lib/may-vps-manager/transaction.owner
   systemctl disable --now mxh-protocol-migration-rollback.timer >/dev/null 2>&1 || true
   ! systemctl is-active --quiet mxh-protocol-migration-rollback.timer || exit 1
 fi

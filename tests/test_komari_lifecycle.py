@@ -123,7 +123,7 @@ class KomariLifecycleTests(unittest.TestCase):
             # Fixture ownership belongs to the test runner; production requires root.
             script = script.replace('st.st_uid!=0', 'st.st_uid!='+str(os.getuid() if hasattr(os,'getuid') else 0))
             script = script.replace('"/$p"', '"$TEST_ROOT/$p"')
-            for relative in ('opt/komari/data/plugin', 'opt/komari/data/plguin-data', 'opt/komari/data/theme', 'root/vps-deploy-backups', 'etc/komari-agent', 'etc/systemd/system', 'usr/local/bin', 'proc/123', 'proc/234', 'tmp'):
+            for relative in ('opt/komari/data/plugin', 'opt/komari/data/plguin-data', 'opt/komari/data/theme', 'root/may-vps-manager-backups', 'etc/komari-agent', 'etc/systemd/system', 'usr/local/bin', 'proc/123', 'proc/234', 'tmp'):
                 (root / relative).mkdir(parents=True, exist_ok=True)
             (root / 'active').write_text(str(active).lower())
             (root / 'enabled').write_text(str(enabled).lower()); (root / 'tunnel-enabled').write_text(str(tunnel_enabled).lower())
@@ -224,8 +224,8 @@ class KomariLifecycleTests(unittest.TestCase):
             result.tunnel_unit = tunnel_unit.read_text() if tunnel_unit.exists() else None
             result.unit_preserved = original_unit is not None and original_unit == tunnel_unit.read_bytes()
             result.managed_token = managed_token.read_text() if managed_token.exists() else None
-            result.quarantined_metrics = len(list((root / 'root/vps-deploy-backups').glob('komari-failed-upgrade-*/**/metrics.db')))
-            result.restore_quarantine_metrics=len(list((root/'root/vps-deploy-backups').glob('komari-controller-restore-*/previous-data-*/**/metrics.db')))
+            result.quarantined_metrics = len(list((root / 'root/may-vps-manager-backups').glob('komari-failed-upgrade-*/**/metrics.db')))
+            result.restore_quarantine_metrics=len(list((root/'root/may-vps-manager-backups').glob('komari-controller-restore-*/previous-data-*/**/metrics.db')))
             return result, calls, current, (root / 'opt/komari/data/metrics.db').exists(), before_token == token_config.read_bytes()
 
     def marker(self, output):

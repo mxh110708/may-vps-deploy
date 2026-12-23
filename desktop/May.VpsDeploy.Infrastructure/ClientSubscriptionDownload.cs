@@ -15,7 +15,7 @@ public sealed class ClientSubscriptionDownload : IClientSourceFetch
         using var handler = new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, Credentials = null, ConnectTimeout = TimeSpan.FromSeconds(8), MaxResponseHeadersLength = 8,
             MaxResponseDrainSize = 0, AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate | DecompressionMethods.Brotli,
             UseProxy = source.Text("Network", "System") != "Direct", Proxy = source.Text("Network") == "Proxy" ? new WebProxy(source.Text("Proxy")) : null };
-        using var http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan }; http.DefaultRequestHeaders.UserAgent.ParseAdd("May-VPS-Deploy");
+        using var http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan }; http.DefaultRequestHeaders.UserAgent.ParseAdd("May-VPS-Manager");
         try
         {
             for (var redirects = 0; ; redirects++)

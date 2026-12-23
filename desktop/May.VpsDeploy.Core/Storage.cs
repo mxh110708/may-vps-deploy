@@ -11,7 +11,43 @@ public sealed class AppPaths
     public string Root { get; }
     public string Private { get; private set; }
     public string Instances => Resolve("private/instances");
-    public AppPaths(string root) { Root = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar); SafePath.CheckLinks(Root); Private = PrivateDirectory.Load(Root); }
+    internal string LocationRoot { get; }
+    internal string Locator => SafePath.Resolve(LocationRoot, PrivateDirectory.LocationFile);
+    internal bool External => LocationRoot != Root;
+    public AppPaths(string root) : this(root, null, null) { }
+    // Only interactive desktop starts use this profile. Headless QA stays inside its fixture.
+    public static AppPaths ForDesktop(string root, string profile, Action<string>? secure = null) =>
+        new(root, profile, secure);
+    private AppPaths(string root, string? profile, Action<string>? secure)
+    {
+        Root = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar);
+        SafePath.CheckLinks(Root);
+        LocationRoot = Root;
+        if (profile != null)
+        {
+            if (!Path.IsPathFullyQualified(profile)) throw new OperationException("无法确定用户数据目录。");
+            var id = ArchiveStore.Digest(Encoding.UTF8.GetBytes(Root.ToUpperInvariant()))[..24];
+            LocationRoot = PrivateDirectory.Validate(Root, SafePath.Resolve(profile, "VPS-Archives/Manager/" + id));
+            if (File.Exists(SafePath.Resolve(Root, PrivateDirectory.LocationFile)) ||
+                Directory.Exists(ResolveLocal()) && Directory.EnumerateFileSystemEntries(ResolveLocal()).Any())
+                throw new OperationException("程序目录含旧归档或定位文件。请使用独立的新目录启动，原资料已保留。");
+            if (!File.Exists(Locator))
+            {
+                if (Directory.Exists(LocationRoot) && Directory.EnumerateFileSystemEntries(LocationRoot).Any())
+                    throw new OperationException("用户目录中已有归档记录但缺少定位文件，请核对备份。");
+                Directory.CreateDirectory(LocationRoot);
+                secure?.Invoke(LocationRoot);
+                var data = SafePath.Resolve(LocationRoot, "data");
+                Directory.CreateDirectory(data);
+                var owner = Guid.NewGuid().ToString("N");
+                ArchiveStore.WriteJson(SafePath.Resolve(data, PrivateDirectory.OwnershipFile),
+                    new JsonObject { ["SchemaVersion"] = 1, ["OwnerId"] = owner, ["AppRoot"] = Root });
+                ArchiveStore.WriteJson(Locator, new JsonObject { ["SchemaVersion"] = 1, ["OwnerId"] = owner, ["Directory"] = data });
+            }
+        }
+        Private = PrivateDirectory.Load(Root, Locator, External);
+        string ResolveLocal() => SafePath.Resolve(Root, "private");
+    }
     public string Resolve(string relative)
     {
         if (relative == "private") { SafePath.CheckLinks(Private); return Private; }
@@ -153,7 +189,7 @@ public sealed class ArchiveStore(AppPaths paths, ISecretProtector protector)
             {
                 var instance = Path.GetFileName(instanceDirectory);
                 if (!ArchiveSegment(instance)) continue;
-                yield return (provider, instance, provider + "/" + instance + "/May-VPS-Deploy");
+                yield return (provider, instance, provider + "/" + instance + "/May-VPS-Manager");
             }
         }
     }

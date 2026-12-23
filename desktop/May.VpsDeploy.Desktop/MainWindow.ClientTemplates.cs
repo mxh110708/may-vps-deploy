@@ -81,7 +81,7 @@ public sealed partial class MainWindow
         if (scheme == null || SchemeChanged) throw new OperationException("请先保存当前方案，再审阅模板差异。");
         ClientTemplateReview? preview = null;
         await RunBackground("预览模板差异", async ct => preview = await TemplateLibrary.PreviewAsync(scheme.Text("Id"), document.Text("Id"), document.Number("Revision"), ct));
-        var dialog = OperationDialog("模板应用差异", DialogScroll(Column(Text(preview!.Summary, 14), Text("只更新Deploy私人归档；不写入正在运行的Route／Mihomo，也不会更改系统代理。", 13, true))), "应用此修订");
+        var dialog = OperationDialog("模板应用差异", DialogScroll(Column(Text(preview!.Summary, 14), Text("只更新Manager私人归档；不写入正在运行的Route／Mihomo，也不会更改系统代理。", 13, true))), "应用此修订");
         if (await ShowDialog(dialog) != ContentDialogResult.Primary) return;
         string? application = null; await RunBackground("应用模板修订", async ct => application = await TemplateLibrary.ApplyAsync(preview, ct));
         if (application != "") { LoadSavedScheme(workbench.LoadScheme(scheme.Text("Id"))); }

@@ -34,10 +34,12 @@ public sealed class RemoteAssets(AppPaths paths)
         if (!Regex.IsMatch(name, @"^[a-z0-9-]+\.sh$")) throw new OperationException("远端模块名称无效。");
         return File.ReadAllText(paths.Resolve("assets/remote/" + name)).Replace("\r\n", "\n").Replace('\r', '\n');
     }
+    // Old pending transactions belong to another application. Never reuse or clear them.
+    private const string PreviousOwnerGuard = "if [ -e /var/lib/may-vps-deploy/transaction.owner ] || [ -L /var/lib/may-vps-deploy/transaction.owner ]; then echo 'Resolve previous deployment transaction first' >&2; exit 1; fi\n";
     public string Payload(string asset, IReadOnlyDictionary<string, string> parameters)
     {
         if (asset == "instance-address.sh") return AddressPayload(parameters);
-        var text = new StringBuilder("# MXH asset: " + asset + "\nset -euo pipefail\n");
+        var text = new StringBuilder("# MXH asset: " + asset + "\nset -euo pipefail\n" + PreviousOwnerGuard);
         foreach (var (name, value) in parameters.OrderBy(p => p.Key))
         {
             if (!Regex.IsMatch(name, "^[A-Z][A-Z0-9_]*$")) throw new OperationException("远端参数名称无效。");
@@ -127,7 +129,7 @@ public sealed class RemoteAssets(AppPaths paths)
         var program = AddressProgram();
         // Large pinned programs and private documents travel through mode-0600
         // files, avoiding environment/argv size limits and process listings.
-        var script = new StringBuilder("# MXH asset: instance-address.sh\nset -euo pipefail\numask 077\nVPS_ADDRESS_PROGRAM_FILE=$(mktemp /tmp/may-address-program.XXXXXXXX)\nVPS_PARAM_ADDRESS_DOCUMENT_FILE=$(mktemp /tmp/may-address-document.XXXXXXXX)\nexport VPS_PARAM_ADDRESS_DOCUMENT_FILE\ntrap 'rm -f -- \"$VPS_ADDRESS_PROGRAM_FILE\" \"$VPS_PARAM_ADDRESS_DOCUMENT_FILE\"' EXIT\n");
+        var script = new StringBuilder("# MXH asset: instance-address.sh\nset -euo pipefail\n" + PreviousOwnerGuard + "umask 077\nVPS_ADDRESS_PROGRAM_FILE=$(mktemp /tmp/may-address-program.XXXXXXXX)\nVPS_PARAM_ADDRESS_DOCUMENT_FILE=$(mktemp /tmp/may-address-document.XXXXXXXX)\nexport VPS_PARAM_ADDRESS_DOCUMENT_FILE\ntrap 'rm -f -- \"$VPS_ADDRESS_PROGRAM_FILE\" \"$VPS_PARAM_ADDRESS_DOCUMENT_FILE\"' EXIT\n");
         script.Append("base64 -d > \"$VPS_ADDRESS_PROGRAM_FILE\" <<'MAY_ADDRESS_PROGRAM_B64'\n").Append(Convert.ToBase64String(Encoding.UTF8.GetBytes(program))).Append("\nMAY_ADDRESS_PROGRAM_B64\n");
         script.Append("base64 -d > \"$VPS_PARAM_ADDRESS_DOCUMENT_FILE\" <<'MAY_ADDRESS_DOCUMENT_B64'\n").Append(Convert.ToBase64String(Encoding.UTF8.GetBytes(parameters["ADDRESS_DOCUMENT"]))).Append("\nMAY_ADDRESS_DOCUMENT_B64\n");
         script.Append("export VPS_PARAM_ADDRESS_ACTION='").Append(parameters["ADDRESS_ACTION"]).Append("'\nexport VPS_ADDRESS_PROGRAM_FILE\n").Append(Read("instance-address.sh").Replace("raise RuntimeError('Address launcher must be rendered by the reviewed application.')", File.ReadAllText(paths.Resolve("scripts/instance-address-launcher.py")).Replace("\r\n", "\n"), StringComparison.Ordinal)); return script.ToString();

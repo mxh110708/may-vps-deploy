@@ -16,7 +16,7 @@ network_managed="${VPS_PARAM_NETWORK_MANAGED:-true}"
 [[ "$network_managed" == true || "$network_managed" == false ]]
 
 phase='prepare-baseline-directory'
-root='/root/vps-deploy-transaction-baselines'
+root='/root/may-vps-manager-transaction-baselines'
 baseline="$root/$VPS_PARAM_TRANSACTION_ID"
 install -d -m 0700 "$root"
 if [[ -f "$baseline/baseline.complete" ]]; then
@@ -154,8 +154,8 @@ done
 phase='capture-packages'
 dpkg-query -W -f='${binary:Package}\n' 2>/dev/null | sort -u > "$baseline/packages.before"
 phase='capture-backup-directories'
-if [[ -d /root/vps-deploy-backups ]]; then
-  find /root/vps-deploy-backups -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -u > "$baseline/backup-directories.before"
+if [[ -d /root/may-vps-manager-backups ]]; then
+  find /root/may-vps-manager-backups -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -u > "$baseline/backup-directories.before"
 else
   : > "$baseline/backup-directories.before"
 fi

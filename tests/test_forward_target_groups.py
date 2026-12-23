@@ -119,7 +119,7 @@ class TargetGroups(unittest.TestCase):
         for kind in ['Dns', 'Echo']:
             value = rule(kind)
             self.assertEqual(UDP.normalize({'Version': 1, 'Rules': [value]})['Rules'][0]['TargetGroup'], value['TargetGroup'])
-        value = rule('Echo'); value['Validation'] = {'Type': 'TcpChain', 'ChainId': 'b' * 32, 'FrontInstance': 'Example/Front/May-VPS-Deploy'}
+        value = rule('Echo'); value['Validation'] = {'Type': 'TcpChain', 'ChainId': 'b' * 32, 'FrontInstance': 'Example/Front/May-VPS-Manager'}
         with self.assertRaises(ValueError): GROUP.normalize_group(value, 'UDP')
 
     def test_initial_choice_is_ordered_and_all_failed_is_closed(self):

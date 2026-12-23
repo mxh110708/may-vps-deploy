@@ -20,7 +20,7 @@ internal sealed partial class BoundaryTests
         var state = new JsonObject
         {
             ["Engine"] = "dotnet-v1",
-            ["DeploymentTransaction"] = new JsonObject { ["Status"] = "Armed", ["RemoteBaselineDirectory"] = "/root/vps-deploy-transaction-baselines/" + recovering.Text("DeploymentTransaction.Id") },
+            ["DeploymentTransaction"] = new JsonObject { ["Status"] = "Armed", ["RemoteBaselineDirectory"] = "/root/may-vps-manager-transaction-baselines/" + recovering.Text("DeploymentTransaction.Id") },
             ["Modules"] = new JsonObject { ["audit"] = new JsonObject { ["Status"] = "Success" }, ["deployment-baseline"] = new JsonObject { ["Status"] = "Success" }, ["bootstrap-access"] = new JsonObject { ["Status"] = "NeedsRecovery" } }
         };
         ArchiveStore.WriteJson(stateFile, state); new FakeKeys().Prepare(SafePath.Resolve(directory, "ssh"), "");
@@ -47,7 +47,7 @@ internal sealed partial class BoundaryTests
         ArchiveStore.WriteJson(stateFile, restoredState); var next = new FakeRemote();
         Check(await f.Engine(next).ExecuteAsync(recover with { Kind = OperationKind.Resume }, Guid.NewGuid().ToString("N"), new InlineProgress<TaskProgress>(_ => { }), default) == TaskOutcome.Completed, "restored draft could not start a new deployment");
         var nextPlan = ArchiveStore.ReadJson(SafePath.Resolve(directory, "deployment-plan.json")); var nextState = ArchiveStore.ReadJson(stateFile);
-        Check(nextPlan.Text("DeploymentTransaction.Id") != recovering.Text("DeploymentTransaction.Id") && nextState.Text("DeploymentTransaction.RemoteBaselineDirectory") == "/root/vps-deploy-transaction-baselines/" + nextPlan.Text("DeploymentTransaction.Id"), "new deployment reused old rollback marker or captured under another identity");
+        Check(nextPlan.Text("DeploymentTransaction.Id") != recovering.Text("DeploymentTransaction.Id") && nextState.Text("DeploymentTransaction.RemoteBaselineDirectory") == "/root/may-vps-manager-transaction-baselines/" + nextPlan.Text("DeploymentTransaction.Id"), "new deployment reused old rollback marker or captured under another identity");
     }
 }
 

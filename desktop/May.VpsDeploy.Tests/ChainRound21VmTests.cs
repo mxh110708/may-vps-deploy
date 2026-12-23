@@ -129,7 +129,7 @@ internal sealed partial class BoundaryTests
             {
                 factory.Fault="relay-commit-ack";config["Id"]=Guid.NewGuid().ToString("N");Check((await Execute("Apply")).Outcome==TaskOutcome.Failed&&factory.LostAcknowledgements==1,"real UDP commit loss was replayed or not compensated");
             }
-            foreach(var index in new[]{0,1})Check(await Read(index,"test ! -e /etc/may-"+(transport=="UDP"?"udp":"tcp")+"-forward/config.json && test ! -e /var/lib/may-vps-deploy/transaction.owner && ! systemctl is-active --quiet mxh-protocol-migration-rollback.timer && printf CLEAN")=="CLEAN","actual cleanup retained forwarding, owner or timer");
+            foreach(var index in new[]{0,1})Check(await Read(index,"test ! -e /etc/may-"+(transport=="UDP"?"udp":"tcp")+"-forward/config.json && test ! -e /var/lib/may-vps-manager/transaction.owner && ! systemctl is-active --quiet mxh-protocol-migration-rollback.timer && printf CLEAN")=="CLEAN","actual cleanup retained forwarding, owner or timer");
             if(tunnel!=null)
             {
                 if (secondTunnel != null)

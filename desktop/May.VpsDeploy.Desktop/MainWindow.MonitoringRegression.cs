@@ -49,7 +49,7 @@ public sealed partial class MainWindow
             // addresses from the user's existing instance/private directories.
             foreach (var name in new[] { "Monitor-West", "Monitor-Europe", "Monitor-HK" })
             {
-                var relative = "Example/" + name + "/May-VPS-Deploy";
+                var relative = "Example/" + name + "/May-VPS-Manager";
                 if (Directory.Exists(paths.Instance(relative))) throw new OperationException("合成监测实例名称已存在。");
                 ArchiveStore.WriteJson(SafePath.Resolve(paths.Instance(relative), "deployment-plan.json"), new JsonObject { ["Provider"] = "Example", ["Instance"] = name, ["NodeName"] = name, ["Role"] = "RealityEntry", ["Server"] = new JsonObject { ["IPv4"] = "192.0.2.10" }, ["Import"] = new JsonObject { ["Status"] = "Completed" } });
                 added.Add(relative);

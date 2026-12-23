@@ -66,7 +66,7 @@ trap 'rm -f "$temporary"' EXIT
 cat > "$temporary" <<EOF
 #!/usr/sbin/nft -f
 
-# Managed by May VPS Deploy.
+# Managed by May VPS Manager.
 table inet filter {}
 flush table inet filter
 delete table inet filter
@@ -118,7 +118,7 @@ elif [[ -n "${VPS_PARAM_DEPLOYMENT_BASELINE:-}" ]]; then
   chmod 0600 "$VPS_PARAM_DEPLOYMENT_BASELINE/firewall-tools.sh"
 fi
 stamp="$(date -u +%Y%m%d-%H%M%S)"
-backup_dir="/root/vps-deploy-backups/${stamp}/nftables"
+backup_dir="/root/may-vps-manager-backups/${stamp}/nftables"
 install -d -m 0700 "$backup_dir"
 if [[ -f "$config" ]]; then cp -a "$config" "$backup_dir/nftables.conf"; fi
 install -o root -g root -m 0755 "$temporary" "$config"

@@ -6,23 +6,23 @@ set -euo pipefail
 
 managed='/etc/ssh/sshd_config.d/00-00-local-access.conf'
 stamp="$(date -u +%Y%m%d-%H%M%S)"
-backup="/root/vps-deploy-backups/${stamp}/ssh-cutover/00-00-local-access.conf"
+backup="/root/may-vps-manager-backups/${stamp}/ssh-cutover/00-00-local-access.conf"
 install -d -m 0700 "$(dirname "$backup")"
 cp -a "$managed" "$backup"
 
-cat > /usr/local/sbin/vps-deploy-ssh-rollback <<EOF
+cat > /usr/local/sbin/may-vps-manager-ssh-rollback <<EOF
 #!/usr/bin/env bash
 set -eu
-if [[ ! -e /run/vps-deploy-ssh-cutover-ok ]]; then
+if [[ ! -e /run/may-vps-manager-ssh-cutover-ok ]]; then
   cp -a '$backup' '$managed'
   sshd -t
   systemctl reload ssh.service 2>/dev/null || systemctl reload sshd.service
 fi
 EOF
-chmod 0700 /usr/local/sbin/vps-deploy-ssh-rollback
-rm -f /run/vps-deploy-ssh-cutover-ok
-systemctl stop vps-deploy-ssh-rollback.timer vps-deploy-ssh-rollback.service 2>/dev/null || true
-systemd-run --unit=vps-deploy-ssh-rollback --on-active=5m /usr/local/sbin/vps-deploy-ssh-rollback >/dev/null
+chmod 0700 /usr/local/sbin/may-vps-manager-ssh-rollback
+rm -f /run/may-vps-manager-ssh-cutover-ok
+systemctl stop may-vps-manager-ssh-rollback.timer may-vps-manager-ssh-rollback.service 2>/dev/null || true
+systemd-run --unit=may-vps-manager-ssh-rollback --on-active=5m /usr/local/sbin/may-vps-manager-ssh-rollback >/dev/null
 
 cat > "$managed" <<EOF
 Port ${VPS_PARAM_SSH_PRIMARY}

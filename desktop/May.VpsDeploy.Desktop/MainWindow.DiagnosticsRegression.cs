@@ -51,7 +51,7 @@ public sealed partial class MainWindow
                 var report = await diagnosticTestRun(plan, default); report["Status"] = "Degraded";
                 report["Segments"] = new JsonArray(new JsonObject { ["Id"] = "Entry.FrontRelay", ["Label"] = "前置 → 中转 · 跨实例长名称", ["Kind"] = "Measured", ["Status"] = "Failed", ["Detail"] = "仅分段管理连接失败，整链业务已通过；需要单独核对。" },
                     new JsonObject { ["Id"] = "Entry.RelayLanding", ["Label"] = "中转 → 落地", ["Kind"] = "RouteOnly", ["Status"] = "RouteAvailable", ["Detail"] = "仅可选路由，不是 UDP 回程或延迟。" });
-                report["Monitor"] = new JsonArray(new JsonObject { ["Instance"] = "合成供应商/合成实例/May-VPS-Deploy", ["Status"] = "在线 · 上报已过期", ["CpuPercent"] = 10.5, ["MemoryUsed"] = 64000, ["ReportAt"] = DateTimeOffset.UtcNow.AddMinutes(-3) });
+                report["Monitor"] = new JsonArray(new JsonObject { ["Instance"] = "合成供应商/合成实例/May-VPS-Manager", ["Status"] = "在线 · 上报已过期", ["CpuPercent"] = 10.5, ["MemoryUsed"] = 64000, ["ReportAt"] = DateTimeOffset.UtcNow.AddMinutes(-3) });
                 DiagnosticHistory.Append(sample.Text("Id"), report);
             }
             finally { plan.Clear(); }

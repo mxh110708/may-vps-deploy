@@ -369,7 +369,7 @@ def target_group_program():
 
 def target_group_service(rule, config, transport):
     prefix = 'may-' + transport.lower() + '-forward-' + rule['Id']
-    return ('# Managed by May VPS Deploy ' + transport + ' forwarding.\n[Unit]\nDescription=May bounded ' + ('multi-target' if rule['TargetGroup']['Version'] == 2 else 'primary standby') + ' forwarding\nBindsTo=' + prefix + '.socket\nAfter=' + prefix + '.socket\n\n[Service]\nType=simple\n' +
+    return ('# Managed by May VPS Manager ' + transport + ' forwarding.\n[Unit]\nDescription=May bounded ' + ('multi-target' if rule['TargetGroup']['Version'] == 2 else 'primary standby') + ' forwarding\nBindsTo=' + prefix + '.socket\nAfter=' + prefix + '.socket\n\n[Service]\nType=simple\n' +
             'LoadCredential=forward-config:' + config + ('\nLoadCredential=proxy-health:/etc/may-' + transport.lower() + '-forward/probe-' + rule['Id'] + '.json' if rule['TargetGroup']['Health']['Type'] == 'Proxy' else '') + '\nExecStart=/usr/bin/python3 -I /etc/may-' + transport.lower() + '-forward/group-worker.py --config %d/forward-config --rule ' + rule['Id'] + ' --transport ' + transport +
             '\nDynamicUser=yes\nRuntimeDirectory=' + prefix + '\nRuntimeDirectoryMode=0750\nNoNewPrivileges=yes\nPrivateTmp=yes\nProtectSystem=strict\nProtectHome=yes\nRestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK\nCapabilityBoundingSet=\nMemoryMax=' + ('160M\nTasksMax=48' if rule['TargetGroup']['Health']['Type'] == 'Proxy' else '96M') + '\nLimitNOFILE=' + ('2048' if transport == 'UDP' else '1024') + '\nTimeoutStopSec=10s\n')
 

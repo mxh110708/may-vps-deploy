@@ -26,7 +26,7 @@ public sealed partial class MainWindow
                 var p = template.Plan.DeepClone().AsObject(); p["Provider"] = "Example"; p["Instance"] = "WireGuardUI-" + i + "-" + Guid.NewGuid().ToString("N")[..6]; p["NodeName"] = "隧道测试 " + i;
                 foreach (var key in new[] { "TcpChain", "WireGuardTunnel", "TcpForwarding", "UdpForwarding", "InboundModel" }) p.Remove(key);
                 p.Put("Import.Status", JsonValue.Create("Completed")); p.Put("Server.IPv4", JsonValue.Create("192.0.2." + (140 + i))); p.Put("Server.IPv6", JsonValue.Create("2001:db8::" + (140 + i)));
-                var relative = p.Text("Provider") + "/" + p.Text("Instance") + "/May-VPS-Deploy"; relatives.Add(relative); plans.Add(p); p.Put("Paths.Archive", JsonValue.Create(paths.Instance(relative)));
+                var relative = p.Text("Provider") + "/" + p.Text("Instance") + "/May-VPS-Manager"; relatives.Add(relative); plans.Add(p); p.Put("Paths.Archive", JsonValue.Create(paths.Instance(relative)));
                 ArchiveStore.WriteJson(SafePath.Resolve(paths.Instance(relative), "deployment-plan.json"), p); ArchiveStore.WriteJson(SafePath.Resolve(paths.Instance(relative), "deployment-state.json"), new JsonObject { ["Engine"] = "dotnet-v1" });
             }
             selectedInstance = relatives[0]; SelectPage("instances"); Require(Find<Button>(shell).Any(b => b.Content as string == "管理隧道"), "实例页缺少隧道入口。");

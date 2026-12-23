@@ -118,7 +118,7 @@ public sealed partial class WorkflowEngine
         if (components.Contains("Firewall")) foreach (var field in FirewallParameters(c.Plan, true)) parameters[field.Key] = field.Value;
         var result = await c.Run("protocol-migration-arm-rollback.sh", parameters, true, 600);
         c.Pending["RemoteBackup"] = RemoteAssets.Marker(result.Output, "BACKUP_DIR"); c.Pending["Phase"] = "Armed"; c.Save();
-        if (!Regex.IsMatch(c.Pending.Text("RemoteBackup"), @"^/root/vps-deploy-backups/[0-9]{8}-[0-9]{6}/protocol-lifecycle$")) throw new OperationException("远端恢复目录异常。", true);
+        if (!Regex.IsMatch(c.Pending.Text("RemoteBackup"), @"^/root/may-vps-manager-backups/[0-9]{8}-[0-9]{6}/protocol-lifecycle$")) throw new OperationException("远端恢复目录异常。", true);
         await using var session = await c.Session();
         if (components.Contains("WireGuardTunnel"))
         {
@@ -372,7 +372,7 @@ public sealed partial class WorkflowEngine
     }
     private async Task VerifyRemoteArchive(Context c, string file, string expected)
     {
-        if (!Regex.IsMatch(file, @"^/root/(?:vps-deploy-backups/[0-9]{8}-[0-9]{6}/protocol-lifecycle/protocol-files\.tar\.gz|komari-controller-[0-9]{8}-[0-9]{6}\.tar\.gz)$") || !Regex.IsMatch(expected, "^[0-9a-f]{64}$")) throw new OperationException("归档身份或摘要无效。");
+        if (!Regex.IsMatch(file, @"^/root/(?:may-vps-manager-backups/[0-9]{8}-[0-9]{6}/protocol-lifecycle/protocol-files\.tar\.gz|komari-controller-[0-9]{8}-[0-9]{6}\.tar\.gz)$") || !Regex.IsMatch(expected, "^[0-9a-f]{64}$")) throw new OperationException("归档身份或摘要无效。");
         await using var session = await c.Session(); var result = await session.RunAsync("sha256sum -- '" + file + "'", TimeSpan.FromSeconds(120), c.Cancellation); result.RequireSuccess("远端归档摘要无法读取。");
         if (result.Output.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.ToLowerInvariant() != expected) throw new OperationException("本地与远端归档摘要不一致，已停止。");
     }
@@ -568,7 +568,7 @@ public sealed partial class WorkflowEngine
     {
         if (c.Request.Options.Text("Scope") != "Protocol") throw new OperationException("监控恢复请使用对应监控组件入口。");
         var backup = c.Request.Options.Text("Backup");
-        if (!Regex.IsMatch(backup, @"^/root/vps-deploy-backups/[0-9]{8}-[0-9]{6}/protocol-lifecycle$")) throw new OperationException("恢复路径不是受管归档。");
+        if (!Regex.IsMatch(backup, @"^/root/may-vps-manager-backups/[0-9]{8}-[0-9]{6}/protocol-lifecycle$")) throw new OperationException("恢复路径不是受管归档。");
         if (c.Request.Options.Text("RestoreMode") is not ("ConfigOnly" or "Full")) throw new OperationException("请选择配置恢复或完整协议恢复。");
         // The restore metadata must match the backup actually created by this engine.
         var metadata = store.Paths.Instance(c.Request.InstanceRelativePath);

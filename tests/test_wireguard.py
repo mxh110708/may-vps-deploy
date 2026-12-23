@@ -95,7 +95,7 @@ class WireGuardTests(unittest.TestCase):
     @unittest.skipUnless(sys.platform == 'linux', 'Linux host filesystem semantics required')
     def test_recovery_rejects_unowned_and_altered_files(self):
         with tempfile.TemporaryDirectory() as directory:
-            host = space['WireGuardHost'](root=Path(directory)); backup = Path('/root/vps-deploy-backups/20261030-120000/protocol-lifecycle'); local = host.path(str(backup)); local.mkdir(parents=True)
+            host = space['WireGuardHost'](root=Path(directory)); backup = Path('/root/may-vps-manager-backups/20261030-120000/protocol-lifecycle'); local = host.path(str(backup)); local.mkdir(parents=True)
             journal = {'Version': 1, 'Original': {'Files': {}, 'Table': None}, 'OriginalUnits': {}, 'Applied': {'Files': {space['WG_KEY']: 'f'*64}, 'Table': None}}
             host.write_journal(local, journal); key = host.path(space['WG_KEY']); key.parent.mkdir(parents=True); key.write_text('unreviewed edit')
             with patch.dict(space, {'wg_links': lambda: []}), self.assertRaises(ValueError): host.rollback_check(backup)
@@ -105,7 +105,7 @@ class WireGuardTests(unittest.TestCase):
     @unittest.skipUnless(sys.platform == 'linux', 'Linux host filesystem semantics required')
     def test_snapshot_tar_cannot_substitute_private_key(self):
         with tempfile.TemporaryDirectory() as directory:
-            host = space['WireGuardHost'](root=Path(directory)); backup = Path('/root/vps-deploy-backups/20261030-120000/protocol-lifecycle'); local = host.path(str(backup)); local.mkdir(parents=True)
+            host = space['WireGuardHost'](root=Path(directory)); backup = Path('/root/may-vps-manager-backups/20261030-120000/protocol-lifecycle'); local = host.path(str(backup)); local.mkdir(parents=True)
             path = space['WG_KEY']; key = host.path(path); key.parent.mkdir(parents=True); key.write_text('original key')
             journal = {'Version': 1, 'Original': {'Files': {path: space['digest']('original key')}, 'Table': None}, 'OriginalUnits': {}}
             host.write_journal(local, journal)
@@ -116,7 +116,7 @@ class WireGuardTests(unittest.TestCase):
     @unittest.skipUnless(sys.platform == 'linux', 'Linux host filesystem semantics required')
     def test_removal_compensation_recreates_private_directory_before_tar(self):
         with tempfile.TemporaryDirectory() as directory:
-            host = space['WireGuardHost'](root=Path(directory)); backup = Path('/root/vps-deploy-backups/20261030-120000/protocol-lifecycle'); local = host.path(str(backup)); local.mkdir(parents=True)
+            host = space['WireGuardHost'](root=Path(directory)); backup = Path('/root/may-vps-manager-backups/20261030-120000/protocol-lifecycle'); local = host.path(str(backup)); local.mkdir(parents=True)
             path = space['WG_KEY']; payload = b'original test-only key'
             journal = {'Version': 1, 'Original': {'Files': {path: space['digest'](payload)}, 'Table': None}, 'OriginalUnits': {}, 'Applied': {'Files': {path: None}, 'Table': None}}
             host.write_journal(local, journal)

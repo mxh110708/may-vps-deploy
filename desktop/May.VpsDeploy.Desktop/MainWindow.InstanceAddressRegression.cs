@@ -20,7 +20,7 @@ public sealed partial class MainWindow
         }
         var plan = DeploymentPlans.Create(new JsonObject { ["Provider"] = "Synthetic", ["Instance"] = "Round39Address", ["NodeName"] = "换址界面合成实例", ["Role"] = "RealityEntry", ["RealityTarget"] = "example.com", ["IPv4"] = "192.0.2.60", ["SshPort"] = 22, ["BandwidthMbps"] = 100 }, ArchiveStore.ReadJson(paths.Resolve("config/versions.json")), paths, false);
         plan.Put("Import.Status", JsonValue.Create("Completed"));
-        var relative = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy"; var directory = paths.Instance(relative);
+        var relative = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager"; var directory = paths.Instance(relative);
         ArchiveStore.WriteJson(SafePath.Resolve(directory, "deployment-plan.json"), plan);
         ArchiveStore.WriteJson(SafePath.Resolve(directory, "deployment-state.json"), new JsonObject { ["Engine"] = "dotnet-v1", ["CurrentManagementPort"] = plan.Number("Ports.SshPrimary") });
         store.WriteSecret(SafePath.Resolve(directory, "secrets.dotnet.private.json"), new JsonObject());

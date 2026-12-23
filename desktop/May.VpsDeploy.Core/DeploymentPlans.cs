@@ -15,7 +15,7 @@ public static class DeploymentPlans
     public static JsonObject Create(JsonObject form, JsonObject versions, AppPaths paths, bool existing)
     {
         var provider = AppPaths.Segment(form.Text("Provider")); var instance = AppPaths.Segment(form.Text("Instance"));
-        var relative = provider + "/" + instance + "/May-VPS-Deploy";
+        var relative = provider + "/" + instance + "/May-VPS-Manager";
         var bootstrap = form.Number("SshPort", 22);
         var primary = existing || bootstrap >= 1024 ? bootstrap : RandomNumberGenerator.GetInt32(20000, 30000);
         var rescue = existing ? primary : RandomNumberGenerator.GetInt32(30000, 40000);

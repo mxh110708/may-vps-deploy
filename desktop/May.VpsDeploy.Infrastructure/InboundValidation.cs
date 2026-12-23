@@ -8,7 +8,7 @@ public sealed class InboundValidation(ArchiveStore store, IClientRouteDiagnostic
 {
     public async Task<JsonObject> ValidateAsync(JsonObject plan, JsonObject model, JsonObject credentials, string[] ids, string directory, IProgress<string> progress, CancellationToken ct)
     {
-        var instance = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy"; var items = new JsonArray();
+        var instance = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager"; var items = new JsonArray();
         var checkedPorts = new Dictionary<(string Id, string Family), int[]>();
         foreach (var node in InboundRendering.Nodes(store, instance, plan, model, credentials).Where(n => ids.Contains(n.Text("InboundOrigin.InboundId"))))
         {

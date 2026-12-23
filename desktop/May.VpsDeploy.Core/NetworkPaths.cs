@@ -47,7 +47,7 @@ public static partial class NetworkTuning
         if (relative == currentInstance) throw new OperationException("中转落地不能选择当前实例自身。");
         var directory = store.Paths.Instance(relative);
         var peer = ArchiveStore.ReadJson(SafePath.Resolve(directory, "deployment-plan.json"));
-        if (relative != peer.Text("Provider") + "/" + peer.Text("Instance") + "/May-VPS-Deploy" || !InstanceLifecycle.Read(store, relative, peer).Managed || InstanceLifecycle.Read(store, relative, peer).NeedsRecovery || peer.Text("Server.IPv4") == plan.Text("Server.IPv4"))
+        if (relative != peer.Text("Provider") + "/" + peer.Text("Instance") + "/May-VPS-Manager" || !InstanceLifecycle.Read(store, relative, peer).Managed || InstanceLifecycle.Read(store, relative, peer).NeedsRecovery || peer.Text("Server.IPv4") == plan.Text("Server.IPv4"))
             throw new OperationException("落地实例身份或受管状态变化，请先核对归档。");
         var secretFile = SafePath.Resolve(directory, "secrets.dotnet.private.json");
         var peerSecrets = File.Exists(secretFile) ? store.ReadSecret(secretFile) : ArchiveStore.ReadJson(SafePath.Resolve(directory, "deployment-secrets.private.json"));

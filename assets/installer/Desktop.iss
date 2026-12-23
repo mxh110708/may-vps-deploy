@@ -8,7 +8,7 @@
   #error OutputPath is required
 #endif
 #ifndef OutputName
-  #define OutputName "may-vps-deploy-v" + AppVersion + "-windows-amd64-setup"
+  #define OutputName "may-vps-manager-v" + AppVersion + "-windows-amd64-setup"
 #endif
 #ifndef IsTestBuild
   #define IsTestBuild "0"
@@ -16,14 +16,14 @@
 
 [Setup]
 ; Independent May installation; the old application is not upgraded or uninstalled.
-AppId=may-vps-deploy-desktop
-AppName=May VPS Deploy
+AppId=may-vps-manager-desktop
+AppName=May VPS Manager
 AppVersion={#AppVersion}
 AppPublisher=May
-AppPublisherURL=https://github.com/mxh110708/may-vps-deploy
-AppSupportURL=https://github.com/mxh110708/may-vps-deploy/issues
-DefaultDirName=C:\Programs\May VPS Deploy
-DefaultGroupName=May VPS Deploy
+AppPublisherURL=https://github.com/mxh110708/may-vps-manager
+AppSupportURL=https://github.com/mxh110708/may-vps-manager/issues
+DefaultDirName=C:\Programs\May VPS Manager
+DefaultGroupName=May VPS Manager
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os
@@ -31,10 +31,10 @@ MinVersion=10.0.19041
 OutputDir={#OutputPath}
 OutputBaseFilename={#OutputName}
 SetupIconFile={#BundleRoot}\assets\gui\app.ico
-UninstallDisplayIcon={app}\May-VPS-Deploy.exe
-UninstallDisplayName=May VPS Deploy
-AppMutex=Local\may-vps-deploy-desktop
-SetupMutex=Local\may-vps-deploy-setup
+UninstallDisplayIcon={app}\May-VPS-Manager.exe
+UninstallDisplayName=May VPS Manager
+AppMutex=Local\may-vps-manager-desktop
+SetupMutex=Local\may-vps-manager-setup
 WizardStyle=modern dynamic
 WizardSizePercent=100
 Compression=lzma2/normal
@@ -65,13 +65,13 @@ Source: "{#BundleRoot}\application-files.json"; DestName: "new-application-files
 
 [Icons]
 #if IsTestBuild == "0"
-Name: "{autoprograms}\May VPS Deploy"; Filename: "{app}\May-VPS-Deploy.exe"; AppUserModelID: "May.VPSDeploy.Desktop"
-Name: "{autodesktop}\May VPS Deploy"; Filename: "{app}\May-VPS-Deploy.exe"; Tasks: desktopicon; AppUserModelID: "May.VPSDeploy.Desktop"
+Name: "{autoprograms}\May VPS Manager"; Filename: "{app}\May-VPS-Manager.exe"; AppUserModelID: "May.VPSManager.Desktop"
+Name: "{autodesktop}\May VPS Manager"; Filename: "{app}\May-VPS-Manager.exe"; Tasks: desktopicon; AppUserModelID: "May.VPSManager.Desktop"
 #endif
 
 [Run]
 #if IsTestBuild == "0"
-Filename: "{app}\May-VPS-Deploy.exe"; Description: "启动 May VPS Deploy"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\May-VPS-Manager.exe"; Description: "启动 May VPS Manager"; Flags: nowait postinstall skipifsilent
 #endif
 
 [Code]
@@ -152,7 +152,7 @@ begin
   end else begin
     Form := CreateCustomForm(ScaleX(440), ScaleY(245), False, False);
     try
-      Form.Caption := '卸载 May VPS Deploy';
+      Form.Caption := '卸载 May VPS Manager';
       LabelText := TNewStaticText.Create(Form); LabelText.Parent := Form;
       LabelText.Left := ScaleX(24); LabelText.Top := ScaleY(20); LabelText.Caption := '选择如何处理这台电脑上的应用数据';
       Keep := TNewRadioButton.Create(Form); Keep.Parent := Form;
@@ -160,11 +160,11 @@ begin
       Keep.Caption := '保留私人归档和本地配置'; Keep.Checked := True;
       Remove := TNewRadioButton.Create(Form); Remove.Parent := Form;
       Remove.SetBounds(ScaleX(24), ScaleY(94), ScaleX(390), ScaleY(24));
-      Remove.Caption := '彻底删除应用及本地数据';
+      Remove.Caption := '删除应用及安装目录内的本地数据';
       LabelText := TNewStaticText.Create(Form); LabelText.Parent := Form;
       LabelText.SetBounds(ScaleX(24), ScaleY(132), ScaleX(392), ScaleY(52));
       LabelText.AutoSize := False; LabelText.WordWrap := True;
-      LabelText.Caption := '彻底删除应用安装目录及本应用的私人归档目录，包含归档、密钥、配置、日志和缓存。';
+      LabelText.Caption := '清空安装目录及其中的文件。外部私人归档和归档定位记录始终保留。';
       Proceed := TNewButton.Create(Form); Proceed.Parent := Form;
       Proceed.SetBounds(ScaleX(230), ScaleY(204), ScaleX(88), ScaleY(28));
       Proceed.Caption := '继续卸载'; Proceed.ModalResult := mrOk; Proceed.Default := True;
@@ -203,7 +203,8 @@ begin
     Result := '请选择独立的应用安装目录。安装包不覆盖 Git 开发或使用副本。';
     exit;
   end;
-  if (FileExists(ExpandConstant('{app}\May-VPS-Deploy.exe')) or
+  if (FileExists(ExpandConstant('{app}\May-VPS-Manager.exe')) or
+      FileExists(ExpandConstant('{app}\May-VPS-Deploy.exe')) or
       FileExists(ExpandConstant('{app}\MXH-VPS-Deploy.exe'))) and
      not FileExists(ExpandConstant('{app}\installation.json')) then begin
     Result := '此目录包含便携版或未受管文件。请选择独立安装目录，以保留原文件。';
@@ -221,7 +222,7 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
     SaveStringToFile(ExpandConstant('{app}\installation.json'),
-      '{"schema_version":1,"type":"installed","app_id":"may-vps-deploy-desktop","version":"{#AppVersion}"}', False);
+      '{"schema_version":1,"type":"installed","app_id":"may-vps-manager-desktop","version":"{#AppVersion}"}', False);
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

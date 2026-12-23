@@ -18,7 +18,7 @@ internal sealed partial class BoundaryTests
             foreach (var action in new[] { "Check", "Install", "Upgrade", "Backup", "Enable", "Disable", "Remove" }) { MayMonitorLifecycle.Validate(Options(action, role)); Check(true, "valid May operation rejected"); }
         foreach (var bad in new[] { Options("ConfigureRead", "Agent"), Options("Restore"), Options("Upgrade", "Komari"), Options("Unknown") }) Refuses(() => MayMonitorLifecycle.Validate(bad), "unknown May action/scope accepted");
         var themeOptions=Options("ConfigureTheme");themeOptions["Configuration"]!["ThemeLockSha256"]=new string('a',64);MayMonitorLifecycle.Validate(themeOptions);
-        Check(MayMonitorLifecycle.Summary(new(OperationKind.MayMonitor,"Example/Theme/May-VPS-Deploy",themeOptions)).Contains(new string('a',64)),"reviewed theme digest omitted from concrete review");
+        Check(MayMonitorLifecycle.Summary(new(OperationKind.MayMonitor,"Example/Theme/May-VPS-Manager",themeOptions)).Contains(new string('a',64)),"reviewed theme digest omitted from concrete review");
         themeOptions["Role"]="Agent";Refuses(()=>MayMonitorLifecycle.Validate(themeOptions),"agent accepted static-theme configuration");
         themeOptions["Role"]="Server";themeOptions["Configuration"]!["ThemeLockSha256"]="../outside";Refuses(()=>MayMonitorLifecycle.Validate(themeOptions),"theme path accepted as a digest");
         var invalid = Options("Install", "Agent"); invalid["Configuration"]!["Endpoint"] = "http://public.example/"; Refuses(() => MayMonitorLifecycle.Validate(invalid), "insecure public agent endpoint accepted");

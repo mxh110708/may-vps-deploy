@@ -41,8 +41,8 @@ class TransactionTests(unittest.TestCase):
         source = (ROOT / 'assets' / 'remote' / name).read_text(encoding='utf-8')
         if prefix_only:
             source = source.split('stamp="$(date', 1)[0] + "\nprintf 'GUARD_PASSED\\n'\n"
-        source = source.replace('/var/lib/may-vps-deploy', shell_path(self.state))
-        source = source.replace('/root/vps-deploy-backups', shell_path(self.root / 'backups'))
+        source = source.replace('/var/lib/may-vps-manager', shell_path(self.state))
+        source = source.replace('/root/may-vps-manager-backups', shell_path(self.root / 'backups'))
         source = source.replace('/etc/systemd/system', shell_path(self.root / 'units'))
         source = source.replace('/usr/local/libexec', shell_path(self.root / 'helpers'))
         preamble = r'''
@@ -180,7 +180,7 @@ systemctl() {
 
     def mutation(self, *, expired=False, changed_owner=False):
         source=(ROOT/'assets/remote/maintenance-mutation-guard.sh').read_text()
-        source=source.replace('/var/lib/may-vps-deploy',shell_path(self.state)).replace('/root/vps-deploy-backups',shell_path(self.root/'backups'))
+        source=source.replace('/var/lib/may-vps-manager',shell_path(self.state)).replace('/root/may-vps-manager-backups',shell_path(self.root/'backups'))
         (self.backup/'deadline-epoch').write_text(str(int(time.time())+(-30 if expired else 300)))
         if changed_owner:
             self.owner.write_text('different-owner')
@@ -213,7 +213,7 @@ class MaintenanceRuntimeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='maintenance-runtime-', dir=ROOT / '.tmp') as folder:
             root = Path(folder)
             source = (ROOT / 'assets' / 'remote' / name).read_text(encoding='utf-8')
-            for prefix in ('/usr/local', '/etc', '/proc', '/root/vps-deploy-backups'):
+            for prefix in ('/usr/local', '/etc', '/proc', '/root/may-vps-manager-backups'):
                 source = source.replace(prefix, shell_path(root) + prefix)
             binary = root / 'usr/local/bin/sing-box-anytls'
             binary.parent.mkdir(parents=True)
@@ -228,7 +228,7 @@ class MaintenanceRuntimeTests(unittest.TestCase):
                 os.link(binary, proc)
             else:
                 proc.write_text('old binary', encoding='utf-8')
-            backup = root / 'root/vps-deploy-backups/20260910-010101/protocol-lifecycle'
+            backup = root / 'root/may-vps-manager-backups/20260910-010101/protocol-lifecycle'
             backup.mkdir(parents=True)
             (backup / 'protocol-files.tar.gz').touch()
             rollback = root / 'usr/local/libexec/mxh-protocol-migration-rollback'

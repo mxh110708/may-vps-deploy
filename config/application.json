@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "0.9.45",
+  "version": "1.0.0",
   "channel": "stable",
-  "repository": "mxh110708/may-vps-deploy"
+  "repository": "mxh110708/may-vps-manager"
 }

@@ -2,7 +2,7 @@
 set -euo pipefail
 : "${VPS_PARAM_TRANSACTION_ID:?}"
 [[ "$VPS_PARAM_TRANSACTION_ID" =~ ^[a-f0-9]{32}$ ]]
-baseline="/root/vps-deploy-transaction-baselines/$VPS_PARAM_TRANSACTION_ID"
+baseline="/root/may-vps-manager-transaction-baselines/$VPS_PARAM_TRANSACTION_ID"
 phase=None
 if [[ -e "$baseline" || -L "$baseline" ]]; then
   [[ ! -L "$baseline" && "$(readlink -f "$baseline")" == "$baseline" ]]

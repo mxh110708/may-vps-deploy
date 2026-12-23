@@ -24,7 +24,7 @@ public sealed partial class MainWindow
             var choice=Find<ComboBox>(dialog).Single(c=>c.Tag as string=="Certificates.Action");await RegressionSelect(choice,choice.Items.Cast<ComboBoxItem>().ToList().FindIndex(i=>i.Tag as string==value));await Task.Delay(50);
         }
         var plan=store.ListInstances().First().Plan.DeepClone().AsObject();plan["Instance"]="Certificate33-"+Guid.NewGuid().ToString("N")[..8];plan.Put("Import.Status",JsonValue.Create("Completed"));plan.Remove("InboundModel");
-        var relative=plan.Text("Provider")+"/"+plan.Text("Instance")+"/May-VPS-Deploy";var directory=paths.Instance(relative); Directory.CreateDirectory(directory);
+        var relative=plan.Text("Provider")+"/"+plan.Text("Instance")+"/May-VPS-Manager";var directory=paths.Instance(relative); Directory.CreateDirectory(directory);
         var state=new JsonObject{["SchemaVersion"]=1,["Engine"]="dotnet-v1"};var planFile=SafePath.Resolve(directory,"deployment-plan.json");var stateFile=SafePath.Resolve(directory,"deployment-state.json");var secretsFile=SafePath.Resolve(directory,"secrets.dotnet.private.json");
         ArchiveStore.WriteJson(planFile,plan);ArchiveStore.WriteJson(stateFile,state);store.WriteSecret(secretsFile,new JsonObject());
         var token=SafePath.Resolve(directory,"cf.private.txt");File.WriteAllText(token,new string('x',40)); var previous=selectedInstance;Task? pending=null;

@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-May VPS Deploy uses a WinUI 3 Windows desktop frontend and a cross-platform .NET operations core for Debian 12/13 amd64 targets. `desktop/` contains Core, Infrastructure, Windows adapters, Desktop and behavior tests. Core must not reference Windows APIs, WinUI, WPF or PowerShell. Infrastructure connects using SSH.NET; Windows adapters own DPAPI, key-copy ACLs and installer updates. `Start-VPSDeploy.ps1` and `src/` retain the mature legacy CLI. `assets/remote/` contains Bash operations; `scripts/` contains specialized Python configuration helpers. Public templates, pinned versions and client assets remain under `templates/client/`, `config/` and `vendor/test-cores/`.
+May VPS Manager uses a WinUI 3 Windows desktop frontend and a cross-platform .NET operations core for Debian 12/13 amd64 targets. `desktop/` contains Core, Infrastructure, Windows adapters, Desktop and behavior tests. Core must not reference Windows APIs, WinUI, WPF or PowerShell. Infrastructure connects using SSH.NET; Windows adapters own DPAPI, key-copy ACLs and installer updates. `Start-VPSDeploy.ps1` and `src/` retain the mature legacy CLI. `assets/remote/` contains Bash operations; `scripts/` contains specialized Python configuration helpers. Public templates, pinned versions and client assets remain under `templates/client/`, `config/` and `vendor/test-cores/`.
 
 The old WPF shell and bridge are historical source and regression references. The new desktop EXE never loads them; `Start-VPSDeploy.cmd` must not fall back to that driver. Desktop navigation uses forms, selected instances, client schemes and task outcomes; do not add CLI menu input or a legacy archive import UI.
 

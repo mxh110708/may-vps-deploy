@@ -234,7 +234,7 @@ public static class OperationPolicy
             TunnelAccess.NormalizeUrl(request.Options.Text("PublicUrl"));
         }
         var names = request.InstanceRelativePath.Split('/');
-        if (names.Length != 3 || names[2] != "May-VPS-Deploy" || names[0] != AppPaths.Segment(names[0]) || names[1] != AppPaths.Segment(names[1])) throw new OperationException("实例归档路径无效。");
+        if (names.Length != 3 || names[2] != "May-VPS-Manager" || names[0] != AppPaths.Segment(names[0]) || names[1] != AppPaths.Segment(names[1])) throw new OperationException("实例归档路径无效。");
         if (request.Kind == OperationKind.ProtocolState && request.Options.Text("Action") is not ("Enable" or "Disable" or "Switch" or "Uninstall")) throw new OperationException("未知协议操作。");
         if (request.Kind is OperationKind.Upgrade or OperationKind.Restore or OperationKind.Komari or OperationKind.Decommission)
         {

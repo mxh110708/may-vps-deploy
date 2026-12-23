@@ -41,7 +41,7 @@ public sealed partial class WorkflowEngine
             {
                 if (!connection.Bindings.TryGetValue(nodeRelative!, out var id)) throw new OperationException("试用实例没有明确的只读 UUID 绑定。");
                 var nodeDirectory = store.Paths.Instance(nodeRelative!); var nodePlan = ArchiveStore.ReadJson(SafePath.Resolve(nodeDirectory, "deployment-plan.json")); var nodeState = MayMonitorAccess.State(store, nodeRelative!);
-                if (nodeRelative != nodePlan.Text("Provider") + "/" + nodePlan.Text("Instance") + "/May-VPS-Deploy") throw new OperationException("试用实例与归档身份不一致，未连接该节点。");
+                if (nodeRelative != nodePlan.Text("Provider") + "/" + nodePlan.Text("Instance") + "/May-VPS-Manager") throw new OperationException("试用实例与归档身份不一致，未连接该节点。");
                 if (!InstanceLifecycle.Read(store, nodeRelative!, nodePlan).Managed || InstanceLifecycle.Read(store, nodeRelative!, nodePlan).NeedsRecovery) throw new OperationException("试用实例未完成纳管或存在待恢复事务。");
                 if (!nodeState.Flag("MayMonitorAgent.Installed") || !nodeState.Flag("MayMonitorAgent.Active")) throw new OperationException("试用实例的 May Agent 尚未安装或运行。");
                 var nodeSecrets = store.ReadSecret(SafePath.Resolve(nodeDirectory, "secrets.dotnet.private.json"));

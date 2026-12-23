@@ -234,7 +234,7 @@ curl(){ while (($#));do if [[ "$1" == --output ]];then cp "$TEST_ARCHIVE" "$2";r
 
 
 def rollback_snapshot(root, binary, config):
-    backup=root/'root/vps-deploy-backups/20000101-000000/protocol-lifecycle';backup.mkdir(parents=True)
+    backup=root/'root/may-vps-manager-backups/20000101-000000/protocol-lifecycle';backup.mkdir(parents=True)
     (backup/'components').write_text('Protocols')
     for role in ('RealityEntry','AnyTlsEntry','ShadowsocksLanding'):
         for field in ('installed','enabled','active'):
@@ -257,7 +257,7 @@ systemctl(){ case "$1" in is-active|is-enabled) return 1;; *) return 0;; esac; }
 nginx(){ return 0; }
 tar(){ local args=();while (($#));do if [[ "$1" == -C && "$2" == / ]];then args+=(-C "$TEST_ROOT");shift 2;else args+=("$1");shift;fi;done;command tar "${args[@]}"; }
 '''
-    (root/'var/lib/may-vps-deploy').mkdir(exist_ok=True)
+    (root/'var/lib/may-vps-manager').mkdir(exist_ok=True)
     env=dict(os.environ,TEST_ROOT=str(root))
     result=subprocess.run(['/bin/bash','-s','--',str(backup)],input=preamble+source,text=True,capture_output=True,timeout=30,env=env)
     assert result.returncode==0,result.stderr
@@ -433,7 +433,7 @@ def main():
             command([installed, 'check', '-c', server_path])
             assert catalog['sing_box']['version'] in command([installed, 'version'])
             exercise_both(installed, mihomo)
-            backup = list((root / 'root/vps-deploy-backups').glob('*/sing-box-install/sing-box'))[-1]
+            backup = list((root / 'root/may-vps-manager-backups').glob('*/sing-box-install/sing-box'))[-1]
             assert hashlib.sha256(backup.read_bytes()).digest() == hashlib.sha256(before).digest()
             project_rollback(root,snapshot)
             assert old_entry['version'] in command([installed,'version'])

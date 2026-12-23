@@ -20,7 +20,7 @@ mapfile -t ssh_ports < <(printf '%s\n' \
 (( ${#ssh_ports[@]} >= 2 )) || { echo 'At least two unique SSH ports are required.' >&2; exit 1; }
 
 stamp="$(date -u +%Y%m%d-%H%M%S)"
-backup_dir="/root/vps-deploy-backups/${stamp}/ssh"
+backup_dir="/root/may-vps-manager-backups/${stamp}/ssh"
 managed='/etc/ssh/sshd_config.d/00-00-local-access.conf'
 install -d -m 0700 "$backup_dir"
 install -d -m 0755 /etc/ssh/sshd_config.d

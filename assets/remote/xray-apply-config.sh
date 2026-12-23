@@ -8,7 +8,7 @@ backup_port="${VPS_PARAM_BACKUP_PORT:-}"
 
 config='/usr/local/etc/xray/config.json'
 stamp="$(date -u +%Y%m%d-%H%M%S)"
-backup_dir="/root/vps-deploy-backups/${stamp}/xray"
+backup_dir="/root/may-vps-manager-backups/${stamp}/xray"
 install -d -m 0700 "$backup_dir"
 if [[ -f "$config" ]]; then cp -a "$config" "$backup_dir/config.json"; fi
 

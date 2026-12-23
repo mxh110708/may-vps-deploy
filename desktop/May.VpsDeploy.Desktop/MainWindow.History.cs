@@ -32,7 +32,7 @@ public sealed partial class MainWindow
             var outcome = (TaskOutcome)record.Number("Outcome"); var kind = KindLabel((OperationKind)record.Number("Kind"));
             var texts = new StackPanel { Spacing = 8 };
             texts.Children.Add(Text(kind + " · " + OutcomeLabel(outcome), 18));
-            var instance = record.Text("InstanceRelativePath").Replace("/May-VPS-Deploy", ""); if (instance != "") texts.Children.Add(Text(instance, 14));
+            var instance = record.Text("InstanceRelativePath").Replace("/May-VPS-Manager", ""); if (instance != "") texts.Children.Add(Text(instance, 14));
             if (record.Text("TargetLabel") != "") texts.Children.Add(Text(record.Text("TargetLabel"), 14));
             texts.Children.Add(Text(LocalTime(record.Text("StartedAt")) + (record.Text("Stage") == "" ? "" : " · " + StageLabel(record.Text("Stage"))), 13, true));
             if (record.Text("SafeError") != "") texts.Children.Add(Text(record.Text("SafeError"), 14));
@@ -48,7 +48,7 @@ public sealed partial class MainWindow
         {
             var record = new TaskHistory(store).Read().SingleOrDefault(r => r.Text("Id") == review.RecordId) ?? throw new OperationException("该记录已不存在，请重新选择。");
             content.Children.Add(Card(Column(Text(KindLabel((OperationKind)record.Number("Kind")) + " · " + OutcomeLabel((TaskOutcome)record.Number("Outcome")), 16),
-                Text(record.Text("InstanceRelativePath").Replace("/May-VPS-Deploy", ""), 14), Text(LocalTime(record.Text("StartedAt")), 14, true))));
+                Text(record.Text("InstanceRelativePath").Replace("/May-VPS-Manager", ""), 14), Text(LocalTime(record.Text("StartedAt")), 14, true))));
         }
         content.Children.Add(Text("仅清理记录列表。实例归档、配置方案、备份和未完成事务的恢复材料会保留；服务器状态不受影响。", 14, true));
         return OperationDialog(review.RecordId == null ? "清空任务记录" : "删除任务记录", content, review.RecordId == null ? "清空记录" : "删除记录");

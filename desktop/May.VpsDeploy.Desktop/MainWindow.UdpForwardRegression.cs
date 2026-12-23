@@ -29,7 +29,7 @@ public sealed partial class MainWindow
         }
         var previous = selectedInstance; var template = store.ListInstances().First(); var plan = template.Plan.DeepClone().AsObject();
         plan["Provider"] = "Example"; plan["Instance"] = "Round9-" + Guid.NewGuid().ToString("N")[..8]; plan.Remove("UdpForwarding");
-        var relative = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Deploy"; var directory = paths.Instance(relative); plan.Put("Paths.Archive", JsonValue.Create(directory));
+        var relative = plan.Text("Provider") + "/" + plan.Text("Instance") + "/May-VPS-Manager"; var directory = paths.Instance(relative); plan.Put("Paths.Archive", JsonValue.Create(directory));
         var state = InstanceState(template.RelativePath).DeepClone().AsObject(); state.Remove("UdpForwarding");
         var file = SafePath.Resolve(directory, "deployment-plan.json"); ArchiveStore.WriteJson(file, plan); ArchiveStore.WriteJson(SafePath.Resolve(directory, "deployment-state.json"), state); store.WriteSecret(SafePath.Resolve(directory, "secrets.dotnet.private.json"), new JsonObject());
         var history = new TaskHistory(store).Read().Count; Task? pending = null; JsonObject? proxyScheme = null; var initial = ClientSchemes.SourceFingerprint(file); var originalSize = AppWindow.Size;

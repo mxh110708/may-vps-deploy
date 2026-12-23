@@ -1,16 +1,20 @@
-# May VPS Deploy
+# May VPS Manager
 
 面向 Debian 和 Ubuntu VPS 的 Windows 部署与维护工具。通过 WinUI 3 桌面界面管理实例、代理服务、跨实例线路、客户端配置及 May Monitor，把审阅、实际验收、私人归档和失败恢复放进同一操作流程。
 
-[English](README.en.md) · [下载发行版](https://github.com/mxh110708/may-vps-deploy/releases/latest) · [使用手册](docs/USER-GUIDE.zh-CN.md) · [文档目录](docs/README.md) · [整体改造计划](docs/DEPLOY-PRODUCT-PLAN.zh-CN.md)
+[English](README.en.md) · [下载发行版](https://github.com/mxh110708/may-vps-manager/releases/latest) · [使用手册](docs/USER-GUIDE.zh-CN.md) · [文档目录](docs/README.md) · [整体改造计划](docs/DEPLOY-PRODUCT-PLAN.zh-CN.md)
 
-v0.9.45 新增[使用者与授权](docs/LOCAL-ACCESS.zh-CN.md)和[可选 nftables 转发、Ubuntu 与 ARM64 部署验收](docs/NETWORK-EXTENSIONS.zh-CN.md)。[验收记录](docs/DEPLOY-S3-S8-ACCEPTANCE.zh-CN.md)列出支持范围、实测数据和未完成项。
+v1.0.0 新增[使用者与授权](docs/LOCAL-ACCESS.zh-CN.md)和[可选 nftables 转发、Ubuntu 与 ARM64 部署验收](docs/NETWORK-EXTENSIONS.zh-CN.md)。[验收记录](docs/DEPLOY-S3-S8-ACCEPTANCE.zh-CN.md)列出支持范围、实测数据和未完成项。
+
+## 从 May VPS Deploy 迁移
+
+1.0.0 使用新应用标识。请安装或解压到独立的新目录，先保留旧程序和私人归档。不要用第三方卸载工具清理旧目录。新版本不会自动认领旧数据。升级 Manager 时保持程序路径不变。详见[私人归档与恢复](docs/USER-GUIDE.zh-CN.md#私人归档与恢复)。
 
 ## 适用范围
 
 正式桌面控制端为 Windows 10 2004 及以上／Windows 11 amd64；支持 Debian 12／13 amd64、Debian 12／13 ARM64 固定组件及 Ubuntu 24.04 LTS amd64。预编译 BBR 内核仅限 Debian amd64。安装版自带 .NET、WinUI 及专用配置转换运行时，日常使用不需要另外安装 PowerShell、Python 或 .NET SDK。其他系统、架构与自定义服务器布局需要独立验证。
 
-当前发行版为 [v0.9.45](https://github.com/mxh110708/may-vps-deploy/releases/tag/v0.9.45)，内置 [sing-box 1.14.8 与 May Core 1.14.8-may.1](docs/UPSTREAM-SING-BOX-1.14.8-2026-12-10.zh-CN.md)。更新 Deploy 不会自动更新已部署的服务或重载本机代理。
+当前发行版为 [v1.0.0](https://github.com/mxh110708/may-vps-manager/releases/tag/v1.0.0)，内置 [sing-box 1.14.8 与 May Core 1.14.8-may.1](docs/UPSTREAM-SING-BOX-1.14.8-2026-12-10.zh-CN.md)。更新 Deploy 不会自动更新已部署的服务或重载本机代理。
 
 ## 从任务开始
 
@@ -43,7 +47,7 @@ Hysteria2 的部署与验收不代表 TCP 转发支持 QUIC。TUIC 与限定 UDP
 ## 安装与首次部署
 
 1. 从本仓库 Release 下载 Windows amd64 安装包或便携 ZIP，并对照同次发行的 `SHA256SUMS.txt`。不要把源码 ZIP 当作应用包。
-2. 安装并打开 **May VPS Deploy**。安装器默认目录为 `C:\Programs\May VPS Deploy`，可选择其他可写目录；更新已有安装时保留原位置。
+2. 安装并打开 **May VPS Manager**。安装器默认目录为 `C:\Programs\May VPS Manager`，可选择其他可写目录；更新已有安装时保留原位置。
 3. 在「部署」选择新机、接入已有实例或追加安装。准备当前 SSH 密码／私钥、主机指纹及服务商恢复控制台。已有业务的机器先只读检查，不能当作干净新机。
 4. 审阅实例、监听、协议、证书、白名单、影响范围、归档位置及验收步骤后执行。
 5. 任务成功后核对实际服务与真实协议连接；到「配置设计」生成并校验候选，再审阅导出到自己的权威配置文件。
@@ -73,7 +77,7 @@ Hysteria2 的部署与验收不代表 TCP 转发支持 QUIC。TUIC 与限定 UDP
 
 ## 数据与反馈
 
-私人数据默认位于应用目录下的 `private/`，包含实例、加密凭据、方案、恢复材料和任务记录。不要把它当作可重建缓存，也不要将 DPAPI 加密文件当作可跨用户直接搬运的明文备份。外部 root 密码、私钥和 Cloudflare 令牌应在各自私密位置管理，不能放入仓库或公开问题截图。
+桌面版私人数据默认位于当前用户的 `%USERPROFILE%\VPS-Archives\Manager\<程序路径摘要>\data`，包含实例、加密凭据、方案、恢复材料和任务记录。不要把它当作可重建缓存，也不要将 DPAPI 加密文件当作可跨用户直接搬运的明文备份。外部 root 密码、私钥和 Cloudflare 令牌应在各自私密位置管理，不能放入仓库或公开问题截图。
 
 反馈请附应用版本、Windows 和远端系统 版本、操作入口、阶段、错误代码及脱敏日志。服务启动、配置解析、隔离测试、真实连接与长测分别证明不同事情；本项目不承诺所有机器都有相同资源占用或线路质量。
 

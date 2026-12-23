@@ -7,7 +7,7 @@ from pathlib import Path
 
 action = sys.argv[1]
 root = Path(sys.argv[2])
-if not re.fullmatch(r'/root/vps-deploy-backups/[0-9]{8}-[0-9]{6}/protocol-lifecycle', str(root)):
+if not re.fullmatch(r'/root/may-vps-manager-backups/[0-9]{8}-[0-9]{6}/protocol-lifecycle', str(root)):
     raise SystemExit('Invalid network snapshot scope.')
 keys = ('net.core.default_qdisc', 'net.ipv4.tcp_congestion_control', 'net.ipv4.tcp_rmem',
         'net.ipv4.tcp_wmem', 'net.core.rmem_max', 'net.core.wmem_max', 'net.ipv4.tcp_moderate_rcvbuf')
@@ -136,7 +136,7 @@ if action in ('snapshot', 'preflight'):
         regular(path)
         if path.exists():
             content = path.read_bytes()
-            if b'# Managed by May VPS Deploy.' not in content[:256]:
+            if b'# Managed by May VPS Manager.' not in content[:256]:
                 raise SystemExit('Unmanaged network persistence file.')
             state['Files'][name] = {'Content': base64.b64encode(content).decode(), 'Mode': stat.S_IMODE(path.stat().st_mode)}
         else: state['Files'][name] = None

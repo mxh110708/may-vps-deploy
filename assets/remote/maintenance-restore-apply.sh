@@ -4,7 +4,7 @@ set -euo pipefail
 : "${VPS_PARAM_SCOPE:?}"
 [[ "$VPS_PARAM_SCOPE" == 'ConfigOnly' || "$VPS_PARAM_SCOPE" == 'Full' ]]
 resolved="$(readlink -f "$VPS_PARAM_BACKUP_PATH")"
-[[ "$resolved" =~ ^/root/vps-deploy-backups/[0-9]{8}-[0-9]{6}/protocol-lifecycle$ ]]
+[[ "$resolved" =~ ^/root/may-vps-manager-backups/[0-9]{8}-[0-9]{6}/protocol-lifecycle$ ]]
 [[ -d "$resolved" ]]
 [[ -x /usr/local/libexec/mxh-protocol-migration-rollback ]]
 
