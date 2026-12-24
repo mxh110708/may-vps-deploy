@@ -1,6 +1,8 @@
 # 组件版本维护
 
-基线：Deploy v0.9.38。应用自身更新、代理核心、May Monitor、Tunnel、内核和客户端文件有不同版本与恢复范围。先读[维护手册](MAINTENANCE.zh-CN.md)，再选择具体组件。
+应用自身更新、代理核心、May Monitor、Tunnel、内核和客户端文件有不同版本与恢复范围。先读[维护手册](MAINTENANCE.zh-CN.md)，再选择具体组件。
+
+应用版本见 [application.json](../config/application.json)，代理程序与校验核心见 [versions.json](../config/versions.json)，监控附件见 [may-monitor.json](../config/may-monitor.json)。排查“已更新但版本没变”时先核对实际启动的 Manager 版本、该安装包的清单和目标实例的只读检查结果。
 
 ## 来源与对象
 

@@ -2,9 +2,18 @@
 
 适用范围：Windows 上的 May VPS Manager 控制端、Debian 12／13 amd64 的独立 May Server／Agent，以及经过审查的 May Status 静态主题。仅交叉编译的平台不等于完成运行验收。本手册使用占位符；真实地址、端口、UUID 和凭据只保存于私人归档。
 
-早期交接见[首阶段收尾](MONITOR-CLOSEOUT-2026-10-27.zh-CN.md)，早期实施状态与资产见 [M8／M9 实施记录](MONITOR-M8-M9-2026-10-26.zh-CN.md)，功能与验收边界见 [M4／M5](MONITOR-M4-M5-2026-10-25.zh-CN.md) 和 [M6／M7](MONITOR-M6-M7-2026-10-26.zh-CN.md)。
+Manager 1.0.1 的[监控下载清单](../config/may-monitor.json)固定使用 [Server 0.1.1](https://github.com/mxh110708/may-monitor-server/releases/tag/v0.1.1) 和 [Agent 0.1.1](https://github.com/mxh110708/may-monitor-agent/releases/tag/v0.1.1) 的 Linux amd64 附件。Server 已嵌入 Web 0.1.1。[May Status 2.2.2-may.18](https://github.com/mxh110708/may-monitor-theme-status/releases/tag/v2.2.2-may.18) 需单独审查和固定。Manager 1.0.0 最初发布的安装包仍配套 0.1.0，执行前以操作审阅中的版本和摘要为准。更新清单不会升级已安装的服务。
 
-当前源码的[监控下载清单](../config/may-monitor.json)固定使用 [Server 0.1.1](https://github.com/mxh110708/may-monitor-server/releases/tag/v0.1.1) 和 [Agent 0.1.1](https://github.com/mxh110708/may-monitor-agent/releases/tag/v0.1.1) 的 Linux amd64 附件。Server 已嵌入 Web 0.1.1。[May Status 2.2.2-may.18](https://github.com/mxh110708/may-monitor-theme-status/releases/tag/v2.2.2-may.18) 需单独审查和固定。Manager 1.0.0 最初发布的安装包仍配套 0.1.0，执行前以操作审阅中的版本和摘要为准。更新清单不会升级已安装的服务。
+## 按任务选择入口
+
+| 当前情况 | 操作 | 完成标准 |
+| --- | --- | --- |
+| 新主控 | [安装和 HTTPS 接入](#安装和-https-接入) | Server 版本、回环监听和 HTTPS 安装身份一致，管理员已完成初始化。 |
+| 新增探针 | 先在 [Web 后台](https://github.com/mxh110708/may-monitor-web/blob/radix/docs/USER-GUIDE.zh-CN.md)登记独立节点，再到实例维护安装 Agent | 连续上报，任务分配正确，能看到新探测样本。 |
+| 原探针重装 | 确认原进程已停止，沿用旧节点的有效令牌 | 原 UUID、历史和新报告均可核对。 |
+| 仅升级程序 | [检查组件与备份](#升级备份和恢复)，保留原始配置和服务启停状态 | 精确版本匹配，在用节点完成新鲜度核对。 |
+| 修改地址或凭据 | [维护 Agent 配置](#agent-地址凭据维护) | 新凭据通过验证，恢复路径已核对。 |
+| 只读面板显示异常 | [查看数据与授权](#查看数据与只读授权) | 区分读取失败、节点离线、报告陈旧及任务缺测。 |
 
 ## 先辨认组件与归属
 
@@ -18,7 +27,7 @@ Server 保存节点身份、用户、历史、探测任务和告警；Agent 采�
 
 先执行只读核对。升级时，Manager 核验受管文件的权限、摘要、服务身份和配置，直接沿用目标机器上的原始配置。主控升级不重新初始化数据库或重置管理员。即使本机缺少历史初始化令牌，也可以升级身份完整的受管组件。身份不一致或受管文件在外部变更时，先核对恢复记录。
 
-安装 Agent 仍需先在主控登记节点。重新安装时先确认旧节点离线，再使用同一节点的专属令牌，避免丢失历史或重复注册。安装或升级运行中的 Agent 会核对主控安装身份、节点身份，并要求至少三次在线采样且报告时间有推进。核验失败时检查回退结果，不重复提交。已停止的 Agent 升级后保持停止，不产生在线回执。
+安装 Agent 仍需先在主控登记节点。重新安装时先确认旧节点离线，再使用同一节点的专属令牌，避免丢失历史或重复注册。安装或升级运行中的 Agent 会核对主控安装身份、节点身份，并要求至少三次连续在线采样，时间戳不倒退且至少出现两个不同的报告时间。核验失败时检查回退结果，不重复提交。已停止的 Agent 升级后保持停止，不产生在线回执。
 
 新安装和升级后的单元使用 systemd journal。可在目标机执行 `journalctl -u may-monitor-server.service` 或 `journalctl -u may-monitor-agent.service` 查看。请在分享前脱敏。原有 `logs/service.log` 不再计入新的恢复快照，已存在的日志仍留在目标主机。应用数据和受管文件仍受 2 GiB 和 100000 个成员限制。
 
@@ -78,6 +87,8 @@ sudo bash scripts/install-may-theme-update.sh '<package.zip>' '<package-sha256>'
 
 ## 探测与告警维护
 
+新增节点后检查每项任务的参与节点、协议和目标。主机指标更新而图表为空时，先确认任务确实包含该 UUID。Server 0.1.1 的平均延迟只算成功样本，失败次数计入失败比例。详见[数据口径](https://github.com/mxh110708/may-monitor-server/blob/main/docs/MONITORING.zh-CN.md)。
+
 新告警默认关闭。按节点、地区和实际探测协议选择阈值、确认次数、恢复条件、窗口、冷却和静默；目标改变后旧样本不得混入新窗口。缺失、过期、无权限和无效值显示未知，不计成健康或真实丢包。
 
 通知可选择不发送、本地 HTTP 或邮件。本地 HTTP 仍仅接受字面回环地址；邮件使用私密 SMTP 配置、加密连接和固定事件重试。默认未配置 SMTP 或未启用渠道时不会外发；配置就绪不等于已经收到真实邮件，配置及收信验收见[邮件手册](https://github.com/mxh110708/may-monitor-server/blob/main/docs/EMAIL.zh-CN.md)。
@@ -95,3 +106,7 @@ WAL 大小短期波动不自动等于泄漏；主 DB 和 WAL 要分别看，连�
 检查实际版本、服务运行、报告年龄、历史推进、磁盘、读取凭据截止日、静默到期及通知失败。不要为证明监控正常而频繁重启服务。长测结果按真实墙钟和 monotonic 时长、计划故障、维护活动及清理证据审查。
 
 退役先保存并验证恢复材料，明确是否需要历史。停用所选旧 Agent／控制端后确认新监测持续，再结束切换事务。删除旧数据和旧备份需单独确定保留要求，不因新页面显示正常就直接删除。上游更新只按需选定提交、审查差异和复测，不自动跟踪上游开发分支。
+
+## 历史记录
+
+早期交接见[首阶段收尾](MONITOR-CLOSEOUT-2026-10-27.zh-CN.md)，早期实施状态与资产见 [M8／M9 实施记录](MONITOR-M8-M9-2026-10-26.zh-CN.md)，功能与验收边界见 [M4／M5](MONITOR-M4-M5-2026-10-25.zh-CN.md) 和 [M6／M7](MONITOR-M6-M7-2026-10-26.zh-CN.md)。

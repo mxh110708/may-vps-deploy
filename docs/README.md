@@ -1,25 +1,25 @@
 # May VPS Manager 文档
 
-[本地工作树系统审计与验收](DEPLOY-SYSTEM-AUDIT.zh-CN.md)记录跨模块修复、回归证据及正式发布前的验证边界。
+[项目首页](../README.md) · [English](../README.en.md) · [English walkthrough](USER-GUIDE.en.md) · [发行记录](../CHANGELOG.md)
 
-当前发行基线为 [v1.0.1](../CHANGELOG.md)，Windows WinUI 3 → Debian 12／13 amd64、ARM64 固定组件及 Ubuntu 24.04 LTS amd64。[English overview](../README.en.md) · [English walkthrough](USER-GUIDE.en.md)
+## 按任务查找
 
-[整体改造与独立维护计划](DEPLOY-PRODUCT-PLAN.zh-CN.md)是后续实施入口。[最终功能对照](FLYX-FINAL-COMPARISON.zh-CN.md)固定比较依据，S1–S8 完成后转入本项目独立维护。
+| 任务 | 操作指南 | 关键判断 |
+| --- | --- | --- |
+| 安装、升级或迁移 | [安装](USER-GUIDE.zh-CN.md#安装与首次启动) · [升级检查表](MAINTENANCE.zh-CN.md#从旧版本升级) · [归档位置](USER-GUIDE.zh-CN.md#私人归档与恢复) | 先区分新装、从 Deploy 迁入和 Manager 版本升级。 |
+| 部署或接管 VPS | [桌面导航](DESKTOP.zh-CN.md) · [选择起点](USER-GUIDE.zh-CN.md#选择正确起点) · [管理跳板](USER-GUIDE.zh-CN.md#指定管理跳板和-ipv6-验收路径) | 核对 SSH 指纹、归属、控制台恢复路径。 |
+| 做方案与诊断 | [配置与线路](CLIENT-AND-LINES.zh-CN.md) · [诊断](USER-GUIDE.zh-CN.md#线路诊断与进阶转发) | 生成、校验、导出与实际客户端加载分别确认。 |
+| 向他人交付 | [使用者与授权](LOCAL-ACCESS.zh-CN.md) · [普通链接](CLIENT-AND-LINES.zh-CN.md#小范围离线分享) | 区分独立授权与复用凭据，核对配额适用范围。 |
+| 安装监控、接入 HTTPS 或处理离线 | [监控运维](MONITOR-OPERATIONS.zh-CN.md) · [独立检查](MONITOR-WATCHDOG.zh-CN.md) | 区分管理员、节点令牌和只读授权，核对报告时间。 |
+| 更新与恢复 | [组件版本](COMPONENT-UPGRADES.zh-CN.md) · [维护与排错](MAINTENANCE.zh-CN.md) | 回复不明先核对原事务，仅恢复选定组件。 |
+| 证书、网络与平台 | [Cloudflare 和 Certbot](CLOUDFLARE-CERTBOT.zh-CN.md) · [网络扩展](NETWORK-EXTENSIONS.zh-CN.md) · [调优](NETWORK-TUNING.zh-CN.md) · [BBR](GOOGLE-BBR-PREBUILT.zh-CN.md) | 先查目标系统、架构和组件是否在验证范围内。 |
 
-[对标 FlyX 后的产品与架构审计](DEPLOY-AUDIT-2026-12-10.zh-CN.md)记录当前判断、隔离试验与后续取舍。历史依据包括[原设计](FLYX-DESIGN-REVIEW-2026-10-20.zh-CN.md)、[阶段对照](CAPABILITIES-AND-FLYX-2026-11-16.zh-CN.md)、[主线路线图](DEPLOY-ROADMAP-2026-10-24.zh-CN.md)和 [v0.9.43 验收](TESTING-0.9.43.zh-CN.md)。
+## 维护与历史
 
-[本地使用者、额度与恢复指南](LOCAL-ACCESS.zh-CN.md) · [S3–S8 预览验收和待办](DEPLOY-S3-S8-ACCEPTANCE.zh-CN.md)
+- 当前桌面实现见[架构](DOTNET-ARCHITECTURE.zh-CN.md)、[开发与验证](DEVELOPMENT.zh-CN.md)和[安全模型](SECURITY.md)。[CLI 参考](CLI-REFERENCE.zh-CN.md)和[模块沿革](MODULES.md)保留旧工作流。
+- [历史索引](HISTORY.md)收录阶段计划、验收记录及专题材料。以下按轮次排列的文档可用于查找设计和验证依据。涉及版本、菜单和归档路径时以相应发行版手册为准。
 
-[高级网络扩展、平台边界与三引擎测试](NETWORK-EXTENSIONS.zh-CN.md)
-
-## 推荐阅读顺序
-
-1. [项目首页](../README.md)：职责、平台、能力和未完成边界。
-2. [桌面使用手册](USER-GUIDE.zh-CN.md)：安装、新部署、接入、通用入站和结果验收。
-3. [客户端配置与线路](CLIENT-AND-LINES.zh-CN.md)：方案、业务分流、转发、编排和导出。
-4. [维护手册](MAINTENANCE.zh-CN.md)：备份、更新、取消、确认不明、恢复和退役。
-
-## 专项教程
+## 按开发轮次查找专项记录
 
 | 主题 | 文档 |
 | --- | --- |
@@ -41,16 +41,10 @@
 | 独立入站分类 | [第二十八轮：独立入站分类与多出站策略](INBOUND-POLICY-ROUND-28-2026-11-02.zh-CN.md)，纳入 v0.9.41。 |
 | 分享与往返 | [第二十七轮：TUIC、TLS TCP、Base64和原生输出](CLIENT-OUTPUT-ROUND-27-2026-11-02.zh-CN.md) |
 | 节点组 | [保存、复用、同步与输出一致性](CLIENT-GROUPS-ROUND-23-2026-10-30.zh-CN.md) |
-| v0.9.40 新功能 | [第二十四轮：WireGuard 接入三实例线路](CHAIN-WIREGUARD-ROUND-24-2026-11-01.zh-CN.md)、[第二十五轮：来源与跨方案同步](SOURCE-SYNC-ROUND-25-2026-11-01.zh-CN.md)、[第二十六轮：服务器分类规则与版本恢复](SERVER-RULESETS-ROUND-26-2026-11-01.zh-CN.md)，以及[追加的共享实例多线路管理](SHARED-CHAINS-ROUND-25-2026-11-01.zh-CN.md)，纳入 v0.9.40；v0.9.39 安装包不包含这些功能。 |
+| v0.9.40 | [第二十四轮：WireGuard 接入三实例线路](CHAIN-WIREGUARD-ROUND-24-2026-11-01.zh-CN.md)、[第二十五轮：来源与跨方案同步](SOURCE-SYNC-ROUND-25-2026-11-01.zh-CN.md)、[第二十六轮：服务器分类规则与版本恢复](SERVER-RULESETS-ROUND-26-2026-11-01.zh-CN.md)，以及[追加的共享实例多线路管理](SHARED-CHAINS-ROUND-25-2026-11-01.zh-CN.md)，纳入 v0.9.40；v0.9.39 安装包不包含这些功能。 |
 | 组件与版本 | [版本维护](COMPONENT-UPGRADES.zh-CN.md) |
 | 网络 | [测量和调优](NETWORK-TUNING.zh-CN.md)、[固定 BBR 内核构建与维护](GOOGLE-BBR-PREBUILT.zh-CN.md) |
 | TLS／DNS | [Cloudflare 与 Certbot](CLOUDFLARE-CERTBOT.zh-CN.md)，具体动作仍以当前受管范围审阅。 |
 | 监控 | [Server／Agent／HTTPS／主题](MONITOR-OPERATIONS.zh-CN.md)、[独立 watchdog](MONITOR-WATCHDOG.zh-CN.md) |
 | 开发 | [开发与验证](DEVELOPMENT.zh-CN.md)、[安全](SECURITY.md)、[架构参考](DOTNET-ARCHITECTURE.zh-CN.md) |
-| v0.9.39 新功能 | [第十五轮 Hysteria2 分享与端口跳跃](HYSTERIA2-ROUND-15-2026-10-28.zh-CN.md)、[第十六轮 TUIC v5](TUIC-ROUND-16-2026-10-28.zh-CN.md)、[第十七轮服务器 QUIC 下一跳](SERVER-QUIC-ROUND-17-2026-10-28.zh-CN.md)、[第十八轮外部 WS／gRPC](CLIENT-STREAMS-ROUND-18-2026-10-29.zh-CN.md)、[第二十轮 XHTTP 完整客户端配套](XHTTP-ROUND-20-2026-10-29.zh-CN.md)、[第二十一轮双地址族 TCP／限定 UDP 编排](CHAIN-ROUND-21-2026-10-30.zh-CN.md)、[第二十二轮 WireGuard 双实例通道](WIREGUARD-ROUND-22-2026-10-30.zh-CN.md)、[主线历史与范围](DEPLOY-ROADMAP-2026-10-24.zh-CN.md) |
-
-## 历史、CLI 与证据
-
-[历史索引](HISTORY.md)保留各轮协议、转发、监控、资源及迁移记录；[CHANGELOG](../CHANGELOG.md)保留版本沿革。[重构前首页](HISTORICAL-README-2026-10-27.zh-CN.md)只作历史参考。[旧命令行手册](CLI-REFERENCE.zh-CN.md)不描述当前桌面导航。
-
-当前文档不包含真实实例、密码、Token 或私人目录材料。字段／格式合法、模拟判断、真实协议和长测分别证明不同事情；不能因为教程改成稳定版本就宣称补做过验证。
+| v0.9.39 | [第十五轮 Hysteria2 分享与端口跳跃](HYSTERIA2-ROUND-15-2026-10-28.zh-CN.md)、[第十六轮 TUIC v5](TUIC-ROUND-16-2026-10-28.zh-CN.md)、[第十七轮服务器 QUIC 下一跳](SERVER-QUIC-ROUND-17-2026-10-28.zh-CN.md)、[第十八轮外部 WS／gRPC](CLIENT-STREAMS-ROUND-18-2026-10-29.zh-CN.md)、[第二十轮 XHTTP 完整客户端配套](XHTTP-ROUND-20-2026-10-29.zh-CN.md)、[第二十一轮双地址族 TCP／限定 UDP 编排](CHAIN-ROUND-21-2026-10-30.zh-CN.md)、[第二十二轮 WireGuard 双实例通道](WIREGUARD-ROUND-22-2026-10-30.zh-CN.md)、[主线历史与范围](DEPLOY-ROADMAP-2026-10-24.zh-CN.md) |

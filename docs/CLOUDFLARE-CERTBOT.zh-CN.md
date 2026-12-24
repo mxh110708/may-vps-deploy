@@ -9,7 +9,7 @@
 
 文中的 `example.com`、主机名和 IP 都是占位符，必须替换成自己的真实信息。不要把真实 Token、私钥或实例参数提交到 Git。
 
-独立入站在未发布的[第33轮](CERTIFICATES-ROUND-33-2026-11-12.zh-CN.md)增加单独托管证书入口，使用独立账户、凭据与 timer。下文继续说明固定角色证书流程；两者不相互接管。
+独立入站使用[托管证书入口](CERTIFICATES-ROUND-33-2026-11-12.zh-CN.md)，可选 DNS-01 或 [HTTP-01](NETWORK-EXTENSIONS.zh-CN.md)，使用独立账户、凭据与 timer。下文继续说明固定角色证书流程；两者不相互接管。
 
 ## 1. 先记住这张对应表
 

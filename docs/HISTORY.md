@@ -1,6 +1,17 @@
-# May VPS Deploy 历史与专题记录
+# May VPS Manager 历史与专题记录
 
-2026-11-14：[第38轮客户端模板库](CLIENT-TEMPLATES-ROUND-38-2026-11-14.zh-CN.md)完成，主线第33至38轮汇总为 v0.9.42。当前发行范围以[版本检查](TESTING-0.9.42.zh-CN.md)为准；下方旧记录保留各轮实施时的状态与证据，不表示仍未发行。
+当前使用步骤见[文档目录](README.md)，发行边界见[更新记录](../CHANGELOG.md)。Deploy 名称、旧目录和“未发布”等字样描述记录形成时的状态。
+
+## 版本与阶段
+
+- **1.0.x** 进入独立维护。参考[升级检查表](MAINTENANCE.zh-CN.md#从旧版本升级)、[监控运维](MONITOR-OPERATIONS.zh-CN.md)及[组件清单](../config/may-monitor.json)。
+- **产品重构** 包含[计划](DEPLOY-PRODUCT-PLAN.zh-CN.md)、[S1](DEPLOY-S1-ACCEPTANCE.zh-CN.md)、[S2](DEPLOY-S2-ACCEPTANCE.zh-CN.md)、[S3–S8](DEPLOY-S3-S8-ACCEPTANCE.zh-CN.md)及[系统审计](DEPLOY-SYSTEM-AUDIT.zh-CN.md)。
+- **设计依据** 包含[初期设计](FLYX-DESIGN-REVIEW-2026-10-20.zh-CN.md)、[路线图](DEPLOY-ROADMAP-2026-10-24.zh-CN.md)、[阶段对照](CAPABILITIES-AND-FLYX-2026-11-16.zh-CN.md)、[架构审计](DEPLOY-AUDIT-2026-12-10.zh-CN.md)与[最终对照](FLYX-FINAL-COMPARISON.zh-CN.md)。
+- **0.9.x** 见[历史首页](HISTORICAL-README-2026-10-27.zh-CN.md)、[0.9.43 验收](TESTING-0.9.43.zh-CN.md)、[1.14.8 核心同步](UPSTREAM-SING-BOX-1.14.8-2026-12-10.zh-CN.md)及[后期专项索引](README.md#按开发轮次查找专项记录)。
+
+## 早期记录
+
+2026-11-14：[第38轮客户端模板库](CLIENT-TEMPLATES-ROUND-38-2026-11-14.zh-CN.md)完成，主线第33至38轮汇总为 v0.9.42。该次发行范围以[版本检查](TESTING-0.9.42.zh-CN.md)为准；下方旧记录保留各轮实施时的状态与证据，不表示仍未发行。
 
 2026-11-14：[第37轮线路诊断工作台](ROUTE-DIAGNOSTICS-ROUND-37-2026-11-14.zh-CN.md)集中分段、协议、出口、失败阶段和May Monitor旁证，独立保存按同条件比较的加密历史；无周期任务或生产变更，未推送／发行／安装。
 
