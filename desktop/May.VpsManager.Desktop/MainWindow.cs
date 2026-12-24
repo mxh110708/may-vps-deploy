@@ -87,7 +87,6 @@ public sealed partial class MainWindow : Window, IUserInteraction
         pageHost.Content = page;
         mainScroll.Content = new StackPanel { Spacing = 22, Margin = new Thickness(36, 24, 36, 28), Children = { new StackPanel { Spacing = 7, Children = { heading, caption } }, notice, pageHost } };
         wheel = new WheelScrolling(mainScroll);
-        ApplyWheelSettings();
         Grid.SetColumn(mainScroll, 1); body.Children.Add(mainScroll);
         Grid.SetRow(body, 1); shell.Children.Add(body);
         var taskBar = new Grid { Padding = new Thickness(20, 9, 20, 9), Background = Brush(Paint.Footer), ColumnSpacing = 16 };

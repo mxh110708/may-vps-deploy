@@ -135,7 +135,6 @@ public sealed partial class MainWindow
         await WaitForState(() => Math.Abs(scroll.VerticalOffset - 144) < 1, "主视口未滚动到指定位置。");
         ScrollPageTo(48);
         await WaitForState(() => Math.Abs(scroll.VerticalOffset - 48) < 1, "主视口反向滚动未生效。");
-        wheel.Configure("Smooth", "Normal");
         ScrollPageTo(0);
         await WaitForState(() => scroll.VerticalOffset < 1, "滚轮回归未回到顶部。");
         wheel.Move(-120, 3, true);
@@ -151,18 +150,15 @@ public sealed partial class MainWindow
         await Task.Delay(200);
         Require(scroll.VerticalOffset < 1, "切页后残留滚动。");
         SelectPage("records"); shell.UpdateLayout();
-        wheel.Configure("Direct", "Short");
         for (var i = 0; i < 4; ++i) wheel.Move(-30, 3, true);
-        await WaitForState(() => Math.Abs(scroll.VerticalOffset - 84) < 1, "高分辨率滚轮的部分增量丢失。");
-        wheel.Configure("Quick", "Long");
+        await WaitForState(() => Math.Abs(scroll.VerticalOffset - 120) < 1, "高分辨率滚轮的部分增量丢失。");
         wheel.Move(-120, 3, false);
-        await WaitForState(() => Math.Abs(scroll.VerticalOffset - 246) < 1, "关闭动画后每格距离错误。");
+        await WaitForState(() => Math.Abs(scroll.VerticalOffset - 240) < 1, "关闭动画后每格距离错误。");
         wheel.Move(-120, 0, true);
         await Task.Delay(120);
-        Require(Math.Abs(scroll.VerticalOffset - 246) < 1, "未遵循系统禁用滚轮的设置。");
+        Require(Math.Abs(scroll.VerticalOffset - 240) < 1, "未遵循系统禁用滚轮的设置。");
         wheel.Move(120, uint.MaxValue, false);
         await WaitForState(() => scroll.VerticalOffset < 1, "按页滚动未在顶部停止。");
-        ApplyWheelSettings();
         SelectPage("records"); shell.UpdateLayout();
         var next = Find<Button>(pageAction).Single(b => b.Content as string == "下一页");
         ((Microsoft.UI.Xaml.Automation.Provider.IInvokeProvider)new Microsoft.UI.Xaml.Automation.Peers.ButtonAutomationPeer(next)
@@ -191,25 +187,9 @@ public sealed partial class MainWindow
         SelectPage("overview"); SelectPage("network"); shell.UpdateLayout();
         Require(form != null && ReferenceEquals(form, lastNetworkInputs?.Body) &&
             !ReferenceEquals(action, pageAction.Content) && form.Parent != null, "网络表单未复用或沿用了旧操作入口。");
-        SelectPage("settings"); shell.UpdateLayout();
-        var mode = Find<ComboBox>(shell).Single(b => b.Tag as string == "WheelMode");
-        var distance = Find<ComboBox>(shell).Single(b => b.Tag as string == "WheelDistance");
-        var originalMode = mode.SelectedIndex;
-        var originalDistance = distance.SelectedIndex;
-        try
-        {
-            mode.SelectedIndex = 3;
-            Require(!distance.IsEnabled && scroll.IgnoredInputKinds == ScrollingInputKinds.None, "系统滚动模式未交回滚轮。");
-            mode.SelectedIndex = 1;
-            distance.SelectedIndex = 2;
-            var saved = ArchiveStore.ReadJson(paths.Resolve("private/desktop-settings.json"));
-            Require(saved.Text("WheelMode") == "Quick" && saved.Text("WheelDistance") == "Long" &&
-                distance.IsEnabled && scroll.IgnoredInputKinds == ScrollingInputKinds.MouseWheel, "鼠标滚轮偏好未生效。");
-        }
-        finally { distance.SelectedIndex = originalDistance; mode.SelectedIndex = originalMode; }
         var selectorWheel = await SelectorWheelRegression();
         return new JsonObject { ["scoped_proxy_targets"] = true, ["monitor_components_separate"] = true, ["uninstalled_agent_installable"] = true,
-            ["empty_restore_disabled"] = true, ["single_and_all_history_deletion"] = true, ["local_timestamps"] = true, ["dark_and_light"] = true, ["wheel"] = selectorWheel, ["wheel_settings"] = true, ["wheel_motion"] = true, ["network_inputs"] = true, ["sidebar_states"] = true, ["latest_navigation"] = true, ["native_scroll_view"] = true, ["history_pagination"] = true, ["form_refresh"] = true, ["remote_connections"] = 0 };
+            ["empty_restore_disabled"] = true, ["single_and_all_history_deletion"] = true, ["local_timestamps"] = true, ["dark_and_light"] = true, ["wheel"] = selectorWheel, ["wheel_motion"] = true, ["network_inputs"] = true, ["sidebar_states"] = true, ["latest_navigation"] = true, ["native_scroll_view"] = true, ["history_pagination"] = true, ["form_refresh"] = true, ["remote_connections"] = 0 };
     }
     private async Task<JsonObject> SelectorWheelRegression()
     {

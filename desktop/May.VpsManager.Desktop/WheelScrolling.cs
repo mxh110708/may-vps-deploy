@@ -18,8 +18,8 @@ internal sealed class WheelScrolling
 
     private readonly ScrollView view;
     private readonly UISettings system = new();
-    private int duration;
-    private double lineHeight;
+    private const double LineHeight = 40;
+    private bool reversing;
     private int operation = -1;
     private double target;
     private int direction;
@@ -27,6 +27,7 @@ internal sealed class WheelScrolling
     internal WheelScrolling(ScrollView view)
     {
         this.view = view;
+        view.IgnoredInputKinds = ScrollingInputKinds.MouseWheel;
         // Catch wheel input inside the content before ScrollPresenter and also
         // over the surrounding margin. A handled event does not bubble twice.
         ((UIElement)view.Content).PointerWheelChanged += Wheel;
@@ -41,18 +42,9 @@ internal sealed class WheelScrolling
         view.Unloaded += (_, _) => operation = -1;
     }
 
-    internal void Configure(string mode, string distance)
-    {
-        Stop();
-        duration = mode switch { "Direct" => 0, "Quick" => 62, _ => 100 };
-        lineHeight = distance switch { "Short" => 28, "Long" => 54, _ => 40 };
-        view.IgnoredInputKinds = mode == "System" ? ScrollingInputKinds.None : ScrollingInputKinds.MouseWheel;
-    }
-
     private void Wheel(object sender, PointerRoutedEventArgs args)
     {
-        if (view.IgnoredInputKinds == ScrollingInputKinds.None || args.KeyModifiers != 0 ||
-            args.Pointer.PointerDeviceType != PointerDeviceType.Mouse) return;
+        if (args.KeyModifiers != 0 || args.Pointer.PointerDeviceType != PointerDeviceType.Mouse) return;
         var point = args.GetCurrentPoint(view).Properties;
         if (point.IsHorizontalMouseWheel || point.MouseWheelDelta == 0) return;
         if (!SystemParametersInfoW(GetWheelScrollLines, 0, out var lines, 0)) lines = 3;
@@ -68,15 +60,16 @@ internal sealed class WheelScrolling
         var current = view.VerticalOffset;
         // Accumulate only in the same direction. Reverse from the visible position,
         // even when the previous operation has not delivered its first frame yet.
-        var start = operation >= 0 && sign == direction ? target : current;
-        var step = Math.Min(view.ViewportHeight, lines * lineHeight);
+        reversing = operation >= 0 && sign != direction;
+        var start = operation >= 0 && !reversing ? target : current;
+        var step = Math.Min(view.ViewportHeight, lines * LineHeight);
         var next = Math.Clamp(start - delta / 120d * step, 0, view.ScrollableHeight);
         if (operation >= 0 && sign == direction && target == next) return true;
         if (next == current) { Stop(); return true; }
 
         target = next;
         direction = sign;
-        var animate = duration > 0 && animations && delta % 120 == 0;
+        var animate = animations && delta % 120 == 0;
         operation = view.ScrollTo(0, next, new ScrollingScrollOptions(
             animate ? ScrollingAnimationMode.Enabled : ScrollingAnimationMode.Disabled,
             ScrollingSnapPointsMode.Ignore));
@@ -85,12 +78,12 @@ internal sealed class WheelScrolling
 
     private void Animate(ScrollView sender, ScrollingScrollAnimationStartingEventArgs args)
     {
-        if (operation < 0 || args.CorrelationId != operation || duration == 0) return;
+        if (operation < 0 || args.CorrelationId != operation) return;
         var compositor = args.Animation.Compositor;
         var curve = compositor.CreateCubicBezierEasingFunction(new Vector2(.18f, .60f), new Vector2(.42f, 1));
         var animation = compositor.CreateVector3KeyFrameAnimation();
         animation.InsertKeyFrame(1, new Vector3(args.EndPosition, 0), curve);
-        animation.Duration = TimeSpan.FromMilliseconds(duration);
+        animation.Duration = TimeSpan.FromMilliseconds(reversing ? 68 : 94);
         args.Animation = animation;
     }
 
