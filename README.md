@@ -6,7 +6,7 @@
 
 ## 下载与升级
 
-[1.0.1](https://github.com/mxh110708/may-vps-manager/releases/tag/v1.0.1) 提供 Windows amd64 安装器和便携 ZIP，均自带 .NET、WinUI 和配置转换运行时。请对照同次发行的 `SHA256SUMS.txt` 核验下载文件。
+[1.0.2](https://github.com/mxh110708/may-vps-manager/releases/tag/v1.0.2) 提供 Windows amd64 安装器和便携 ZIP，均自带 .NET、WinUI 和配置转换运行时。请对照同次发行的 `SHA256SUMS.txt` 核验下载文件。
 
 | 现有环境 | 启动前先做什么 |
 | --- | --- |
@@ -21,7 +21,7 @@
 | 控制端 | Windows 10 2004 及以上或 Windows 11，amd64。 |
 | 受管 VPS | 正式基线为 Debian 12／13 amd64。预构建 BBR 内核只适用于该范围。 |
 | 扩展平台 | Ubuntu 24.04 LTS amd64、Debian 12／13 ARM64 的指定组件经过单独验证。安装前核对[试验范围和限制](docs/NETWORK-EXTENSIONS.zh-CN.md)。 |
-| 监控 | [监控清单](config/may-monitor.json)固定 Server 与 Agent 0.1.1 的 Linux amd64 附件，Web 随 Server 提供。 |
+| 监控 | [监控清单](config/may-monitor.json)固定 Server 0.1.2 与 Agent 0.1.1 的 Linux amd64 附件，Web 随 Server 提供。 |
 | 客户端校验 | [固定版本](config/versions.json)包含 sing-box 1.14.8 与 May Core 1.14.8-may.1，和 Route 桌面版独立维护。 |
 
 升级应用不会自动更改 VPS、切换代理或重新加载客户端配置。

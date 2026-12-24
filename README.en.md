@@ -6,7 +6,7 @@ A Windows application for deploying and maintaining VPS services, managing multi
 
 ## Install or upgrade
 
-[Version 1.0.1](https://github.com/mxh110708/may-vps-manager/releases/tag/v1.0.1) ships a Windows amd64 installer and portable ZIP. Verify the asset against `SHA256SUMS.txt` from that release. Both packages include .NET, WinUI and the configuration helper runtime.
+[Version 1.0.2](https://github.com/mxh110708/may-vps-manager/releases/tag/v1.0.2) ships a Windows amd64 installer and portable ZIP. Verify the asset against `SHA256SUMS.txt` from that release. Both packages include .NET, WinUI and the configuration helper runtime.
 
 | Starting point | First step |
 | --- | --- |
@@ -18,7 +18,7 @@ A Windows application for deploying and maintaining VPS services, managing multi
 
 - The controller runs on Windows 10 version 2004 or later and Windows 11, amd64.
 - Debian 12/13 amd64 is the primary target. Prebuilt BBR kernels are limited to this platform. Ubuntu 24.04 LTS amd64 and Debian 12/13 ARM64 have [limited experimental coverage](docs/NETWORK-EXTENSIONS.zh-CN.md).
-- The [monitor manifest](config/may-monitor.json) pins Server and Agent 0.1.1 for Linux amd64. Server includes Web. The optional public theme is pinned separately.
+- The [monitor manifest](config/may-monitor.json) pins Server 0.1.2 and Agent 0.1.1 for Linux amd64. Server includes Web. The optional public theme is pinned separately.
 - [Client validation](config/versions.json) uses fixed versions including sing-box 1.14.8 and May Core 1.14.8-may.1. The desktop Route release can use a different revision.
 
 ## Choose a workflow

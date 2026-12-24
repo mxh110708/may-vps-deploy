@@ -83,7 +83,7 @@ public sealed partial class MainWindow
         Grid.SetColumn(control, 2); grid.Children.Add(control); return grid;
     }
 
-    private static TextBlock GroupLabel(string title) => DesktopTypography.Mark(new TextBlock { Text = title, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = Brush(Paint.Muted), Margin = new Thickness(2, 2, 0, -8) }, TypeRole.Title, 14);
+    private static TextBlock GroupLabel(string title) => DesktopTypography.Mark(new TextBlock { Text = title, FontFamily = InterfaceFont, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = Brush(Paint.Muted), Margin = new Thickness(2, 2, 0, -8) }, TypeRole.Title, 14);
 
     private static Grid Trailing(FrameworkElement left, FrameworkElement right)
     {
@@ -92,7 +92,16 @@ public sealed partial class MainWindow
         grid.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         grid.RowDefinitions.Add(new() { Height = GridLength.Auto }); grid.RowDefinitions.Add(new() { Height = GridLength.Auto });
         grid.Children.Add(left); Grid.SetColumn(right, 1); grid.Children.Add(right);
-        grid.SizeChanged += (_, _) => { var stacked = grid.ActualWidth < 720; Grid.SetRow(right, stacked ? 1 : 0); Grid.SetColumn(right, stacked ? 0 : 1); Grid.SetColumnSpan(left, stacked ? 2 : 1); Grid.SetColumnSpan(right, stacked ? 2 : 1); };
+        var stacked = false;
+        grid.SizeChanged += (_, _) =>
+        {
+            if (stacked == (grid.ActualWidth < 720)) return;
+            stacked = grid.ActualWidth < 720;
+            Grid.SetRow(right, stacked ? 1 : 0);
+            Grid.SetColumn(right, stacked ? 0 : 1);
+            Grid.SetColumnSpan(left, stacked ? 2 : 1);
+            Grid.SetColumnSpan(right, stacked ? 2 : 1);
+        };
         return grid;
     }
 }

@@ -26,7 +26,7 @@ public sealed partial class MainWindow
             var selection = new List<UIElement>();
             foreach (var role in DeploymentPlans.Roles[..3])
             {
-                var box = DesktopTypography.Mark(new CheckBox { Content = RoleLabel(role), IsChecked = roles.Contains(role), Tag = "Purpose." + role }, TypeRole.Body, 14);
+                var box = DesktopTypography.Mark(new CheckBox { FontFamily = InterfaceFont, Content = RoleLabel(role), IsChecked = roles.Contains(role), Tag = "Purpose." + role }, TypeRole.Body, 14);
                 void Change(bool enabled)
                 {
                     var updated = roles.Where(r => r != role && r != "MonitorOnly").ToList(); if (enabled) updated.Add(role);

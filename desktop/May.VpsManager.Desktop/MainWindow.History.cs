@@ -19,6 +19,9 @@ public sealed partial class MainWindow
         OperationKind.WireGuardTunnel => "WireGuard 隧道", OperationKind.ManagedCertificate => "托管证书",
         _ => "任务"
     };
+    private const int HistoryPageSize = 12;
+    private int historyPage;
+
     private void Records()
     {
         var publisher = new CandidatePublisher(paths);
@@ -27,7 +30,26 @@ public sealed partial class MainWindow
         var clear = Action("清空记录", () => DeleteHistory()); clear.IsEnabled = records.Count > 0;
         page.Children.Add(Trailing(Column(Text(records.Count + " 条任务记录", 16), Text("删除记录只清理此列表；实例归档、备份与恢复材料保留。时间按本机时区显示。", 13, true)), clear));
         if (records.Count == 0) { page.Children.Add(Card(Text("还没有任务记录。", 16, true))); return; }
-        foreach (var record in records.Reverse())
+        var lastPage = (records.Count - 1) / HistoryPageSize;
+        historyPage = Math.Min(historyPage, lastPage);
+        if (lastPage > 0)
+        {
+            Button Move(string title, int target)
+            {
+                var button = Action(title, () =>
+                {
+                    historyPage = target;
+                    SelectPage("records");
+                    mainScroll?.ChangeView(null, 0, null, true);
+                    return Task.CompletedTask;
+                });
+                button.IsEnabled = target >= 0 && target <= lastPage;
+                return button;
+            }
+            pageAction.Content = Row(Move("上一页", historyPage - 1), Text($"第 {historyPage + 1} / {lastPage + 1} 页"), Move("下一页", historyPage + 1));
+        }
+        // Only materialize cards for the visible batch. Clear and delete still review the full archive.
+        foreach (var record in records.Reverse().Skip(historyPage * HistoryPageSize).Take(HistoryPageSize))
         {
             var outcome = (TaskOutcome)record.Number("Outcome"); var kind = KindLabel((OperationKind)record.Number("Kind"));
             var texts = new StackPanel { Spacing = 8 };

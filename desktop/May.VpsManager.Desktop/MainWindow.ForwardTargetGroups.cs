@@ -18,7 +18,7 @@ public sealed partial class MainWindow
     private StackPanel ForwardGroupEditor(JsonObject rule, string prefix, int index, JsonObject? savedState = null)
     {
         var draft = rule["TargetGroup"] as JsonObject ?? ForwardTargetGroups.New(rule);
-        var mode = new ComboBox { Header = "目标分配方式", HorizontalAlignment = HorizontalAlignment.Stretch, Tag = prefix + ".GroupStrategy." + index };
+        var mode = new SelectionComboBox { Header = "目标分配方式", HorizontalAlignment = HorizontalAlignment.Stretch, Tag = prefix + ".GroupStrategy." + index };
         foreach (var (key, label) in new[] { ("Failover", "主备"), ("RoundRobin", "轮询"), ("SourceIpHash", "来源 IP 哈希") }) mode.Items.Add(new ComboBoxItem { Content = label, Tag = key });
         var current = ForwardTargetGroups.Balanced(rule) ? rule.Text("TargetGroup.Strategy") : "Failover";
         mode.SelectedItem = mode.Items.Cast<ComboBoxItem>().Single(i => (string)i.Tag == current);

@@ -6,7 +6,7 @@ Use the [platform table](../README.en.md#platforms-and-pinned-components) before
 
 1. In Settings, locate the active private archive. Resolve outstanding tasks before moving it. Close all writers and back up both the complete data directory and `archive-location.private.json` in the profile locator directory.
 2. When moving from **May VPS Deploy**, install Manager separately. Keep the old installation, verify credentials and host ownership, and reconcile any outstanding remote transactions. Renaming files cannot transfer the old product identity.
-3. For **Manager 1.0.0 to 1.0.1**, keep the application path and Windows account. In an offline copy, migrate `deployment-plan.json` to `instance-plan.json` and `deployment-state.json` to `instance-state.json`, including references. Leave existing new-format archives intact. If both formats occur, stop and verify ownership. Never edit encrypted credentials or checksums to make them pass.
+3. For **Manager 1.0.0 to 1.0.1 or later**, keep the application path and Windows account. In an offline copy, migrate `deployment-plan.json` to `instance-plan.json` and `deployment-state.json` to `instance-state.json`, including references. Leave existing new-format archives intact. If both formats occur, stop and verify ownership. Never edit encrypted credentials or checksums to make them pass.
 4. Verify the selected directory, instances, plans, SSH trust, protected data and pending transactions before making remote changes. Keep the untouched backup with its original application. Avoid running both versions against the same archive.
 
 ## Access and monitoring

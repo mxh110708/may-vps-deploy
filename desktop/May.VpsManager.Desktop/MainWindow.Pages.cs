@@ -10,11 +10,11 @@ public sealed partial class MainWindow
 {
     private SelectionComboBox Choice(string label, JsonObject model, string key, IEnumerable<(string Value, string Label)> choices, bool preserveMissing = false)
     {
-        var box = new SelectionComboBox();
+        var box = new SelectionComboBox { FontFamily = InterfaceFont };
         box.Header = label; box.HorizontalAlignment = HorizontalAlignment.Stretch; box.MinHeight = 38; box.FontSize = 13;
         box.CornerRadius = new CornerRadius(6); box.BorderThickness = new Thickness(1); box.BorderBrush = Brush(Paint.InputBorder); box.Background = Brush(Paint.Input); box.Foreground = Brush(Paint.Text);
         DesktopTypography.Mark(box, TypeRole.Body, 14);
-        foreach (var (value, title) in choices) box.Items.Add(new ComboBoxItem { Content = title, Tag = value });
+        foreach (var (value, title) in choices) box.Items.Add(new ComboBoxItem { Content = title, Tag = value, FontFamily = InterfaceFont, FontSize = box.FontSize });
         var selectedIndex = box.Items.Cast<ComboBoxItem>().ToList().FindIndex(i => (string)i.Tag == model.Text(key));
         box.SelectedIndex = preserveMissing ? selectedIndex : Math.Max(0, selectedIndex);
         if (preserveMissing && selectedIndex < 0) box.PlaceholderText = "请选择有效的入口组";

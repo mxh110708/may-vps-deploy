@@ -13,6 +13,7 @@ public sealed partial class MainWindow
     private Button DeploymentChoice(bool existing, bool accent = false) =>
         Action(existing ? "接入已有 VPS" : "部署新 VPS", () =>
         {
+            if (currentPage == "deploy" && deploymentForm.Flag("Existing") == existing) return Task.CompletedTask;
             deploymentForm["Existing"] = existing;
             SelectPage("deploy");
             return Task.CompletedTask;

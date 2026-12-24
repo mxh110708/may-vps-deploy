@@ -24,6 +24,7 @@ public sealed partial class MainWindow
     private void ShowExecution(OperationRequest request)
     {
         var plan = request.Options["Plan"] as JsonObject ?? ArchiveStore.ReadJson(SafePath.Resolve(paths.Instance(request.InstanceRelativePath), InstanceFiles.Plan));
+        pageWheel.Stop();
         executionRows.Clear(); executionResult = null; executionStarted = DateTimeOffset.UtcNow;
         page.Children.Clear(); pageAction.Content = null; notice.IsOpen = false;
         heading.Text = request.Kind switch { OperationKind.Inbounds => "通用多入站任务", OperationKind.WireGuardTunnel => "WireGuard 隧道任务", OperationKind.TcpChain => "跨实例线路任务", OperationKind.InstallComponent => "正在追加安装", OperationKind.MeasureNetwork => "正在测量入口线路", OperationKind.TuneNetwork => "正在配置网络", OperationKind.BbrKernel => "BBR 内核任务", _ => "正在部署" };

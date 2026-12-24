@@ -27,7 +27,7 @@ public sealed partial class MainWindow
         try
         {
             trayIcon ??= new WindowsTrayIcon(WinRT.Interop.WindowNative.GetWindowHandle(this), Path.Combine(AppContext.BaseDirectory, "assets", "gui", "app.ico"), testSession == null ? "May VPS Manager" : "May VPS Manager 后台测试", () => RestoreFromTray(), RequestTrayExit);
-            CancelNodeReorder(); WindowsWindowLifecycle.ResetCaptionInteraction(WinRT.Interop.WindowNative.GetWindowHandle(this));
+            pageWheel.Stop(); CancelNodeReorder(); WindowsWindowLifecycle.ResetCaptionInteraction(WinRT.Interop.WindowNative.GetWindowHandle(this));
             PauseMonitoring(); AppWindow.Hide(); minimizedToTray = true; return true;
         }
         catch { Show("托盘图标未能创建，窗口保持打开。", InfoBarSeverity.Error); return false; }

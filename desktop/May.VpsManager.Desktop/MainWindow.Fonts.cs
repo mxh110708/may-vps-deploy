@@ -65,7 +65,7 @@ public sealed partial class MainWindow
             refreshing = true; choice.Items.Clear();
             foreach (var (id, title) in new[] { ("Route", "原版（Route 风格）"), ("WenKai", "霞鹜文楷") }.Concat(fonts.List().Select(f => (f.Id, f.DisplayName))))
             {
-                var item = new ComboBoxItem { Content = title, Tag = id, FontFamily = InterfaceFont }; choice.Items.Add(item);
+                var item = new ComboBoxItem { Content = title, Tag = id, FontFamily = InterfaceFont, FontSize = choice.FontSize }; choice.Items.Add(item);
                 if (id == settings.Text("FontId", "Route")) choice.SelectedItem = item;
             }
             refreshing = false;

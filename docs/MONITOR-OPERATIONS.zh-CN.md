@@ -2,7 +2,9 @@
 
 适用范围：Windows 上的 May VPS Manager 控制端、Debian 12／13 amd64 的独立 May Server／Agent，以及经过审查的 May Status 静态主题。仅交叉编译的平台不等于完成运行验收。本手册使用占位符；真实地址、端口、UUID 和凭据只保存于私人归档。
 
-Manager 1.0.1 的[监控下载清单](../config/may-monitor.json)固定使用 [Server 0.1.1](https://github.com/mxh110708/may-monitor-server/releases/tag/v0.1.1) 和 [Agent 0.1.1](https://github.com/mxh110708/may-monitor-agent/releases/tag/v0.1.1) 的 Linux amd64 附件。Server 已嵌入 Web 0.1.1。[May Status 2.2.2-may.18](https://github.com/mxh110708/may-monitor-theme-status/releases/tag/v2.2.2-may.18) 需单独审查和固定。Manager 1.0.0 最初发布的安装包仍配套 0.1.0，执行前以操作审阅中的版本和摘要为准。更新清单不会升级已安装的服务。
+Manager 1.0.2 的[监控下载清单](../config/may-monitor.json)固定使用 [Server 0.1.2](https://github.com/mxh110708/may-monitor-server/releases/tag/v0.1.2) 和 [Agent 0.1.1](https://github.com/mxh110708/may-monitor-agent/releases/tag/v0.1.1) 的 Linux amd64 附件。Server 已嵌入 Web 0.1.2。[May Status 2.2.2-may.19](https://github.com/mxh110708/may-monitor-theme-status/releases/tag/v2.2.2-may.19) 需单独审查和固定。Manager 1.0.0 最初发布的安装包仍配套 0.1.0，执行前以操作审阅中的版本和摘要为准。更新清单不会升级已安装的服务。
+
+Server 0.1.2 可在 Web 后台逐节点设置流量周期、时区和计量方向。对账时先确认起算时间、双向或单向口径与单位。历史不足时按服务商用量校准当期并核对校准标记。自动续期只更新监控记录，不会向服务商付款。
 
 ## 按任务选择入口
 
@@ -23,7 +25,7 @@ Server 保存节点身份、用户、历史、探测任务和告警；Agent 采�
 
 默认关闭远程终端、任意命令、文件控制、SQL 控制台、插件／脚本扩展和 Agent 自动更新。日常查看指标不需要开放这些能力。
 
-## 1.0.1 的监控升级与验收
+## 监控升级与验收
 
 先执行只读核对。升级时，Manager 核验受管文件的权限、摘要、服务身份和配置，直接沿用目标机器上的原始配置。主控升级不重新初始化数据库或重置管理员。即使本机缺少历史初始化令牌，也可以升级身份完整的受管组件。身份不一致或受管文件在外部变更时，先核对恢复记录。
 
@@ -87,7 +89,7 @@ sudo bash scripts/install-may-theme-update.sh '<package.zip>' '<package-sha256>'
 
 ## 探测与告警维护
 
-新增节点后检查每项任务的参与节点、协议和目标。主机指标更新而图表为空时，先确认任务确实包含该 UUID。Server 0.1.1 的平均延迟只算成功样本，失败次数计入失败比例。详见[数据口径](https://github.com/mxh110708/may-monitor-server/blob/main/docs/MONITORING.zh-CN.md)。
+新增节点后检查每项任务的参与节点、协议和目标。主机指标更新而图表为空时，先确认任务确实包含该 UUID。Server 0.1.2 的平均延迟只算成功样本，失败次数计入失败比例。详见[数据口径](https://github.com/mxh110708/may-monitor-server/blob/main/docs/MONITORING.zh-CN.md)。
 
 新告警默认关闭。按节点、地区和实际探测协议选择阈值、确认次数、恢复条件、窗口、冷却和静默；目标改变后旧样本不得混入新窗口。缺失、过期、无权限和无效值显示未知，不计成健康或真实丢包。
 

@@ -130,7 +130,7 @@ public sealed partial class MainWindow
         foreach (var _ in Enumerable.Range(0, 4)) steps.ColumnDefinitions.Add(new());
         foreach (var (label, index) in new[] { "目标", "节点", "连接与分组", "生成与导出" }.Select((label, index) => (label, index)))
         {
-            var button = Action((index + 1) + " · " + label, () => { GoToDesignerStep(index); return Task.CompletedTask; });
+            var button = Action((index + 1) + " · " + label, () => { if (designerStep != index) GoToDesignerStep(index); return Task.CompletedTask; });
             button.Content = Text((index + 1) + " · " + label); button.Tag = "DesignerStep." + index; button.HorizontalAlignment = HorizontalAlignment.Stretch; button.Padding = new Thickness(8, 12, 8, 12);
             button.IsEnabled = index == 0 || HasOutput(scheme);
             if (designerStep == index) { button.Background = Brush(Paint.Info); button.BorderBrush = Brush(Paint.Accent); button.Foreground = Brush(Paint.Text); }

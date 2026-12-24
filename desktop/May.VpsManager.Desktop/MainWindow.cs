@@ -21,6 +21,7 @@ public sealed partial class MainWindow : Window, IUserInteraction
     private readonly ClientRouteDiagnostics clientDiagnostics;
     private readonly Dictionary<string, Button> navigation = new();
     private readonly Grid shell = new();
+    private readonly PageWheel pageWheel;
     private readonly Dictionary<Button, UIElement> disclosures = new();
     private readonly StackPanel page = new() { Spacing = 20, MaxWidth = 1120, HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly UserControl pageHost = new();
@@ -70,6 +71,7 @@ public sealed partial class MainWindow : Window, IUserInteraction
         pageHost.Content = page;
         var content = new ScrollViewer { Content = new StackPanel { Spacing = 22, Margin = new Thickness(36, 24, 36, 28), Children = { new StackPanel { Spacing = 7, Children = { heading, caption } }, notice, pageHost } }, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }; Grid.SetColumn(content, 1); body.Children.Add(content);
         mainScroll = content;
+        pageWheel = new PageWheel(content);
         Grid.SetRow(body, 1); shell.Children.Add(body);
         var taskBar = new Grid { Padding = new Thickness(20, 9, 20, 9), Background = Brush(Paint.Footer), ColumnSpacing = 16 };
         taskBar.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) }); taskBar.ColumnDefinitions.Add(new() { Width = GridLength.Auto }); taskBar.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
@@ -90,8 +92,9 @@ public sealed partial class MainWindow : Window, IUserInteraction
                 catch (Exception error) { Show(error is OperationException safe ? safe.Message : "方案未能保存，窗口保持打开。", InfoBarSeverity.Error); }
             }
         };
-        Closed += (_, _) => { CancelNodeReorder(); StopNetworkScheduler(); StopMonitoring(); StopSourceSync(); trayIcon?.Dispose(); trayIcon = null; };
+        Closed += (_, _) => { pageWheel.Stop(); CancelNodeReorder(); StopNetworkScheduler(); StopMonitoring(); StopSourceSync(); trayIcon?.Dispose(); trayIcon = null; };
         SetAppearance(settings.Text("Appearance", "Dark"));
+        ApplyFont(root);
         InitializeMonitoring();
         InitializeSourceSync();
         InitializeWindowPlacement();
@@ -104,7 +107,7 @@ public sealed partial class MainWindow : Window, IUserInteraction
     private static Border Card(UIElement content) => new() { Background = Brush(Paint.Surface), BorderBrush = Brush(Paint.Border), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(22), Child = content };
     private Button Action(string title, Func<Task> handler, bool accent = false, bool allowDuringTask = false)
     {
-        var button = new Button { Content = title, MinHeight = 36, FontSize = 13, Padding = new Thickness(16, 8, 16, 8), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), BorderBrush = Brush(accent ? Paint.Accent : Paint.ButtonBorder), Background = Brush(accent ? Paint.Accent : Paint.Button), Foreground = Brush(accent ? Paint.AccentText : Paint.Text) }; AutomationProperties.SetName(button, title);
+        var button = new Button { Content = title, FontFamily = InterfaceFont, MinHeight = 36, FontSize = 13, Padding = new Thickness(16, 8, 16, 8), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), BorderBrush = Brush(accent ? Paint.Accent : Paint.ButtonBorder), Background = Brush(accent ? Paint.Accent : Paint.Button), Foreground = Brush(accent ? Paint.AccentText : Paint.Text) }; AutomationProperties.SetName(button, title);
         DesktopTypography.Mark(button, TypeRole.Body, 13);
         button.Click += async (_, _) => { try { if (taskCancellation != null && !allowDuringTask) throw new OperationException("已有任务运行，请等待结束。"); await handler(); } catch (OperationCanceledException) { Show("已取消。"); } catch (Exception error) { var safe = SafeFailures.Describe(error); Show(safe.Message + (safe.NextAction == null ? "" : "\n" + safe.NextAction), InfoBarSeverity.Error); } }; return button;
     }
@@ -119,7 +122,7 @@ public sealed partial class MainWindow : Window, IUserInteraction
     }
     private CheckBox Flag(string label, JsonObject model, string key)
     {
-        var box = DesktopTypography.Mark(new CheckBox { Content = label, IsChecked = model.Flag(key) }, TypeRole.Body, 14); box.Checked += (_, _) => model[key] = true; box.Unchecked += (_, _) => model[key] = false; return box;
+        var box = DesktopTypography.Mark(new CheckBox { Content = label, FontFamily = InterfaceFont, IsChecked = model.Flag(key) }, TypeRole.Body, 14); box.Checked += (_, _) => model[key] = true; box.Unchecked += (_, _) => model[key] = false; return box;
     }
     private UIElement Details(string label, UIElement content, bool expanded = false)
     {
@@ -134,7 +137,7 @@ public sealed partial class MainWindow : Window, IUserInteraction
     private static string RoleLabel(string role) => role switch { "RealityEntry" => "Reality 入口", "AnyTlsEntry" => "AnyTLS / ECH 入口", "ShadowsocksLanding" => "Shadowsocks 落地", _ => "监控或基础维护" };
     private TextBox Field(string label, JsonObject model, string key, string defaultValue = "", bool numeric = false)
     {
-        var box = new TextBox { Header = label, Text = model.Text(key, defaultValue), HorizontalAlignment = HorizontalAlignment.Stretch, MinWidth = 180, FontSize = 13, MinHeight = 38, Padding = new Thickness(12, 9, 12, 9), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), BorderBrush = Brush(Paint.InputBorder), Background = Brush(Paint.Input), Foreground = Brush(Paint.Text) }; AutomationProperties.SetName(box, label);
+        var box = new TextBox { Header = label, FontFamily = InterfaceFont, Text = model.Text(key, defaultValue), HorizontalAlignment = HorizontalAlignment.Stretch, MinWidth = 180, FontSize = 13, MinHeight = 38, Padding = new Thickness(12, 9, 12, 9), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), BorderBrush = Brush(Paint.InputBorder), Background = Brush(Paint.Input), Foreground = Brush(Paint.Text) }; AutomationProperties.SetName(box, label);
         DesktopTypography.Mark(box, TypeRole.Body, 14);
         box.TextChanged += (_, _) => { model[key] = numeric && int.TryParse(box.Text, out var number) ? JsonValue.Create(number) : JsonValue.Create(box.Text.Trim()); }; return box;
     }

@@ -11,6 +11,38 @@ public sealed partial class MainWindow
     private sealed record PageDefinition(string Title, string Caption, System.Action Render, SymbolIcon Icon, TextBlock Label);
     private readonly Dictionary<string, PageDefinition> pages = new();
 
+    // Only the two local forms can be reused. Archive, operation and monitoring pages
+    // always reread their data. Explicit refreshes of the same page also rebuild.
+    private sealed record LocalForm(string State, UIElement[] Children, UIElement? Action);
+    private readonly Dictionary<string, LocalForm> localForms = new();
+
+    private string? FormState(string id)
+    {
+        if (launchArguments.Contains("--review-screenshots")) return null;
+        return id switch
+        {
+            "deploy" => settings.ToJsonString() + deploymentForm.ToJsonString(),
+            "settings" when !Directory.Exists(Path.Combine(paths.Private, "fonts")) => settings.ToJsonString() + paths.Private,
+            _ => null
+        };
+    }
+
+    private void RenderPage(string id, PageDefinition destination, bool changedPage)
+    {
+        if (id is not ("settings" or "deploy")) { destination.Render(); return; }
+        if (localForms.Remove(id, out var form) && changedPage && form.State == FormState(id))
+        {
+            foreach (var child in form.Children) page.Children.Add(child);
+            pageAction.Content = form.Action;
+            localForms[id] = form;
+            return;
+        }
+
+        destination.Render();
+        if (FormState(id) is { } state)
+            localForms[id] = new(state, page.Children.ToArray(), pageAction.Content);
+    }
+
     private StackPanel BuildNavigation()
     {
         var sidebar = new StackPanel { Padding = new Thickness(14, 18, 14, 16), Spacing = 3 };
@@ -43,7 +75,11 @@ public sealed partial class MainWindow
                 BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(7)
             };
             AutomationProperties.SetName(button, title);
-            button.Click += (_, _) => SelectPage(id);
+            button.Click += (_, _) =>
+            {
+                if (currentPage != id || !localForms.ContainsKey(id) || ShowingExecution || notice.IsOpen || page.Children.Count == 0)
+                    SelectPage(id);
+            };
             navigation.Add(id, button);
             sidebar.Children.Add(button);
         }
@@ -75,9 +111,19 @@ public sealed partial class MainWindow
     {
         var destination = pages[id];
         var changedPage = currentPage != id;
+        if (localForms.TryGetValue(currentPage, out var leaving) && leaving.State != FormState(currentPage))
+            localForms.Remove(currentPage);
+        pageWheel.Stop();
         CancelNodeReorder();
+        nodeDropRows.Clear();
         StopMonitoring();
         ClearExecution();
+        if (changedPage)
+        {
+            historyPage = 0;
+            UpdateSelection(currentPage, false);
+        }
+        if (changedPage || heading.Text.Length == 0) UpdateSelection(id, true);
         currentPage = id;
         page.Children.Clear();
         disclosures.Clear();
@@ -86,9 +132,9 @@ public sealed partial class MainWindow
         heading.Text = destination.Title;
         caption.Text = destination.Caption;
 
-        foreach (var (key, button) in navigation)
+        void UpdateSelection(string key, bool active)
         {
-            var active = key == id;
+            var button = navigation[key];
             button.Background = Brush(active ? Paint.SidebarSelected : Paint.Sidebar);
             var item = pages[key];
             item.Icon.Foreground = Brush(active ? Paint.SidebarSelectedIcon : Paint.SidebarIcon);
@@ -96,12 +142,11 @@ public sealed partial class MainWindow
             item.Label.FontWeight = active ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
         }
 
-        try { destination.Render(); }
+        try { RenderPage(id, destination, changedPage); }
         catch (Exception error)
         {
             Show(error is OperationException safe ? safe.Message : "本地记录暂时无法读取，请核对数据目录。", InfoBarSeverity.Error);
         }
-        if (Content is DependencyObject root) ApplyFont(root);
         // Rebuilding the same page (including node reorder) must preserve its position.
         if (changedPage) mainScroll?.ChangeView(null, 0, null, true);
     }

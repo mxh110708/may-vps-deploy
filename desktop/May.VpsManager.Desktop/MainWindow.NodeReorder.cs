@@ -175,9 +175,10 @@ public sealed partial class MainWindow
     }
     private void CancelNodeReorder()
     {
+        if (nodePointerDrag == null) return;
         var drag = nodePointerDrag; nodePointerDrag = null; nodeScrollTimer?.Stop();
         if (nodeDragOverlay != null) shell.Children.Remove(nodeDragOverlay); nodeDragOverlay = null; nodeDragPreview = null;
         foreach (var item in nodeDropRows) { item.Line.Visibility = Visibility.Collapsed; item.Row.Background = null; item.Row.Opacity = 1; }
-        if (drag != null && drag.Source < nodeDropRows.Count) nodeDropRows[drag.Source].Handle.ReleasePointerCaptures();
+        if (drag.Source < nodeDropRows.Count) nodeDropRows[drag.Source].Handle.ReleasePointerCaptures();
     }
 }

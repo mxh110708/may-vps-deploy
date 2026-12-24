@@ -14,6 +14,11 @@ public sealed partial class MainWindow
     {
         if (!launchArguments.Contains("--app-root") || !File.Exists(paths.Resolve("qa-ui-review.fixture.json"))) throw new OperationException("维护界面回归需要隔离工作区。");
         static void Require(bool value, string message) { if (!value) throw new OperationException(message); }
+        async Task WaitForState(Func<bool> condition, string reason)
+        {
+            for (var i = 0; i < 100 && !condition(); i++) await Task.Delay(20);
+            Require(condition(), reason);
+        }
         async Task Shot(string name) { shell.UpdateLayout(); await Task.Delay(120); await Capture(SafePath.Resolve(output, name + ".png")); }
         async Task DialogShot(string name, ContentDialog dialog, Func<Task>? inspect = null)
         {
@@ -97,9 +102,55 @@ public sealed partial class MainWindow
         Require(Find<Button>(shell).Count(b => b.Content as string == "删除记录") == 2, "单条删除后列表未更新。");
         history.Delete(history.ReviewDeletion()); SelectPage("records"); await Shot("records-cleared");
         Require(!Find<Button>(shell).Single(b => b.Content as string == "清空记录").IsEnabled, "空列表仍允许清空。");
+        for (var i = 0; i <= HistoryPageSize; i++)
+            store.AppendHistory(new("qa-batch-" + i, OperationKind.HealthAudit, now, now, TaskOutcome.Completed, "health", TargetLabel: "批次-" + i));
+        SelectPage("records"); shell.UpdateLayout();
+        Require(Find<Button>(page).Count(b => b.Content as string == "删除记录") == HistoryPageSize &&
+            Find<TextBlock>(page).Any(t => t.Text == "批次-" + HistoryPageSize), "任务记录首屏数量或排序错误。");
+        scroll = mainScroll!;
+        Require(scroll.ScrollableHeight >= 144, "记录页缺少回归所需的滚动范围。");
+        scroll.ChangeView(null, 0, null, true);
+        await Task.Delay(100);
+        Require(pageWheel.Scroll(-1, 3, true), "滚轮输入未生效。");
+        pageWheel.Scroll(-1, 3, true);
+        await WaitForState(() => Math.Abs(scroll.VerticalOffset - 144) < 1, "连续滚动丢失位移。");
+        pageWheel.Scroll(-1, 3, true);
+        pageWheel.Scroll(1, 3, true);
+        await WaitForState(() => scroll.VerticalOffset < 110, "反向滚动仍在延续原方向。");
+        pageWheel.Stop();
+        pageWheel.Scroll(1, uint.MaxValue, false);
+        await WaitForState(() => scroll.VerticalOffset < 1, "关闭动画时未按页回到顶部。");
+        pageWheel.Scroll(-1, 0, true);
+        Require(scroll.VerticalOffset < 1, "未遵循系统禁用滚轮的设置。");
+        pageWheel.Scroll(-1, 3, true);
+        SelectPage("deploy");
+        await Task.Delay(140);
+        Require(scroll.VerticalOffset < 1, "切页后残留滚动。");
+        SelectPage("records"); shell.UpdateLayout();
+        var next = Find<Button>(pageAction).Single(b => b.Content as string == "下一页");
+        ((Microsoft.UI.Xaml.Automation.Provider.IInvokeProvider)new Microsoft.UI.Xaml.Automation.Peers.ButtonAutomationPeer(next)
+            .GetPattern(Microsoft.UI.Xaml.Automation.Peers.PatternInterface.Invoke)).Invoke();
+        await WaitForState(() => historyPage == 1 && Find<TextBlock>(page).Any(t => t.Text == "批次-0"), "任务记录翻页丢失最早一项。");
+        history.Delete(history.ReviewDeletion("qa-batch-0")); SelectPage("records");
+        Require(historyPage == 0 && pageAction.Content == null && history.ReviewDeletion().Count == HistoryPageSize, "删除最后一条后未回到有效页。");
+        history.Delete(history.ReviewDeletion()); SelectPage("records");
+        SelectPage("deploy"); shell.UpdateLayout();
+        var originalAction = pageAction.Content;
+        SelectPage("records"); SelectPage("deploy"); shell.UpdateLayout();
+        Require(originalAction != null && ReferenceEquals(pageAction.Content, originalAction), "未复用未改动的部署表单。");
+        var previousMode = deploymentForm.Flag("Existing");
+        try
+        {
+            SelectPage("records");
+            deploymentForm["Existing"] = !previousMode;
+            SelectPage("deploy"); shell.UpdateLayout();
+            Require(!ReferenceEquals(pageAction.Content, originalAction) &&
+                Find<CheckBox>(page).Any(b => b.Tag as string == "Purpose.RealityEntry") == previousMode, "切换部署方式后仍使用旧表单。");
+        }
+        finally { deploymentForm["Existing"] = previousMode; SelectPage("records"); }
         var wheel = await SelectorWheelRegression();
         return new JsonObject { ["scoped_proxy_targets"] = true, ["monitor_components_separate"] = true, ["uninstalled_agent_installable"] = true,
-            ["empty_restore_disabled"] = true, ["single_and_all_history_deletion"] = true, ["local_timestamps"] = true, ["dark_and_light"] = true, ["wheel"] = wheel, ["remote_connections"] = 0 };
+            ["empty_restore_disabled"] = true, ["single_and_all_history_deletion"] = true, ["local_timestamps"] = true, ["dark_and_light"] = true, ["wheel"] = wheel, ["page_wheel"] = true, ["history_pagination"] = true, ["form_refresh"] = true, ["remote_connections"] = 0 };
     }
     private async Task<JsonObject> SelectorWheelRegression()
     {

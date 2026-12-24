@@ -1,11 +1,11 @@
 {
   "SchemaVersion": 1,
   "Server": {
-    "Version": "0.1.1",
+    "Version": "0.1.2",
     "Name": "may-monitor-server-linux-amd64.tar.gz",
-    "Bytes": 16217005,
-    "Sha256": "74e54f44a59142cd83765e9048e37a2d9f2e06d8c036919751bb34003ddda97e",
-    "Url": "https://github.com/mxh110708/may-monitor-server/releases/download/v0.1.1/may-monitor-server-linux-amd64.tar.gz"
+    "Bytes": 16330951,
+    "Sha256": "9067f729de35c3812c04ddd98e777d50af0c030ce3b4ced9e85a02137685f2c5",
+    "Url": "https://github.com/mxh110708/may-monitor-server/releases/download/v0.1.2/may-monitor-server-linux-amd64.tar.gz"
   },
   "Agent": {
     "Version": "0.1.1",
