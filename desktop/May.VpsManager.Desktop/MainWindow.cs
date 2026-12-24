@@ -114,6 +114,9 @@ public sealed partial class MainWindow : Window, IUserInteraction
         InitializeMonitoring();
         InitializeSourceSync();
         InitializeWindowPlacement();
+        // Build the overview in the initial layout when the background read
+        // has finished. Never wait for slow disks before showing the window.
+        if (startup.IsCompletedSuccessfully) Navigate("overview", startup.Result.Overview);
         root.Loaded += Loaded;
         async void Loaded(object sender, RoutedEventArgs args)
         {

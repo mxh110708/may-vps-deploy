@@ -1,6 +1,6 @@
 # May VPS Manager 桌面使用手册
 
-适用于 Windows 上的 Manager 1.0.5。先核对[平台范围](../README.md#支持范围)。PowerShell 数字菜单见[旧命令行参考](CLI-REFERENCE.zh-CN.md)。
+适用于 Windows 上的 Manager 1.0.6。先核对[平台范围](../README.md#支持范围)。PowerShell 数字菜单见[旧命令行参考](CLI-REFERENCE.zh-CN.md)。
 
 | 如果你要… | 阅读顺序 |
 | --- | --- |
@@ -283,4 +283,4 @@ May Monitor 使用独立 Server／Agent。Manager 的读取凭据只授予指定
 
 部署表单及通用独立入站的直连出站支持自动、仅 IPv4、仅 IPv6、优先 IPv4 和优先 IPv6。生成的 sing-box 直连出站选“自动”时仍显式使用 prefer_ipv4，回退间隔由核心决定。选“优先 IPv4”会额外指定 300 毫秒回退间隔。代理出站另有“连接下一跳地址族”，与最终网站出口观测分开。优先策略只在 TCP 建连时回退，不重放旧 UDP 数据报。旧方案和运行服务不会自动改变。详见[第44轮](OUTBOUND-ADDRESS-ROUND-44-2026-11-25.zh-CN.md)。
 
-Manager 1.0.5 的[校验清单](../config/versions.json)固定 sing-box 1.14.8 和 May Core／Route 1.14.8-may.1。Route 桌面版的实际版本另行核对。模板内置修订为 3，旧私人修订不覆盖，核心依赖变更后需要显式派生并审阅新修订。更新桌面软件不等于升级 VPS 核心。
+Manager 1.0.6 的[校验清单](../config/versions.json)固定 sing-box 1.14.8 和 May Core／Route 1.14.8-may.1。Route 桌面版的实际版本另行核对。模板内置修订为 3，旧私人修订不覆盖，核心依赖变更后需要显式派生并审阅新修订。更新桌面软件不等于升级 VPS 核心。
