@@ -22,8 +22,8 @@ public sealed partial class MainWindow
                     ((IInvokeProvider)new ButtonAutomationPeer(button).GetPattern(PatternInterface.Invoke)).Invoke();
                 await Task.Delay(100);
             }
-            var scroll = Find<ScrollViewer>(shell).First(v => v.Content is StackPanel panel && panel.Children.Contains(pageHost));
-            shell.UpdateLayout(); scroll.ChangeView(null, bottom ? scroll.ScrollableHeight : 0, null, true); await Task.Delay(100);
+            var scroll = mainScroll;
+            shell.UpdateLayout(); ScrollPageTo(bottom ? scroll.ScrollableHeight : 0); await Task.Delay(100);
             await Capture(SafePath.Resolve(outputDirectory, filename + ".png"));
         }
         async Task DialogShot(string filename, Func<Task> open)

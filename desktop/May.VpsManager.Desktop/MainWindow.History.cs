@@ -22,11 +22,17 @@ public sealed partial class MainWindow
     private const int HistoryPageSize = 12;
     private int historyPage;
 
-    private void Records()
+    private Action LoadRecords()
+    {
+        var pending = new CandidatePublisher(paths).Pending().ToArray();
+        var records = new TaskHistory(store).Read();
+        return () => Records(pending, records);
+    }
+
+    private void Records(string[] pendingExports, IReadOnlyList<JsonObject> records)
     {
         var publisher = new CandidatePublisher(paths);
-        foreach (var pending in publisher.Pending()) page.Children.Add(Card(Column(Text("配置导出待恢复", 18), Text("上次导出未确认结束。恢复前会核对该事务涉及的目标与备份摘要。", 13, true), Action("核对并恢复", async () => { if (await ConfirmAsync(new("恢复配置导出", "仅恢复此导出事务涉及的配置文件；发现外部改动时停止。"), CancellationToken.None)) await RunBackground("恢复配置导出", token => { token.ThrowIfCancellationRequested(); publisher.Recover(pending); Show("配置导出已恢复。", InfoBarSeverity.Success); return Task.CompletedTask; }); }))));
-        var records = new TaskHistory(store).Read();
+        foreach (var pending in pendingExports) page.Children.Add(Card(Column(Text("配置导出待恢复", 18), Text("上次导出未确认结束。恢复前会核对该事务涉及的目标与备份摘要。", 13, true), Action("核对并恢复", async () => { if (await ConfirmAsync(new("恢复配置导出", "仅恢复此导出事务涉及的配置文件；发现外部改动时停止。"), CancellationToken.None)) await RunBackground("恢复配置导出", token => { token.ThrowIfCancellationRequested(); publisher.Recover(pending); Show("配置导出已恢复。", InfoBarSeverity.Success); return Task.CompletedTask; }); }))));
         var clear = Action("清空记录", () => DeleteHistory()); clear.IsEnabled = records.Count > 0;
         page.Children.Add(Trailing(Column(Text(records.Count + " 条任务记录", 16), Text("删除记录只清理此列表；实例归档、备份与恢复材料保留。时间按本机时区显示。", 13, true)), clear));
         if (records.Count == 0) { page.Children.Add(Card(Text("还没有任务记录。", 16, true))); return; }
@@ -40,7 +46,7 @@ public sealed partial class MainWindow
                 {
                     historyPage = target;
                     SelectPage("records");
-                    mainScroll?.ChangeView(null, 0, null, true);
+                    ScrollPageTo(0);
                     return Task.CompletedTask;
                 });
                 button.IsEnabled = target >= 0 && target <= lastPage;

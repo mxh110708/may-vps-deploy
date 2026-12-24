@@ -7,9 +7,10 @@ namespace May.VpsManager.Desktop;
 
 public sealed partial class MainWindow
 {
-    private UIElement NetworkPathFields(string relative, JsonObject options, bool entry, Action pathsChanged)
+    private UIElement NetworkPathFields((string RelativePath, JsonObject Plan, InstanceStatus Status)[] instances,
+        string relative, JsonObject options, bool entry, Action pathsChanged)
     {
-        var peers = store.ListInstances().Where(i => i.RelativePath != relative && i.Plan.Flag("ProtocolInventory.ShadowsocksLanding.Enabled", DeploymentPlans.InitiallyEnabled(i.Plan, "ShadowsocksLanding")) && InstanceLifecycle.Read(store, i.RelativePath, i.Plan).Managed && !InstanceLifecycle.Read(store, i.RelativePath, i.Plan).NeedsRecovery).ToArray();
+        var peers = instances.Where(i => i.RelativePath != relative && i.Plan.Flag("ProtocolInventory.ShadowsocksLanding.Enabled", DeploymentPlans.InitiallyEnabled(i.Plan, "ShadowsocksLanding")) && !i.Status.NeedsRecovery).ToArray();
         if (!entry) options["Topology"] = "Landing";
         else if (NetworkTuning.Topology(options) == "Landing" || NetworkTuning.Topology(options) == "Relay" && peers.Length == 0) options["Topology"] = "Entry";
         var choices = entry ? new List<(string, string)> { ("Entry", "入口代理 · 用户到目标"), ("ForwardOnly", "纯 TCP/IP 转发 · 仅观察") } : [("Landing", "落地代理 · 出站诊断")];
@@ -52,7 +53,7 @@ public sealed partial class MainWindow
         UIElement landingEgress = new StackPanel();
         if (!entry)
         {
-            var plan = store.ListInstances().First(i => i.RelativePath == relative).Plan;
+            var plan = instances.First(i => i.RelativePath == relative).Plan;
             landingEgress = EgressChoice(plan);
         }
         return Card(Column(SectionHeading("优化目标与 TCP 边界", Symbol.Globe, "先降低关键方向重传，再在接近时比较持续吞吐；网页、视频起步与排队延迟同时验收。"),

@@ -104,8 +104,12 @@ public sealed partial class MainWindow
             }
             case "ui.scroll":
             {
-                if (TestElement(args) is not ScrollViewer scroll) throw new OperationException("目标不是滚动容器。");
-                scroll.ChangeView(null, Math.Clamp(args.Number("offset"), 0, scroll.ScrollableHeight), null, true); break;
+                var target = TestElement(args);
+                if (target == mainScroll) ScrollPageTo(args.Number("offset"));
+                else if (target is ScrollViewer scroll)
+                    scroll.ChangeView(null, Math.Clamp(args.Number("offset"), 0, scroll.ScrollableHeight), null, true);
+                else throw new OperationException("目标不是滚动容器。");
+                break;
             }
             case "ui.drag":
             {
@@ -118,7 +122,7 @@ public sealed partial class MainWindow
                     if (TestElement(args) is not NodeReorderHandle selectedHandle) throw new OperationException("请选择当前节点的拖动手柄。");
                     handle = selectedHandle;
                     var origin = handle.TransformToVisual(mainScroll).TransformPoint(new(handle.ActualWidth / 2, handle.ActualHeight / 2));
-                    if (origin.Y < 0 || origin.Y > mainScroll!.ActualHeight || !handle.IsLoaded || !handle.IsHitTestVisible) throw new OperationException("请先滚动到可见的拖动手柄。");
+                    if (origin.Y < 0 || origin.Y > mainScroll.ActualHeight || !handle.IsLoaded || !handle.IsHitTestVisible) throw new OperationException("请先滚动到可见的拖动手柄。");
                     // Invoke the handlers wired to the native routed events, without
                     // synthesizing OS input or pretending to test OS pointer capture.
                     if (handle.Press?.Invoke(origin, 1, () => true) != true) throw new OperationException("拖动未开始。");
@@ -271,7 +275,7 @@ public sealed partial class MainWindow
                 foreach (var child in Walk(VisualTreeHelper.GetChild(root, index), visible)) yield return child;
         }
         shell.UpdateLayout();
-        return Walk(activeTestDialog ?? (DependencyObject)shell, true).Where(e => e is Button or ToggleButton or TextBox or PasswordBox or ComboBox or CheckBox or ToggleSwitch or TextBlock or ScrollViewer or NodeReorderHandle);
+        return Walk(activeTestDialog ?? (DependencyObject)shell, true).Where(e => e is Button or ToggleButton or TextBox or PasswordBox or ComboBox or CheckBox or ToggleSwitch or TextBlock or ScrollViewer or ScrollView or NodeReorderHandle);
     }
     private FrameworkElement TestElement(JsonObject args)
     {
@@ -309,6 +313,7 @@ public sealed partial class MainWindow
                     item["wheel_selection_blocked"] = choice is SelectionComboBox;
                     item["value"] = (choice.SelectedItem as ComboBoxItem)?.Tag as string;
                     item["choices"] = new JsonArray(choice.Items.OfType<ComboBoxItem>().Select(i => (JsonNode?)new JsonObject { ["value"] = i.Tag as string, ["label"] = i.Content as string }).ToArray()); break;
+                case ScrollView view: item["scope"] = ScrollScope(view); item["offset"] = view.VerticalOffset; item["extent"] = view.ScrollableHeight; break;
                 case ScrollViewer scroll: item["scope"] = ScrollScope(scroll); item["offset"] = scroll.VerticalOffset; item["extent"] = scroll.ScrollableHeight; break;
             }
             elements.Add(item);

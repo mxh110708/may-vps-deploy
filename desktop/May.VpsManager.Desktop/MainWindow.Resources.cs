@@ -10,18 +10,15 @@ public sealed partial class MainWindow
     private readonly JsonObject resourceFilter = new() { ["Instance"] = "", ["Kind"] = "", ["Query"] = "", ["Attention"] = false };
     private int resourcePage;
 
-    private void ResourcesPage()
+    private Action LoadResources()
     {
-        var overview = OperationsResources.Load(store, DateTimeOffset.UtcNow);
-        var instances = store.ScanInstances(_ => { }).ToArray();
-        var metadata = new Dictionary<string, JsonObject>();
-        foreach (var instance in instances)
-        {
-            try { metadata[instance.RelativePath] = InstancePreferences.Read(store, instance.RelativePath); }
-            catch (Exception ex) when (ex is OperationException or IOException or UnauthorizedAccessException or
-                System.Security.Cryptography.CryptographicException or System.Text.Json.JsonException or FormatException or InvalidOperationException)
-            { metadata[instance.RelativePath] = new(); }
-        }
+        var (overview, instances) = OperationsResources.LoadWithInstances(store, DateTimeOffset.UtcNow);
+        return () => ResourcesPage(overview, instances);
+    }
+
+    private void ResourcesPage(OperationsResourceOverview overview, IReadOnlyList<ResourceInstance> instances)
+    {
+        var metadata = instances.ToDictionary(i => i.RelativePath, i => i.Preferences ?? new JsonObject());
         var selection = new HashSet<BatchSelection>();
         var batchCount = Text("", 13, true);
         void UpdateCount() => batchCount.Text = "已选 " + selection.Count + " 项（含筛选外和其他页）";
@@ -41,7 +38,7 @@ public sealed partial class MainWindow
         var check = Action("核对所选实例（只读健康检查）", async () =>
         {
             var relative = resourceFilter.Text("Instance"); var instance = instances.SingleOrDefault(i => i.RelativePath == relative);
-            if (instance.Plan == null) throw new OperationException("请先选择一个实例，逐实例审阅核验范围。");
+            if (instance == null) throw new OperationException("请先选择一个实例，逐实例审阅核验范围。");
             var status = InstanceLifecycle.Read(store, relative, instance.Plan);
             if (!status.Managed || status.NeedsRecovery) throw new OperationException("先从实例页核对草稿或待恢复事务。");
             await Submit(new(OperationKind.HealthAudit, relative, new()));

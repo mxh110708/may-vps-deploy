@@ -2,7 +2,7 @@
 
 适用范围：Windows 上的 May VPS Manager 控制端、Debian 12／13 amd64 的独立 May Server／Agent，以及经过审查的 May Status 静态主题。仅交叉编译的平台不等于完成运行验收。本手册使用占位符；真实地址、端口、UUID 和凭据只保存于私人归档。
 
-Manager 1.0.2 的[监控下载清单](../config/may-monitor.json)固定使用 [Server 0.1.2](https://github.com/mxh110708/may-monitor-server/releases/tag/v0.1.2) 和 [Agent 0.1.1](https://github.com/mxh110708/may-monitor-agent/releases/tag/v0.1.1) 的 Linux amd64 附件。Server 已嵌入 Web 0.1.2。[May Status 2.2.2-may.19](https://github.com/mxh110708/may-monitor-theme-status/releases/tag/v2.2.2-may.19) 需单独审查和固定。Manager 1.0.0 最初发布的安装包仍配套 0.1.0，执行前以操作审阅中的版本和摘要为准。更新清单不会升级已安装的服务。
+Manager 1.0.3 的[监控下载清单](../config/may-monitor.json)固定使用 [Server 0.1.2](https://github.com/mxh110708/may-monitor-server/releases/tag/v0.1.2) 和 [Agent 0.1.1](https://github.com/mxh110708/may-monitor-agent/releases/tag/v0.1.1) 的 Linux amd64 附件。Server 已嵌入 Web 0.1.2。[May Status 2.2.2-may.19](https://github.com/mxh110708/may-monitor-theme-status/releases/tag/v2.2.2-may.19) 需单独审查和固定。Manager 1.0.0 最初发布的安装包仍配套 0.1.0，执行前以操作审阅中的版本和摘要为准。更新清单不会升级已安装的服务。
 
 Server 0.1.2 可在 Web 后台逐节点设置流量周期、时区和计量方向。对账时先确认起算时间、双向或单向口径与单位。历史不足时按服务商用量校准当期并核对校准标记。自动续期只更新监控记录，不会向服务商付款。
 

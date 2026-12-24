@@ -112,7 +112,7 @@ public sealed partial class MainWindow
                 publicField.Text = "https://monitor.example.com";
                 await WaitForState(() => publicCheck.IsEnabled && Find<TextBlock>(guide).Any(t => t.Text == "主机名：monitor.example.com"), "公开网址输入后按钮或主机名没有刷新。");
                 Require(Find<TextBlock>(guide).Any(t => t.Text == "服务 URL：http://127.0.0.1:25774"), "公开路由未显示本机服务地址。");
-                mainScroll!.ChangeView(null, mainScroll.ScrollableHeight, null, true); await Task.Delay(100);
+                ScrollPageTo(mainScroll.ScrollableHeight); await Task.Delay(100);
                 await Capture(SafePath.Resolve(output, "tunnel-route-guidance-" + theme.ToLowerInvariant() + ".png"), guide);
                 publicField.Text = "http://monitor.example.com"; await WaitForState(() => !publicCheck.IsEnabled, "公开验证接受无 TLS 网址。");
                 publicField.Text = "https://another.example.com"; await WaitForState(() => publicCheck.IsEnabled && Find<TextBlock>(guide).Any(t => t.Text == "主机名：another.example.com"), "修正公开网址后仍显示旧输入状态。");
@@ -129,8 +129,8 @@ public sealed partial class MainWindow
                 var fields = Find<TextBox>(page).Where(box => (box.Header as string ?? "").EndsWith("文件")).ToArray();
                 Require(fields.Length == 2 && !((Button)pageAction.Content).IsEnabled, "空导出路径没有被提示。");
                 await WaitForState(() => fields.All(box => box.IsLoaded && box.ActualHeight > 0), "导出位置字段未加载。");
-                var exportOffset = Math.Clamp(mainScroll!.VerticalOffset + fields[0].TransformToVisual(mainScroll).TransformPoint(new(0, 0)).Y - 24, 0, mainScroll.ScrollableHeight);
-                mainScroll.ChangeView(null, exportOffset, null, true);
+                var exportOffset = Math.Clamp(mainScroll.VerticalOffset + fields[0].TransformToVisual(mainScroll).TransformPoint(new(0, 0)).Y - 24, 0, mainScroll.ScrollableHeight);
+                ScrollPageTo(exportOffset);
                 await WaitForState(() => Math.Abs(mainScroll.VerticalOffset - exportOffset) < 1 && fields[0].TransformToVisual(mainScroll).TransformPoint(new(0, 0)).Y >= 0 && fields[1].TransformToVisual(mainScroll).TransformPoint(new(0, fields[1].ActualHeight)).Y <= mainScroll.ActualHeight, "两个导出位置字段未进入可视区域。");
                 fields[0].Text = "C:\\fixture\\example.yaml"; fields[1].Text = "C:\\fixture\\example.json";
                 // TextChanged follows native text rendering asynchronously; a

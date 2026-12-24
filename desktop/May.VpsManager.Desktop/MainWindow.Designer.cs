@@ -64,7 +64,7 @@ public sealed partial class MainWindow
     {
         designerStep = step;
         Navigate("clients");
-        mainScroll?.ChangeView(null, 0, null, true);
+        ScrollPageTo(0);
     }
 
     private JsonObject[] BrowseSavedSchemes(out bool incomplete)

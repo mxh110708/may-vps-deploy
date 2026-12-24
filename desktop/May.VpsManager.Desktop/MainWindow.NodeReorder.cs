@@ -113,10 +113,10 @@ public sealed partial class MainWindow
     }
     private void ScrollNodeReorder(Microsoft.UI.Dispatching.DispatcherQueueTimer sender, object args)
     {
-        if (nodePointerDrag is not { Moved: true } drag || mainScroll == null) return;
+        if (nodePointerDrag is not { Moved: true } drag) return;
         var change = drag.Position.Y < 48 ? -18 : drag.Position.Y > mainScroll.ActualHeight - 48 ? 18 : 0;
         if (change == 0 || !drag.DropAllowed) return;
-        mainScroll.ChangeView(null, Math.Clamp(mainScroll.VerticalOffset + change, 0, mainScroll.ScrollableHeight), null, true);
+        ScrollPageTo(mainScroll.VerticalOffset + change);
         shell.UpdateLayout(); UpdateNodeReorder(drag.Position);
     }
     private void ShowNodeDragPreview(NodePointerDrag drag)
@@ -137,7 +137,7 @@ public sealed partial class MainWindow
         if (taskCancellation != null || scheme != drag.Scheme || nodeDragSession != drag.Session || activeTestDialog != null) { CancelNodeReorder(); return; }
         drag.Position = position; drag.Moved |= Math.Abs(position.Y - drag.Origin.Y) >= 5;
         foreach (var item in nodeDropRows) { item.Line.Visibility = Visibility.Collapsed; item.Row.Background = null; }
-        if (!drag.Moved || mainScroll == null || nodeDropRows.Count == 0) return;
+        if (!drag.Moved || nodeDropRows.Count == 0) return;
         ShowNodeDragPreview(drag);
         var viewport = mainScroll.TransformToVisual(nodeDragOverlay).TransformPoint(new(0, 0));
         var source = nodeDropRows[drag.Source].Row.TransformToVisual(mainScroll).TransformPoint(new(0, 0));
@@ -164,7 +164,7 @@ public sealed partial class MainWindow
     }
     private void RefreshNodeOrder()
     {
-        var offset = mainScroll!.VerticalOffset; Navigate("clients"); shell.UpdateLayout(); mainScroll!.ChangeView(null, offset, null, true);
+        var offset = mainScroll.VerticalOffset; Navigate("clients"); shell.UpdateLayout(); ScrollPageTo(offset);
     }
     private bool FinishNodeReorder()
     {

@@ -31,8 +31,8 @@ public sealed partial class MainWindow
             await WaitForState(() => nodeDropRows.All(row => row.Handle.IsLoaded && row.Row.ActualHeight > 0), "节点手柄布局未就绪。");
             // A compact desktop can clip the third row. Scroll the real viewport
             // before checking hit testing or starting a pointer gesture.
-            var initialOffset = Math.Clamp(mainScroll!.VerticalOffset + Before(0).Y - 14, 0, mainScroll.ScrollableHeight);
-            mainScroll.ChangeView(null, initialOffset, null, true);
+            var initialOffset = Math.Clamp(mainScroll.VerticalOffset + Before(0).Y - 14, 0, mainScroll.ScrollableHeight);
+            ScrollPageTo(initialOffset);
             await WaitForState(() => Math.Abs(mainScroll.VerticalOffset - initialOffset) < 1 && Before(0).Y >= 0 && Grip(2).Y < mainScroll.ActualHeight - 12, "拖动起点与落点没有进入实际可视区域。");
             // Scroll offset, transforms and the compositor do not settle in the
             // same dispatcher turn. Measure drag geometry after presentation.
@@ -53,7 +53,7 @@ public sealed partial class MainWindow
             require(Math.Abs(renderedTop - (adjacentTarget.Y - (adjacentOrigin.Y - adjacentTop))) < 1, "预览实际位置与指针偏移不一致：" + renderedTop.ToString("F1"));
             require(nodePointerDrag?.Insertion == 0 && nodeDropRows[0].Line.Visibility == Visibility.Visible, "预览已越过相邻交换位置，仍要求额外上拖才能交换。");
             await Task.Delay(60); // Let the compositor present the moved preview.
-            var previewGeometry = new JsonObject { ["scroll_offset"] = mainScroll!.VerticalOffset, ["grab"] = nodePointerDrag!.GrabY, ["pointer"] = adjacentTarget.Y, ["boundary"] = boundary, ["row_height"] = adjacentRow.ActualHeight, ["preview_top_scroll"] = renderedTop, ["preview_top_shell"] = nodeDragPreview.TransformToVisual(shell).TransformPoint(new(0, 0)).Y, ["neighbour_centre_shell"] = neighbour.TransformToVisual(shell).TransformPoint(new(0, neighbour.ActualHeight / 2)).Y, ["source_centre_shell"] = adjacentRow.TransformToVisual(shell).TransformPoint(new(0, adjacentRow.ActualHeight / 2)).Y, ["canvas_top"] = Canvas.GetTop(nodeDragPreview), ["viewport_top_shell"] = mainScroll.TransformToVisual(shell).TransformPoint(new(0, 0)).Y, ["overlay_top_shell"] = nodeDragOverlay!.TransformToVisual(shell).TransformPoint(new(0, 0)).Y };
+            var previewGeometry = new JsonObject { ["scroll_offset"] = mainScroll.VerticalOffset, ["grab"] = nodePointerDrag!.GrabY, ["pointer"] = adjacentTarget.Y, ["boundary"] = boundary, ["row_height"] = adjacentRow.ActualHeight, ["preview_top_scroll"] = renderedTop, ["preview_top_shell"] = nodeDragPreview.TransformToVisual(shell).TransformPoint(new(0, 0)).Y, ["neighbour_centre_shell"] = neighbour.TransformToVisual(shell).TransformPoint(new(0, neighbour.ActualHeight / 2)).Y, ["source_centre_shell"] = adjacentRow.TransformToVisual(shell).TransformPoint(new(0, adjacentRow.ActualHeight / 2)).Y, ["canvas_top"] = Canvas.GetTop(nodeDragPreview), ["viewport_top_shell"] = mainScroll.TransformToVisual(shell).TransformPoint(new(0, 0)).Y, ["overlay_top_shell"] = nodeDragOverlay!.TransformToVisual(shell).TransformPoint(new(0, 0)).Y };
             ArchiveStore.WriteJson(SafePath.Resolve(output, "node-adjacent-geometry-" + theme.ToLowerInvariant() + ".json"), previewGeometry);
             await Capture(SafePath.Resolve(output, "node-adjacent-" + theme.ToLowerInvariant() + ".png"));
             CancelNodeReorder();
@@ -82,7 +82,7 @@ public sealed partial class MainWindow
                     gripHandle.Move?.Invoke(At(direction * 3), 1); shell.UpdateLayout();
                     var previewCentre = nodeDragPreview!.TransformToVisual(mainScroll).TransformPoint(new(0, row.ActualHeight / 2)).Y;
                     require(Math.Abs(previewCentre - midpoint - direction * 3) < 1 && nodeDropRows.Any(item => item.Line.Visibility == Visibility.Visible), "普通拖动的实际预览与交换提示不一致：" + sourceIndex + "/" + gripY + "，预览 " + previewCentre.ToString("F1") + "，临界 " + midpoint.ToString("F1") + "，允许 " + nodePointerDrag!.DropAllowed);
-                    var adjacentOffset = mainScroll!.VerticalOffset;
+                    var adjacentOffset = mainScroll.VerticalOffset;
                     require(gripHandle.Release?.Invoke(At(direction * 3), 1) == true && scheme["Candidate"] == null && scheme["Nodes"]!.AsArray().Select(n => n!.Text("name")).SequenceEqual(expectedNames), "相邻交换释放未保存顺序或失效候选。");
                     await WaitForState(() => nodeDropRows.All(item => item.Handle.IsLoaded && item.Row.ActualHeight > 0) && Math.Abs(mainScroll.VerticalOffset - adjacentOffset) < 1 && Before(0).Y >= 0 && Grip(2).Y < mainScroll.ActualHeight - 12, "相邻交换后控件或滚动位置未就绪。");
                 }
@@ -93,7 +93,7 @@ public sealed partial class MainWindow
             // Scroll transforms can update before the compositor's hit-test tree.
             // Require the real hit target to be ready, not just layout coordinates.
             bool HitHandle() => VisualTreeHelper.FindElementsInHostCoordinates(handle.TransformToVisual(null).TransformPoint(new(22, 26)), shell).Contains(handle);
-            await WaitForState(HitHandle, "手柄中心没有实际命中原生控件。手柄纵坐标：" + Grip(2).Y.ToString("F0") + "；可视高度：" + mainScroll!.ActualHeight.ToString("F0"));
+            await WaitForState(HitHandle, "手柄中心没有实际命中原生控件。手柄纵坐标：" + Grip(2).Y.ToString("F0") + "；可视高度：" + mainScroll.ActualHeight.ToString("F0"));
             var target = Before(0);
             scheme!["Candidate"] = new JsonObject { ["ValidationStatus"] = "Passed" };
             require(Press(2), "原生手柄按下未开始。");
@@ -130,7 +130,7 @@ public sealed partial class MainWindow
             require(Names() == "入口 A|入口 C|入口 B", "手柄方向键未调整顺序。");
 
             for (var index = 4; index <= 20; index++) scheme!["Nodes"]!.AsArray().Add(new JsonObject { ["name"] = "入口 " + index, ["kind"] = "entry", ["region_group"] = "US-West-LA Entry" });
-            Navigate("clients"); await Task.Delay(100); mainScroll!.ChangeView(null, 420, null, true);
+            Navigate("clients"); await Task.Delay(100); ScrollPageTo(420);
             await WaitForState(() => Math.Abs(mainScroll.VerticalOffset - 420) < 2 && nodeDropRows.All(row => row.Row.ActualHeight > 0), "长列表没有滚动到测试起点。");
             var visible = nodeDropRows.Select((row, index) => (row, index)).First(item => Grip(item.index).Y > 70 && Grip(item.index).Y < mainScroll.ActualHeight - 70).index;
             handle = nodeDropRows[visible].Handle;
@@ -143,7 +143,7 @@ public sealed partial class MainWindow
             await WaitForState(() => Math.Abs(mainScroll.VerticalOffset - offsetBeforeDrop) < 2 && nodeDragPreview == null, "排序后滚动位置跳变或拖动视觉未清理。");
             scheme["Nodes"]!.AsArray().Clear();
             foreach (var name in new[] { "入口 C", "入口 A", "入口 B" }) scheme["Nodes"]!.AsArray().Add(new JsonObject { ["name"] = name, ["kind"] = "entry", ["region_group"] = "US-West-LA Entry" });
-            Navigate("clients"); mainScroll.ChangeView(null, 0, null, true);
+            Navigate("clients"); ScrollPageTo(0);
         }
         finally { CancelNodeReorder(); AppWindow.Resize(originalSize); shell.UpdateLayout(); }
     }

@@ -39,8 +39,8 @@ public sealed partial class MainWindow
                 colors.Add(new JsonObject { ["theme"] = mode, ["rendered_color"] = ((SolidColorBrush)track.Fill).Color.ToString() });
             }
             proof["theme_cycles"] = colors;
-            var scroll = Find<ScrollViewer>(shell).First(v => v.Content is StackPanel panel && panel.Children.Contains(pageHost));
-            scroll.ChangeView(null, toggle.TransformToVisual((UIElement)scroll.Content).TransformPoint(new(0, 0)).Y - 220, null, true); await Shot("theme-dark-return"); scroll.ChangeView(null, 0, null, true);
+            var scroll = mainScroll;
+            ScrollPageTo(toggle.TransformToVisual((UIElement)scroll.Content).TransformPoint(new(0, 0)).Y - 220); await Shot("theme-dark-return"); ScrollPageTo(0);
             foreach (var role in Enum.GetValues<TypeRole>())
             {
                 var choice = Find<ComboBox>(shell).Single(c => c.Tag as string == "FontSize." + role);

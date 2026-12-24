@@ -6,7 +6,7 @@
 
 ## 下载与升级
 
-[1.0.2](https://github.com/mxh110708/may-vps-manager/releases/tag/v1.0.2) 提供 Windows amd64 安装器和便携 ZIP，均自带 .NET、WinUI 和配置转换运行时。请对照同次发行的 `SHA256SUMS.txt` 核验下载文件。
+[1.0.3](https://github.com/mxh110708/may-vps-manager/releases/tag/v1.0.3) 提供 Windows amd64 安装器和便携 ZIP，均自带 .NET、WinUI 和配置转换运行时。请对照同次发行的 `SHA256SUMS.txt` 核验下载文件。
 
 | 现有环境 | 启动前先做什么 |
 | --- | --- |

@@ -8,6 +8,13 @@ public static partial class OperationsResources
     public static OperationsResourceOverview Load(ArchiveStore store, DateTimeOffset now) =>
         ReadSnapshot(store, now).Overview;
 
+    public static (OperationsResourceOverview Overview, IReadOnlyList<ResourceInstance> Instances)
+        LoadWithInstances(ArchiveStore store, DateTimeOffset now)
+    {
+        var snapshot = ReadSnapshot(store, now);
+        return (snapshot.Overview, snapshot.Instances);
+    }
+
     internal sealed record Snapshot(OperationsResourceOverview Overview, IReadOnlyList<ResourceInstance> Instances,
         IReadOnlyList<JsonObject> Chains, IReadOnlyList<JsonObject> Tunnels, IReadOnlyList<JsonObject> Clients);
 

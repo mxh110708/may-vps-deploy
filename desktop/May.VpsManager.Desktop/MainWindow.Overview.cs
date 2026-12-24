@@ -8,7 +8,7 @@ namespace May.VpsManager.Desktop;
 public sealed partial class MainWindow
 {
     private Button PageLink(string label, string id, bool accent = false) =>
-        Action(label, () => { SelectPage(id); return Task.CompletedTask; }, accent);
+        Action(label, () => RequestPage(id), accent);
 
     private Button DeploymentChoice(bool existing, bool accent = false) =>
         Action(existing ? "接入已有 VPS" : "部署新 VPS", () =>
@@ -57,7 +57,7 @@ public sealed partial class MainWindow
         return Card(content);
     }
 
-    private void Overview()
+    private Action LoadOverview()
     {
         // A busy history or inaccessible archive should not hide unrelated starting points.
         int? instances = null, archives = null;
@@ -81,20 +81,27 @@ public sealed partial class MainWindow
         ReadSection("方案归档", () => archives = workbench.CountArchives());
         ReadSection("任务记录", () => last = new TaskHistory(store).Read().LastOrDefault());
 
-        var firstVisit = instances == 0 && archives == 0 && scheme == null && last == null && unavailable.Count == 0;
-        if (firstVisit) caption.Text = "可以先在本地试做一份配置，也可以从下方选择服务器部署方式。";
-
-        var attention = last != null && RequiresReview(last);
-        if (attention) page.Children.Add(RecentTask(last!));
+        string? accessNotice = null;
         ReadSection("使用者授权", () =>
         {
             var book = new LocalAccess(store).Read();
             var notices = book.Grants.Count(g => g.State != "Revoked" &&
                 UsageLedger.Status(g, DateTimeOffset.UtcNow) is not ("有效" or "服务器限制" or "仅提醒"));
             if (book.Busy || notices > 0)
-                page.Children.Add(SettingsGroup(SettingRow("使用者与授权", (book.Busy ? "有未确认变更。 " : "") +
-                    notices + " 项需核对期限、暂停状态或采样。", Symbol.People, PageLink("查看待办", "access"))));
+                accessNotice = (book.Busy ? "有未确认变更。 " : "") + notices + " 项需核对期限、暂停状态或采样。";
         });
+        return () => Overview(instances, archives, last, accessNotice, unavailable);
+    }
+
+    private void Overview(int? instances, int? archives, JsonObject? last, string? accessNotice, List<string> unavailable)
+    {
+        var firstVisit = instances == 0 && archives == 0 && scheme == null && last == null && unavailable.Count == 0;
+        if (firstVisit) caption.Text = "可以先在本地试做一份配置，也可以从下方选择服务器部署方式。";
+
+        var attention = last != null && RequiresReview(last);
+        if (attention) page.Children.Add(RecentTask(last!));
+        if (accessNotice != null)
+            page.Children.Add(SettingsGroup(SettingRow("使用者与授权", accessNotice, Symbol.People, PageLink("查看待办", "access"))));
 
         var clientDetail = scheme != null
             ? (SchemeChanged ? "有未保存的修改，返回后可继续编辑。" : "返回当前方案，继续设计或导出。")

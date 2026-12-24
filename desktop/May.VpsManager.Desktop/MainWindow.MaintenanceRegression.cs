@@ -31,6 +31,29 @@ public sealed partial class MainWindow
             }
             finally { dialog.Hide(); await pending; }
         }
+        var monitorButton = navigation["monitoring"];
+        var networkButton = navigation["network"];
+        shell.UpdateLayout();
+        var gap = networkButton.TransformToVisual(monitorButton).TransformPoint(new(0, 0)).Y - monitorButton.ActualHeight;
+        Require(Math.Abs(gap) < 1, "相邻导航项之间存在命中空隙。");
+        foreach (var button in new[] { monitorButton, networkButton })
+        {
+            var overlay = Find<Border>(button).Single(b => b.Name == "Highlight");
+            var background = button.Background;
+            var size = button.ActualSize;
+            foreach (var stateName in new[] { "PointerOver", "Pressed", "PointerOver", "Normal" })
+            {
+                Require(VisualStateManager.GoToState(button, stateName, true), "导航按钮缺少交互状态。");
+                shell.UpdateLayout();
+                Require(button.ActualSize == size && button.Background == background &&
+                    (overlay.Opacity > 0) == (stateName != "Normal"), "悬停或按下改变布局、覆盖选中背景或留下残影。");
+            }
+        }
+        var first = RequestPage("resources");
+        var second = RequestPage("network");
+        await Task.WhenAll(first, second, RequestPage("settings"));
+        Require(currentPage == "settings" && highlightedPage == currentPage && loadingPage == null &&
+            mainScroll.IsHitTestVisible && pageAction.IsHitTestVisible, "连续切换后旧请求覆盖了最后一次选择。");
         var instance = store.ListInstances().First(); selectedInstance = instance.RelativePath; var plan = instance.Plan; var state = InstanceState(instance.RelativePath);
         SelectPage("instances"); await Task.Delay(120);
         Require(Find<ComboBox>(shell).Single(b => b.Header as string == "选择实例") is SelectionComboBox, "实例选择器未阻止滚轮切换。");
@@ -47,8 +70,8 @@ public sealed partial class MainWindow
             await Shot("instances-health-warnings");
         }
         finally { ArchiveStore.AtomicWrite(stateFile, oldBytes); SelectPage("instances"); }
-        var scroll = Find<ScrollViewer>(shell).Where(s => s.ActualHeight > 200 && s.ScrollableHeight > 0).OrderByDescending(s => s.ActualWidth).First();
-        scroll.ChangeView(null, 400, null, true); await Shot("instances-monitoring-boundaries");
+        var scroll = mainScroll;
+        ScrollPageTo(400); await Shot("instances-monitoring-boundaries");
         var core = CoreUpgradeDialog(plan);
         await DialogShot("dialog-proxy-core", core.Dialog, () =>
         {
@@ -107,25 +130,13 @@ public sealed partial class MainWindow
         SelectPage("records"); shell.UpdateLayout();
         Require(Find<Button>(page).Count(b => b.Content as string == "删除记录") == HistoryPageSize &&
             Find<TextBlock>(page).Any(t => t.Text == "批次-" + HistoryPageSize), "任务记录首屏数量或排序错误。");
-        scroll = mainScroll!;
         Require(scroll.ScrollableHeight >= 144, "记录页缺少回归所需的滚动范围。");
-        scroll.ChangeView(null, 0, null, true);
-        await Task.Delay(100);
-        Require(pageWheel.Scroll(-1, 3, true), "滚轮输入未生效。");
-        pageWheel.Scroll(-1, 3, true);
-        await WaitForState(() => Math.Abs(scroll.VerticalOffset - 144) < 1, "连续滚动丢失位移。");
-        pageWheel.Scroll(-1, 3, true);
-        pageWheel.Scroll(1, 3, true);
-        await WaitForState(() => scroll.VerticalOffset < 110, "反向滚动仍在延续原方向。");
-        pageWheel.Stop();
-        pageWheel.Scroll(1, uint.MaxValue, false);
-        await WaitForState(() => scroll.VerticalOffset < 1, "关闭动画时未按页回到顶部。");
-        pageWheel.Scroll(-1, 0, true);
-        Require(scroll.VerticalOffset < 1, "未遵循系统禁用滚轮的设置。");
-        pageWheel.Scroll(-1, 3, true);
+        ScrollPageTo(144);
+        await WaitForState(() => Math.Abs(scroll.VerticalOffset - 144) < 1, "主视口未滚动到指定位置。");
+        ScrollPageTo(48);
+        await WaitForState(() => Math.Abs(scroll.VerticalOffset - 48) < 1, "主视口反向滚动未生效。");
         SelectPage("deploy");
-        await Task.Delay(140);
-        Require(scroll.VerticalOffset < 1, "切页后残留滚动。");
+        await WaitForState(() => scroll.VerticalOffset < 1, "切页后残留滚动。");
         SelectPage("records"); shell.UpdateLayout();
         var next = Find<Button>(pageAction).Single(b => b.Content as string == "下一页");
         ((Microsoft.UI.Xaml.Automation.Provider.IInvokeProvider)new Microsoft.UI.Xaml.Automation.Peers.ButtonAutomationPeer(next)
@@ -150,7 +161,7 @@ public sealed partial class MainWindow
         finally { deploymentForm["Existing"] = previousMode; SelectPage("records"); }
         var wheel = await SelectorWheelRegression();
         return new JsonObject { ["scoped_proxy_targets"] = true, ["monitor_components_separate"] = true, ["uninstalled_agent_installable"] = true,
-            ["empty_restore_disabled"] = true, ["single_and_all_history_deletion"] = true, ["local_timestamps"] = true, ["dark_and_light"] = true, ["wheel"] = wheel, ["page_wheel"] = true, ["history_pagination"] = true, ["form_refresh"] = true, ["remote_connections"] = 0 };
+            ["empty_restore_disabled"] = true, ["single_and_all_history_deletion"] = true, ["local_timestamps"] = true, ["dark_and_light"] = true, ["wheel"] = wheel, ["sidebar_states"] = true, ["latest_navigation"] = true, ["native_scroll_view"] = true, ["history_pagination"] = true, ["form_refresh"] = true, ["remote_connections"] = 0 };
     }
     private async Task<JsonObject> SelectorWheelRegression()
     {
@@ -199,7 +210,7 @@ public sealed partial class MainWindow
             // Some desktop/input-island states ignore posted mouse messages.
             // Record that harness limitation instead of claiming a wheel pass.
             if (!baselineChanged || received == 0) return new JsonObject { ["message_delivery_available"] = false, ["native_wheel_received"] = received, ["skipped"] = "WinUI did not route the QA window messages to the baseline selector." };
-            var scroll = Find<ScrollViewer>(shell).Where(s => s.ActualHeight > 200 && s.ScrollableHeight > 0).OrderByDescending(s => s.ActualWidth).First();
+            var scroll = mainScroll;
             var offset = scroll.VerticalOffset; var before = guarded.SelectedIndex; var wheelCount = received;
             for (var attempt = 0; attempt < 3 && received == wheelCount; attempt++) await Wheel(guarded);
             RequireWheel(received > wheelCount, "隔离实例选择器未收到滚轮消息。");

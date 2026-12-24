@@ -19,12 +19,10 @@ public sealed partial class MainWindow
     private TextBlock? executionSummary;
     private DateTimeOffset executionStarted;
     private TaskRecord? executionResult;
-    private ScrollViewer? mainScroll;
     private bool ShowingExecution => executionSummary != null;
     private void ShowExecution(OperationRequest request)
     {
         var plan = request.Options["Plan"] as JsonObject ?? ArchiveStore.ReadJson(SafePath.Resolve(paths.Instance(request.InstanceRelativePath), InstanceFiles.Plan));
-        pageWheel.Stop();
         executionRows.Clear(); executionResult = null; executionStarted = DateTimeOffset.UtcNow;
         page.Children.Clear(); pageAction.Content = null; notice.IsOpen = false;
         heading.Text = request.Kind switch { OperationKind.Inbounds => "通用多入站任务", OperationKind.WireGuardTunnel => "WireGuard 隧道任务", OperationKind.TcpChain => "跨实例线路任务", OperationKind.InstallComponent => "正在追加安装", OperationKind.MeasureNetwork => "正在测量入口线路", OperationKind.TuneNetwork => "正在配置网络", OperationKind.BbrKernel => "BBR 内核任务", _ => "正在部署" };
@@ -49,7 +47,7 @@ public sealed partial class MainWindow
         }
         page.Children.Add(new Border { Background = Brush(Paint.Surface), BorderBrush = Brush(Paint.Border), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Child = table });
         executionTimer.Tick -= ExecutionClock; executionTimer.Tick += ExecutionClock; executionTimer.Start();
-        mainScroll?.ChangeView(null, 0, null); UpdateExecutionSummary();
+        ScrollPageTo(0); UpdateExecutionSummary();
     }
     private static Grid ExecutionGrid(FrameworkElement description, FrameworkElement status, FrameworkElement time)
     {

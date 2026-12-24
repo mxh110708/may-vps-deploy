@@ -55,9 +55,17 @@ public sealed partial class MainWindow
         checkingNetworkJobs = true;
         try
         {
-            foreach (var instance in store.ListInstances())
+            // Even a machine with no schedules used to scan every archive on the UI thread every 30 s.
+            var archive = paths.Private;
+            var scheduled = await Task.Run(() => store.ListInstances()
+                .Where(i => File.Exists(NetworkJobFile(paths.Instance(i.RelativePath)))).ToArray());
+            if (scheduled.Length == 0 || archive != paths.Private || closing || taskCancellation != null ||
+                activeTestDialog != null || loadingPage != null || dialogs.CurrentCount == 0) return;
+            foreach (var instance in scheduled)
             {
                 var directory = paths.Instance(instance.RelativePath); var file = NetworkJobFile(directory); if (!File.Exists(file)) continue;
+                var currentPlan = ArchiveStore.ReadJson(SafePath.Resolve(directory, InstanceFiles.Plan));
+                if (ArchiveStore.Fingerprint(currentPlan) != ArchiveStore.Fingerprint(instance.Plan)) continue;
                 var job = ArchiveStore.ReadJson(file); var status = NetworkSchedules.StatusAt(job, DateTimeOffset.UtcNow);
                 if (status == "Missed") { job["Status"] = status; ArchiveStore.WriteJson(file, job); continue; }
                 if (status != "Due") continue;

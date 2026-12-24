@@ -61,8 +61,8 @@ public sealed partial class MainWindow
             await Capture(SafePath.Resolve(output, "diagnostic-workbench.png"));
             var newest = DiagnosticHistory.Read(sample.Text("Id")).Last();
             var reportVisual = Find<StackPanel>(page).Single(p => p.Tag as string == "Diagnostics.Report." + newest.Text("Id"));
-            var offset = reportVisual.TransformToVisual(mainScroll).TransformPoint(new(0, 0)).Y + mainScroll!.VerticalOffset;
-            mainScroll.ChangeView(null, Math.Max(0, offset - 26), null, true); await Task.Delay(100); shell.UpdateLayout();
+            var offset = reportVisual.TransformToVisual(mainScroll).TransformPoint(new(0, 0)).Y + mainScroll.VerticalOffset;
+            ScrollPageTo(Math.Max(0, offset - 26)); await Task.Delay(100); shell.UpdateLayout();
             Require(reportVisual.ActualHeight > 200 && Find<TextBlock>(reportVisual).All(t => t.TextWrapping == TextWrapping.Wrap), "多段诊断卡片没有竖排延展或自动换行。");
             await Capture(SafePath.Resolve(output, "diagnostic-report.png")); proof["vertical_wrapped_report_capture"] = true;
             Navigate("diagnostics"); Require(diagnosticSelection.Text("Landing") == sample["Nodes"]![1]!.Text("Id"), "页面重开丢失显式落地选择。"); proof["selection_retained"] = true;

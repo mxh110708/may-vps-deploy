@@ -9,9 +9,16 @@ namespace May.VpsManager.Desktop;
 public sealed partial class MainWindow
 {
     private readonly Dictionary<string, JsonObject> networkForms = new();
-    private void NetworkPage()
+    private Action LoadNetwork()
     {
-        var instances = store.ListInstances().Where(instance => { var status = InstanceLifecycle.Read(store, instance.RelativePath, instance.Plan); return status.Managed; }).ToArray();
+        var instances = store.ListInstances()
+            .Select(i => (i.RelativePath, i.Plan, Status: InstanceLifecycle.Read(store, i.RelativePath, i.Plan)))
+            .Where(i => i.Status.Managed).ToArray();
+        return () => NetworkPage(instances);
+    }
+
+    private void NetworkPage((string RelativePath, JsonObject Plan, InstanceStatus Status)[] instances)
+    {
         if (instances.Length == 0) { page.Children.Add(Card(Column(SectionHeading("选择已部署的实例", Symbol.Globe, "部署完成或接入已有 VPS 后，可以单独进行网络配置。"), Action("查看实例", () => { SelectPage("instances"); return Task.CompletedTask; })))); return; }
         var selection = new JsonObject { ["Instance"] = instances.Any(i => i.RelativePath == selectedInstance) ? selectedInstance : instances[0].RelativePath };
         var picker = Choice("目标实例", selection, "Instance", instances.Select(i => (i.RelativePath, i.Plan.Text("Provider") + " / " + i.Plan.Text("Instance"))));
@@ -35,7 +42,7 @@ public sealed partial class MainWindow
             var protocols = (entry ? DeploymentPlans.Roles[..2] : ["ShadowsocksLanding"]).Where(role => plan.Flag("ProtocolInventory." + role + ".Enabled", DeploymentPlans.InitiallyEnabled(plan, role))).Select(role => (role, RoleLabel(role))).ToArray();
             if (!protocols.Any(pair => pair.role == options.Text("Protocol"))) options["Protocol"] = protocols.First().role;
             Action? refreshBudget = null;
-            panel.Children.Add(NetworkPathFields(relative, options, entry, () => refreshBudget?.Invoke()));
+            panel.Children.Add(NetworkPathFields(instances, relative, options, entry, () => refreshBudget?.Invoke()));
             var family = Choice("入口连接地址族", options, "Family", plan.Text("Server.IPv6") == "" ? [("IPv4", "IPv4")] : [("Both", "IPv4 + IPv6 · 分别测量和验收"), ("IPv4", "仅 IPv4"), ("IPv6", "仅 IPv6")]);
             var budget = NetworkBudgetFields(options, family); refreshBudget = budget.Refresh;
             panel.Children.Add(Card(Column(SectionHeading("套餐与测试路径", Symbol.Link, "只填写套餐信息。RTT、吞吐和资源状况由应用采集；标称带宽不会用测速结果替代。"),

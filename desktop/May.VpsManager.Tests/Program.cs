@@ -266,7 +266,17 @@ internal sealed partial class BoundaryTests(string repository)
         Check(!File.ReadAllText(path).Contains("synthetic-credential"), "clear secret stored"); Check(f.Store.ReadSecret(path).Text("Password") == "synthetic-credential", "protected secret roundtrip");
         Check(ArchiveStore.Fingerprint(JsonNode.Parse("{\"a\":1,\"b\":2}")!) == ArchiveStore.Fingerprint(JsonNode.Parse("{\"b\":2,\"a\":1}")!), "canonical hash unstable");
         var outside = Path.Combine(f.Root, "link-target"); Directory.CreateDirectory(outside); var link = Path.Combine(f.Root, "private", "link");
-        try { Directory.CreateSymbolicLink(link, outside); Refuses(() => f.Paths.Resolve("private/link/value"), "link boundary bypass"); Directory.Delete(link); File.CreateSymbolicLink(link, Path.Combine(outside, "missing")); Refuses(() => f.Paths.Resolve("private/link"), "dangling link bypass"); File.Delete(link); }
+        try
+        {
+            Directory.CreateSymbolicLink(link, outside);
+            Refuses(() => f.Paths.Resolve("private/link/value"), "link boundary bypass");
+            Refuses(() => SafePath.CheckTree(f.Root), "tree accepted nested directory link");
+            Directory.Delete(link);
+            File.CreateSymbolicLink(link, Path.Combine(outside, "missing"));
+            Refuses(() => f.Paths.Resolve("private/link"), "dangling link bypass");
+            Refuses(() => SafePath.CheckTree(f.Root), "tree accepted dangling file link");
+            File.Delete(link);
+        }
         catch (Exception error) when (OperatingSystem.IsWindows() && (error is UnauthorizedAccessException || error.HResult == unchecked((int)0x80070522))) { Console.WriteLine("SKIP: Windows symlink privilege; Unix CI runs link assertions."); }
     }
     private async Task Coordinator(Fixture f)

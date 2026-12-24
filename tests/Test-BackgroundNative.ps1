@@ -28,7 +28,12 @@ function Control([string]$name,[string]$kind='') {
     $matches = @((Read-Ui).elements | Where-Object { $_.name -eq $name -and (-not $kind -or $_.kind -eq $kind) })
     if ($matches.Count -ne 1) { throw "No unique native control: $name ($kind)." }; $matches[0]
 }
-function Click([string]$name) { Send 'ui.invoke' @{id=(Control $name 'Button').id} | Out-Null }
+function Click([string]$name) {
+    Send 'ui.invoke' @{id=(Control $name 'Button').id} | Out-Null
+    if ($name -in 'overview','instances','deploy','resources','clients','access','diagnostics','monitoring','network','records','settings') {
+        $null=Wait-Ui {param($ui) $ui.page -eq $name}
+    }
+}
 function Set-Text([string]$name,[string]$value) { Send 'ui.set' @{id=(Control $name 'TextBox').id;value=$value} | Out-Null }
 function Choose([string]$name,[string]$value) { Send 'ui.choose' @{name=$name;value=$value} | Out-Null }
 function Toggle([string]$name,[bool]$value) { Send 'ui.toggle' @{name=$name;value=$value} | Out-Null }
@@ -103,10 +108,10 @@ try {
     Send 'window.close' | Out-Null; $null=Wait-Ui {param($ui) $ui.dialog -eq '保存方案修改？'}
     Click '继续编辑'; $null=Wait-Ui {param($ui) -not $ui.dialog}
     Check ((Control '拖动排序 synthetic-entry' 'NodeReorderHandle').enabled) 'direct close asks about unsaved scheme and cancel preserves editor'
-    $nodeScroll=@((Read-Ui).elements | Where-Object { $_.kind -eq 'ScrollViewer' -and $_.scope -eq 'page' })
+    $nodeScroll=@((Read-Ui).elements | Where-Object { $_.kind -eq 'ScrollView' -and $_.scope -eq 'page' })
     Check ($nodeScroll.Count -eq 1) 'node list has one actual scroll viewport'
     Send 'ui.scroll' @{id=$nodeScroll[0].id;offset=100000} | Out-Null
-    $null=Wait-Ui {param($ui) $scroll=@($ui.elements|Where-Object { $_.kind -eq 'ScrollViewer' -and $_.scope -eq 'page' });$scroll.Count -eq 1 -and [Math]::Abs($scroll[0].offset-$scroll[0].extent) -lt 2}
+    $null=Wait-Ui {param($ui) $scroll=@($ui.elements|Where-Object { $_.kind -eq 'ScrollView' -and $_.scope -eq 'page' });$scroll.Count -eq 1 -and [Math]::Abs($scroll[0].offset-$scroll[0].extent) -lt 2}
     $startedDrag=Send 'ui.drag' @{id=(Control '拖动排序 synthetic-entry' 'NodeReorderHandle').id;phase='begin'}
     $movingDrag=Send 'ui.drag' @{phase='move';insertion=0}
     Send 'ui.capture' @{name='native-drag-preview.png'} | Out-Null

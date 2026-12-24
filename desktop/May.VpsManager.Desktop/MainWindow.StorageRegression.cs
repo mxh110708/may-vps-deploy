@@ -42,7 +42,7 @@ public sealed partial class MainWindow
         Require(moved.SourceRemoved && !Directory.Exists(source) && new AppPaths(paths.Root).Private == target, "迁移未切换或产生旧副本。");
         SetFont(imported.Id); Require(Math.Abs(FontWidth(InterfaceFont) - width) < 0.1 && !fontFallback, "自定义目录中的字体不能渲染。");
         SelectPage("settings"); await Task.Delay(120); Require(Find<TextBlock>(shell).Any(t => t.Text == target), "设置未显示当前归档目录。");
-        var scroll = Find<ScrollViewer>(shell).Where(s => s.ActualHeight > 200 && s.ScrollableHeight > 0).OrderByDescending(s => s.ActualWidth).First(); scroll.ChangeView(null, scroll.ScrollableHeight, null, true); await Task.Delay(120);
+        var scroll = mainScroll; ScrollPageTo(scroll.ScrollableHeight); await Task.Delay(120);
         await Capture(SafePath.Resolve(output, "settings-custom-private-directory.png"));
         Require((await Task.Run(() => mover.Move(mover.Review(source), prepareDestination: WindowsPrivateDirectoryAccess.Prepare))).SourceRemoved, "回到默认目录未清理旧副本。");
         SetFont(originalFont, true);

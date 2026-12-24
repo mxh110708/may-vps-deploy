@@ -99,10 +99,14 @@ public static class SafePath
     public static void CheckTree(string root)
     {
         CheckLinks(root);
-        foreach (var entry in Directory.EnumerateFileSystemEntries(root))
+        // Enumeration already includes the attributes of each entry, including hidden
+        // files and dangling links. Recheck the ancestry before descending every directory.
+        foreach (var entry in new DirectoryInfo(root).EnumerateFileSystemInfos())
         {
-            CheckLinks(entry);
-            if (Directory.Exists(entry)) CheckTree(entry);
+            var attributes = entry.Attributes;
+            if ((attributes & FileAttributes.ReparsePoint) != 0)
+                throw new OperationException("目录包含链接，已停止操作。");
+            if ((attributes & FileAttributes.Directory) != 0) CheckTree(entry.FullName);
         }
     }
 }

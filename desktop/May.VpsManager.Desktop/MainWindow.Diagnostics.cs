@@ -184,7 +184,7 @@ public sealed partial class MainWindow
                 diagnosticSelection["Landing"] = report.Text("LandingId");
                 diagnosticSelection["History"] = report.Text("Id");
                 Navigate("diagnostics");
-                mainScroll?.ChangeView(null, 0, null, true);
+                ScrollPageTo(0);
                 Show("已选中历史路径，请核对本次检查范围并审阅。");
                 return Task.CompletedTask;
             });

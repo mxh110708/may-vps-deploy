@@ -7,10 +7,15 @@ namespace May.VpsManager.Desktop;
 
 public sealed partial class MainWindow
 {
-    private void Instances()
+    private Action LoadInstances()
     {
         var issues = new List<string>();
         var instances = store.ScanInstances(issues.Add).ToArray();
+        return () => Instances(instances, issues);
+    }
+
+    private void Instances((string RelativePath, JsonObject Plan)[] instances, List<string> issues)
+    {
         if (issues.Count != 0)
             page.Children.Add(Card(Column(Text($"有 {issues.Count} 份实例计划无法读取", 16),
                 Details("查看归档与原因", Column(issues.Select(issue => (UIElement)Text(issue, 13, true)).ToArray())))));

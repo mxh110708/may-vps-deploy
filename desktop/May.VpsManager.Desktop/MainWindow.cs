@@ -21,7 +21,18 @@ public sealed partial class MainWindow : Window, IUserInteraction
     private readonly ClientRouteDiagnostics clientDiagnostics;
     private readonly Dictionary<string, Button> navigation = new();
     private readonly Grid shell = new();
-    private readonly PageWheel pageWheel;
+    private readonly ScrollView mainScroll = new()
+    {
+        Background = new SolidColorBrush(Colors.Transparent),
+        ContentOrientation = ScrollingContentOrientation.Vertical,
+        HorizontalScrollMode = ScrollingScrollMode.Disabled,
+        HorizontalScrollBarVisibility = ScrollingScrollBarVisibility.Hidden,
+        VerticalScrollBarVisibility = ScrollingScrollBarVisibility.Auto
+    };
+
+    private void ScrollPageTo(double offset) =>
+        mainScroll.ScrollTo(0, Math.Clamp(offset, 0, mainScroll.ScrollableHeight),
+            new ScrollingScrollOptions(ScrollingAnimationMode.Disabled, ScrollingSnapPointsMode.Ignore));
     private readonly Dictionary<Button, UIElement> disclosures = new();
     private readonly StackPanel page = new() { Spacing = 20, MaxWidth = 1120, HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly UserControl pageHost = new();
@@ -69,9 +80,8 @@ public sealed partial class MainWindow : Window, IUserInteraction
         var sidebar = BuildNavigation();
         body.Children.Add(new Border { Background = Brush(Paint.Sidebar), BorderBrush = Brush(Paint.SidebarBorder), BorderThickness = new Thickness(0, 0, 1, 0), Child = new ScrollViewer { Content = sidebar, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
         pageHost.Content = page;
-        var content = new ScrollViewer { Content = new StackPanel { Spacing = 22, Margin = new Thickness(36, 24, 36, 28), Children = { new StackPanel { Spacing = 7, Children = { heading, caption } }, notice, pageHost } }, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }; Grid.SetColumn(content, 1); body.Children.Add(content);
-        mainScroll = content;
-        pageWheel = new PageWheel(content);
+        mainScroll.Content = new StackPanel { Spacing = 22, Margin = new Thickness(36, 24, 36, 28), Children = { new StackPanel { Spacing = 7, Children = { heading, caption } }, notice, pageHost } };
+        Grid.SetColumn(mainScroll, 1); body.Children.Add(mainScroll);
         Grid.SetRow(body, 1); shell.Children.Add(body);
         var taskBar = new Grid { Padding = new Thickness(20, 9, 20, 9), Background = Brush(Paint.Footer), ColumnSpacing = 16 };
         taskBar.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) }); taskBar.ColumnDefinitions.Add(new() { Width = GridLength.Auto }); taskBar.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
@@ -92,7 +102,7 @@ public sealed partial class MainWindow : Window, IUserInteraction
                 catch (Exception error) { Show(error is OperationException safe ? safe.Message : "方案未能保存，窗口保持打开。", InfoBarSeverity.Error); }
             }
         };
-        Closed += (_, _) => { pageWheel.Stop(); CancelNodeReorder(); StopNetworkScheduler(); StopMonitoring(); StopSourceSync(); trayIcon?.Dispose(); trayIcon = null; };
+        Closed += (_, _) => { EndNavigation(); CancelNodeReorder(); StopNetworkScheduler(); StopMonitoring(); StopSourceSync(); trayIcon?.Dispose(); trayIcon = null; };
         SetAppearance(settings.Text("Appearance", "Dark"));
         ApplyFont(root);
         InitializeMonitoring();
@@ -109,7 +119,7 @@ public sealed partial class MainWindow : Window, IUserInteraction
     {
         var button = new Button { Content = title, FontFamily = InterfaceFont, MinHeight = 36, FontSize = 13, Padding = new Thickness(16, 8, 16, 8), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), BorderBrush = Brush(accent ? Paint.Accent : Paint.ButtonBorder), Background = Brush(accent ? Paint.Accent : Paint.Button), Foreground = Brush(accent ? Paint.AccentText : Paint.Text) }; AutomationProperties.SetName(button, title);
         DesktopTypography.Mark(button, TypeRole.Body, 13);
-        button.Click += async (_, _) => { try { if (taskCancellation != null && !allowDuringTask) throw new OperationException("已有任务运行，请等待结束。"); await handler(); } catch (OperationCanceledException) { Show("已取消。"); } catch (Exception error) { var safe = SafeFailures.Describe(error); Show(safe.Message + (safe.NextAction == null ? "" : "\n" + safe.NextAction), InfoBarSeverity.Error); } }; return button;
+        button.Click += async (_, _) => { try { if (loadingPage != null) return; if (taskCancellation != null && !allowDuringTask) throw new OperationException("已有任务运行，请等待结束。"); await handler(); } catch (OperationCanceledException) { Show("已取消。"); } catch (Exception error) { var safe = SafeFailures.Describe(error); Show(safe.Message + (safe.NextAction == null ? "" : "\n" + safe.NextAction), InfoBarSeverity.Error); } }; return button;
     }
     private static StackPanel Row(params UIElement[] children) { var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center }; foreach (var child in children) panel.Children.Add(child); return panel; }
     private static Grid Fields(params FrameworkElement[] children)

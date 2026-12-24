@@ -6,6 +6,38 @@
       <ResourceDictionary.MergedDictionaries>
         <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
       </ResourceDictionary.MergedDictionaries>
+      <!-- One continuous hit surface per row. Only overlay opacity changes on hover/press. -->
+      <ControlTemplate x:Key="SidebarButtonTemplate" TargetType="Button">
+        <Grid Background="Transparent" x:Name="Root">
+          <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="CommonStates">
+              <VisualState x:Name="Normal"/>
+              <VisualState x:Name="PointerOver">
+                <VisualState.Setters>
+                  <Setter Target="Highlight.Opacity" Value="0.075"/>
+                </VisualState.Setters>
+              </VisualState>
+              <VisualState x:Name="Pressed">
+                <VisualState.Setters>
+                  <Setter Target="Highlight.Opacity" Value="0.14"/>
+                </VisualState.Setters>
+              </VisualState>
+              <VisualState x:Name="Disabled">
+                <VisualState.Setters>
+                  <Setter Target="Root.Opacity" Value="0.55"/>
+                </VisualState.Setters>
+              </VisualState>
+            </VisualStateGroup>
+          </VisualStateManager.VisualStateGroups>
+          <Grid Margin="0,1,0,2" Background="{TemplateBinding Background}"
+                CornerRadius="{TemplateBinding CornerRadius}" IsHitTestVisible="False">
+            <Border x:Name="Highlight" Background="White" Opacity="0"
+                    CornerRadius="{TemplateBinding CornerRadius}"/>
+            <ContentPresenter Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}"
+                              HorizontalContentAlignment="Left" VerticalContentAlignment="Center"/>
+          </Grid>
+        </Grid>
+      </ControlTemplate>
     </ResourceDictionary>
   </Application.Resources>
 </Application>
