@@ -144,11 +144,11 @@ public sealed partial class MainWindow
             Require(Math.Abs(scroll.VerticalOffset - expected) < 1, "滚轮输入未在第一次布局到达目标位置。");
         }
         wheel.Move(-120, 3, true);
-        shell.UpdateLayout();
-        Require(scroll.VerticalOffset > 0 && scroll.VerticalOffset < 40, "首格没有立即小幅起步。");
+        CheckOffset(40);
         await WaitForState(() => Math.Abs(scroll.VerticalOffset - 120) < 1, "首格未完整到位。");
         wheel.Move(-120, 3, true);
         wheel.Move(-120, 3, true);
+        CheckOffset(200);
         await WaitForState(() => Math.Abs(scroll.VerticalOffset - 360) < 1, "连续输入的位移丢失。");
         wheel.Move(-120, 3, true);
         wheel.Move(120, 3, true);
@@ -158,8 +158,13 @@ public sealed partial class MainWindow
         var reverseFrom = scroll.VerticalOffset;
         wheel.Move(120, 3, true);
         shell.UpdateLayout();
-        Require(scroll.VerticalOffset < reverseFrom, "反向后仍沿原方向移动。");
+        Require(Math.Abs(scroll.VerticalOffset - (reverseFrom - 40)) < 1, "反向未从当前位置立即回退一行。");
         await WaitForState(() => Math.Abs(scroll.VerticalOffset - (reverseFrom - 120)) < 1, "反向时沿用上一方向的剩余位移。");
+        ScrollPageTo(60);
+        CheckOffset(60);
+        wheel.Move(120, 3, true);
+        wheel.Move(-120, 3, true);
+        CheckOffset(60);
         ScrollPageTo(0);
         CheckOffset(0);
         for (var i = 0; i < 4; ++i) wheel.Move(-30, 3, true);

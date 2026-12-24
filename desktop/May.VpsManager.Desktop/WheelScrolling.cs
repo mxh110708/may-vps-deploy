@@ -18,10 +18,8 @@ internal sealed class WheelScrolling
     private readonly ScrollViewer view;
     private readonly UISettings system = new();
     private double? pending;
-    private double origin, target, duration;
-    private const double LeadMilliseconds = 4;
-    private long previousFrame;
-    private double elapsed;
+    private double origin, target, duration, requested;
+    private long started;
     private bool moving;
     private bool firstFrame;
 
@@ -60,7 +58,11 @@ internal sealed class WheelScrolling
         var queued = moving && firstFrame && pending.HasValue && visible == origin;
         var reverse = moving && !queued && Math.Sign(target - visible) == Math.Sign(delta);
         var from = !moving ? pending ?? visible : reverse || !animate ? visible : target;
-        var next = Math.Clamp(from - delta / 120d * step, 0, view.ScrollableHeight);
+        // Combine deltas before clamping so a same-frame reversal near an edge
+        // cancels the whole notch, including the part outside the viewport.
+        if (animate && queued) from = requested;
+        requested = from - delta / 120d * step;
+        var next = Math.Clamp(requested, 0, view.ScrollableHeight);
         if (animate && moving && next == target) return true;
 
         // Precision wheels already supply small movements. Honor the Windows
@@ -74,53 +76,40 @@ internal sealed class WheelScrolling
 
         origin = visible;
         target = next;
-        duration = reverse ? 68 : 94;
-        previousFrame = Stopwatch.GetTimestamp();
-        elapsed = LeadMilliseconds;
+        duration = reverse ? 38 : 52;
+        started = Stopwatch.GetTimestamp();
         firstFrame = true;
         if (!moving)
         {
             moving = true;
             CompositionTarget.Rendering += Render;
         }
-        // Deliver a small first step immediately, even before the first render callback.
-        SetOffset(origin + (target - origin) * Ease(elapsed / duration));
+        // Move one third immediately (one line at the Windows default).
+        // Only the remaining distance needs smoothing.
+        Advance(0);
         return true;
     }
 
     private void Render(object? sender, object args)
     {
-        var now = Stopwatch.GetTimestamp();
-        var interval = Stopwatch.GetElapsedTime(previousFrame, now).TotalMilliseconds;
-        previousFrame = now;
-        // A long first layout must not consume most of the easing curve in
-        // one jump. Once motion is established, advance at normal wall time.
-        elapsed += elapsed < 24 ? Math.Min(interval, 16) : interval;
+        var elapsed = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        // Limit a late startup frame without carrying that delay into later frames.
+        if (firstFrame) elapsed = Math.Min(elapsed, 16);
         firstFrame = false;
-        var t = Math.Min(1, elapsed / duration);
-        SetOffset(origin + (target - origin) * Ease(t));
-        if (t >= 1) Stop();
+        Advance(elapsed);
+    }
+
+    private void Advance(double elapsed)
+    {
+        var remaining = Math.Max(0, 1 - elapsed / duration);
+        SetOffset(target - (target - origin) * (2d / 3) * remaining * remaining);
+        if (remaining == 0) Stop();
     }
 
     private void SetOffset(double value)
     {
         pending = Math.Clamp(value, 0, view.ScrollableHeight);
         view.ChangeView(null, pending.Value, null, disableAnimation: true);
-    }
-
-    // Same cubic Bezier as 1.0.4. Solve x(u) for elapsed time, then evaluate y(u).
-    private static double Ease(double time)
-    {
-        if (time >= 1) return 1;
-        static double Cubic(double u, double a, double b) =>
-            u * (3 * (1 - u) * ((1 - u) * a + u * b) + u * u);
-        double lo = 0, hi = 1;
-        for (var i = 0; i < 14; ++i)
-        {
-            var mid = (lo + hi) / 2;
-            if (Cubic(mid, .18, .42) < time) lo = mid; else hi = mid;
-        }
-        return Cubic((lo + hi) / 2, .60, 1);
     }
 
     private void Stop()
