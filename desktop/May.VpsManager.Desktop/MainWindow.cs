@@ -22,20 +22,19 @@ public sealed partial class MainWindow : Window, IUserInteraction
     private readonly Dictionary<string, Button> navigation = new();
     private readonly Grid shell = new();
     private readonly WheelScrolling wheel;
-    private readonly ScrollView mainScroll = new()
+    private readonly ScrollViewer mainScroll = new()
     {
         Background = new SolidColorBrush(Colors.Transparent),
-        ContentOrientation = ScrollingContentOrientation.Vertical,
-        HorizontalScrollMode = ScrollingScrollMode.Disabled,
-        HorizontalScrollBarVisibility = ScrollingScrollBarVisibility.Hidden,
-        VerticalScrollBarVisibility = ScrollingScrollBarVisibility.Auto
+        HorizontalScrollMode = ScrollMode.Disabled,
+        HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+        IsScrollInertiaEnabled = false
     };
 
     private void ScrollPageTo(double offset)
     {
-        wheel.Stop();
-        mainScroll.ScrollTo(0, Math.Clamp(offset, 0, mainScroll.ScrollableHeight),
-            new ScrollingScrollOptions(ScrollingAnimationMode.Disabled, ScrollingSnapPointsMode.Ignore));
+        wheel.Reset();
+        mainScroll.ChangeView(null, Math.Clamp(offset, 0, mainScroll.ScrollableHeight), null, disableAnimation: true);
     }
 
     private readonly Dictionary<Button, UIElement> disclosures = new();
@@ -69,6 +68,7 @@ public sealed partial class MainWindow : Window, IUserInteraction
         clientDiagnostics = new(assets, tools);
         routeSegmentProbe = new RouteSegmentProbe(store, remote, this);
         var preference = paths.Resolve("private/desktop-settings.json"); settings = File.Exists(preference) ? ArchiveStore.ReadJson(preference) : new JsonObject { ["AutoCheckUpdates"] = false, ["UpdateProxy"] = "http://127.0.0.1:2080" };
+        var startup = Task.Run(ReadStartup);
         fonts = new(paths);
         DesktopTypography.Load(settings); DesktopTypography.Mark(heading, TypeRole.Title, 27); DesktopTypography.Mark(caption, TypeRole.Note, 13); DesktopTypography.Mark(taskText, TypeRole.Note, 13);
         try { SetFont(settings.Text("FontId", "Route")); }
@@ -85,7 +85,7 @@ public sealed partial class MainWindow : Window, IUserInteraction
         var sidebar = BuildNavigation();
         body.Children.Add(new Border { Background = Brush(Paint.Sidebar), BorderBrush = Brush(Paint.SidebarBorder), BorderThickness = new Thickness(0, 0, 1, 0), Child = new ScrollViewer { Content = sidebar, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
         pageHost.Content = page;
-        mainScroll.Content = new StackPanel { Spacing = 22, Margin = new Thickness(36, 24, 36, 28), Children = { new StackPanel { Spacing = 7, Children = { heading, caption } }, notice, pageHost } };
+        mainScroll.Content = new StackPanel { Background = mainScroll.Background, Spacing = 22, Padding = new Thickness(36, 24, 36, 28), Children = { new StackPanel { Spacing = 7, Children = { heading, caption } }, notice, pageHost } };
         wheel = new WheelScrolling(mainScroll);
         Grid.SetColumn(mainScroll, 1); body.Children.Add(mainScroll);
         Grid.SetRow(body, 1); shell.Children.Add(body);
@@ -114,8 +114,30 @@ public sealed partial class MainWindow : Window, IUserInteraction
         InitializeMonitoring();
         InitializeSourceSync();
         InitializeWindowPlacement();
-        root.Loaded += (_, _) => { Program.Trace(arguments, "Root Loaded"); StartNetworkScheduler(); };
-        root.Loaded += async (_, _) => { SelectPage("overview"); if (fontFallback) Show("所选字体暂时不可用，已使用内置原版字体。可在设置中重新选择或导入。", InfoBarSeverity.Warning); if (testSession != null) { StartTestSession(); return; } if (arguments.Contains("--verify-installed-update")) { await InstalledUpdateSmoke(); return; } if (arguments.Contains("--ui-smoke") || arguments.Contains("--verify-runtime")) { await UiSmoke(); return; } if (settings.Flag("AutoCheckUpdates")) await CheckUpdates(true); };
+        root.Loaded += Loaded;
+        async void Loaded(object sender, RoutedEventArgs args)
+        {
+            root.Loaded -= Loaded;
+            Program.Trace(arguments, "Root Loaded");
+            try
+            {
+                var initial = await startup;
+                if (closing || !root.IsLoaded) return;
+                StartNetworkScheduler(initial.Scheduled, initial.Warning);
+                if (navigationRevision == 0) Navigate("overview", initial.Overview);
+            }
+            catch (Exception)
+            {
+                if (closing || !root.IsLoaded) return;
+                if (navigationRevision == 0) SelectPage("overview");
+                Show("启动时未能读取部分归档，请核对私人数据目录和晚高峰计划。", InfoBarSeverity.Warning);
+            }
+            if (fontFallback) Show("所选字体暂时不可用，已使用内置原版字体。可在设置中重新选择或导入。", InfoBarSeverity.Warning);
+            if (testSession != null) { StartTestSession(); return; }
+            if (arguments.Contains("--verify-installed-update")) { await InstalledUpdateSmoke(); return; }
+            if (arguments.Contains("--ui-smoke") || arguments.Contains("--verify-runtime")) { await UiSmoke(); return; }
+            if (settings.Flag("AutoCheckUpdates")) await CheckUpdates(true);
+        }
     }
     private static SolidColorBrush Brush(Paint role) => DesktopTheme.Brush(role);
     private static TextBlock Text(string value, int size = 14, bool muted = false) => DesktopTypography.Mark(new TextBlock { Text = value, FontFamily = InterfaceFont, TextWrapping = TextWrapping.Wrap, Foreground = Brush(muted ? Paint.Muted : Paint.Text) }, size >= 30 ? TypeRole.Metric : size >= 16 ? TypeRole.Title : muted ? TypeRole.Note : TypeRole.Body, size);

@@ -178,7 +178,7 @@ public sealed partial class MainWindow
         var changedPage = currentPage != id;
         if (localForms.TryGetValue(currentPage, out var leaving) && leaving.State != FormState(currentPage))
             localForms.Remove(currentPage);
-        wheel.Stop();
+        wheel.Reset();
         CancelNodeReorder();
         nodeDropRows.Clear();
         StopMonitoring();
@@ -198,6 +198,6 @@ public sealed partial class MainWindow
             Show(error is OperationException safe ? safe.Message : "本地记录暂时无法读取，请核对数据目录。", InfoBarSeverity.Error);
         }
         // Rebuilding the same page (including node reorder) must preserve its position.
-        if (changedPage && (mainScroll.VerticalOffset != 0 || mainScroll.State != ScrollingInteractionState.Idle)) ScrollPageTo(0);
+        if (changedPage) ScrollPageTo(0);
     }
 }

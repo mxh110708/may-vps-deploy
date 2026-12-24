@@ -137,28 +137,34 @@ public sealed partial class MainWindow
         await WaitForState(() => Math.Abs(scroll.VerticalOffset - 48) < 1, "主视口反向滚动未生效。");
         ScrollPageTo(0);
         await WaitForState(() => scroll.VerticalOffset < 1, "滚轮回归未回到顶部。");
-        wheel.Move(-120, 3, true);
-        wheel.Move(-120, 3, true);
-        await WaitForState(() => Math.Abs(scroll.VerticalOffset - 240) < 1, "连续输入的位移丢失。");
-        wheel.Move(-120, 3, true);
-        await WaitForState(() => scroll.VerticalOffset > 241, "滚轮动画没有启动。");
-        var reverseFrom = scroll.VerticalOffset;
-        wheel.Move(120, 3, true);
-        await WaitForState(() => Math.Abs(scroll.VerticalOffset - (reverseFrom - 120)) < 1, "反向时沿用上一方向的剩余位移。");
-        wheel.Move(-120, 3, true);
+        Require(!scroll.IsScrollInertiaEnabled, "主视口仍启用滚动惯性。");
+        void CheckOffset(double expected)
+        {
+            shell.UpdateLayout();
+            Require(Math.Abs(scroll.VerticalOffset - expected) < 1, "滚轮输入未在第一次布局到达目标位置。");
+        }
+        wheel.Move(-120, 3);
+        CheckOffset(108);
+        wheel.Move(-120, 3);
+        wheel.Move(-120, 3);
+        CheckOffset(324);
+        wheel.Move(120, 3);
+        CheckOffset(216);
+        wheel.Move(-120, 3);
+        wheel.Move(120, 3);
+        CheckOffset(216);
+        for (var i = 0; i < 4; ++i) wheel.Move(-30, 3);
+        CheckOffset(324);
+        wheel.Move(-120, 0);
+        CheckOffset(324);
+        await Task.Delay(180);
+        CheckOffset(324);
+        wheel.Move(120, uint.MaxValue);
+        CheckOffset(0);
+        wheel.Move(-120, 3);
         SelectPage("deploy");
-        await Task.Delay(200);
-        Require(scroll.VerticalOffset < 1, "切页后残留滚动。");
-        SelectPage("records"); shell.UpdateLayout();
-        for (var i = 0; i < 4; ++i) wheel.Move(-30, 3, true);
-        await WaitForState(() => Math.Abs(scroll.VerticalOffset - 120) < 1, "高分辨率滚轮的部分增量丢失。");
-        wheel.Move(-120, 3, false);
-        await WaitForState(() => Math.Abs(scroll.VerticalOffset - 240) < 1, "关闭动画后每格距离错误。");
-        wheel.Move(-120, 0, true);
         await Task.Delay(120);
-        Require(Math.Abs(scroll.VerticalOffset - 240) < 1, "未遵循系统禁用滚轮的设置。");
-        wheel.Move(120, uint.MaxValue, false);
-        await WaitForState(() => scroll.VerticalOffset < 1, "按页滚动未在顶部停止。");
+        Require(scroll.VerticalOffset < 1, "切页后残留滚动。");
         SelectPage("records"); shell.UpdateLayout();
         var next = Find<Button>(pageAction).Single(b => b.Content as string == "下一页");
         ((Microsoft.UI.Xaml.Automation.Provider.IInvokeProvider)new Microsoft.UI.Xaml.Automation.Peers.ButtonAutomationPeer(next)

@@ -28,20 +28,41 @@ public sealed partial class MainWindow
         var job = ArchiveStore.ReadJson(file); var label = job.Text("Status") switch { "Waiting" => "等待晚高峰", "Running" => "正在采集", "Completed" => "已完成", "CompletedWithWarnings" => "已采集，含提示", "Cancelled" => "已取消", "Missed" => "错过时间，未执行", "Interrupted" => "应用退出中断，未重试", "SourceChanged" => "协议归档变化，未执行", _ => "未完成，请查看任务记录" };
         panel.Children.Add(Card(Column(Text("一次晚高峰补测 · " + label, 17), Text(NetworkTime(job.Text("DueAt")) + " · 应用需保持运行；不会自动应用调优。", 13, true), Action("取消此计划", () => { if (job.Text("Status") == "Running") throw new OperationException("此项已运行，请使用下方取消任务。"); job["Status"] = "Cancelled"; ArchiveStore.WriteJson(file, job); SelectPage("network"); return Task.CompletedTask; }))));
     }
-    private void StartNetworkScheduler()
+    private (Action Overview, List<string> Scheduled, bool Warning) ReadStartup()
     {
-        if (networkTimer != null) return;
-        foreach (var instance in store.ListInstances())
+        // Reuse the overview scan. Only resolve existing jobs again on the UI
+        // thread, where startup normalization is serialized with user actions.
+        var instances = new List<string>();
+        var overview = LoadOverview(instances);
+        var scheduled = new List<string>();
+        var warning = false;
+        foreach (var relative in instances)
         {
             try
             {
-                var file = NetworkJobFile(paths.Instance(instance.RelativePath)); if (!File.Exists(file)) continue;
+                if (File.Exists(NetworkJobFile(paths.Instance(relative)))) scheduled.Add(relative);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or OperationException)
+            { warning = true; }
+        }
+        return (overview, scheduled, warning);
+    }
+
+    private void StartNetworkScheduler(List<string> scheduled, bool warning)
+    {
+        if (networkTimer != null) return;
+        foreach (var relative in scheduled)
+        {
+            try
+            {
+                var file = NetworkJobFile(paths.Instance(relative)); if (!File.Exists(file)) continue;
                 var job = ArchiveStore.ReadJson(file); var state = NetworkSchedules.StatusAt(job, DateTimeOffset.UtcNow, true);
                 if (state is "Interrupted" or "Missed" or "Invalid") { job["Status"] = state; ArchiveStore.WriteJson(file, job); }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or OperationException or System.Text.Json.JsonException)
-            { taskText.Text = "部分晚高峰计划无法读取，未执行；请在网络调优页面核对。"; }
+            { warning = true; }
         }
+        if (warning) taskText.Text = "部分晚高峰计划无法读取，未执行；请在网络调优页面核对。";
         // Test sessions normalize startup state exactly as ordinary launches,
         // but only an explicit test command may dispatch a network job.
         if (testSession != null) return;

@@ -6,7 +6,7 @@ A Windows application for deploying and maintaining VPS services, managing multi
 
 ## Install or upgrade
 
-[Version 1.0.4](https://github.com/mxh110708/may-vps-manager/releases/tag/v1.0.4) ships a Windows amd64 installer and portable ZIP. Verify the asset against `SHA256SUMS.txt` from that release. Both packages include .NET, WinUI and the configuration helper runtime.
+[Version 1.0.5](https://github.com/mxh110708/may-vps-manager/releases/tag/v1.0.5) ships a Windows amd64 installer and portable ZIP. Verify the asset against `SHA256SUMS.txt` from that release. Both packages include .NET, WinUI and the configuration helper runtime.
 
 | Starting point | First step |
 | --- | --- |

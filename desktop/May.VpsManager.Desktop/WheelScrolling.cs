@@ -1,45 +1,29 @@
-using System.Numerics;
 using System.Runtime.InteropServices;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Windows.UI.ViewManagement;
 
 namespace May.VpsManager.Desktop;
 
-// Keep the native ScrollPresenter in charge of offsets, clipping and hit testing.
-// A wheel notch only supplies a new destination; the compositor interpolates it.
+// Apply wheel deltas directly. ChangeView updates VerticalOffset at layout time,
+// so several events in the same frame must share the last requested offset.
 internal sealed class WheelScrolling
 {
     private const uint GetWheelScrollLines = 0x0068;
+    private const double LineHeight = 36;
+    private readonly ScrollViewer view;
+    private double? pending;
+
     [DllImport("user32.dll")]
     private static extern bool SystemParametersInfoW(uint action, uint parameter, out uint value, uint flags);
 
-    private readonly ScrollView view;
-    private readonly UISettings system = new();
-    private const double LineHeight = 40;
-    private bool reversing;
-    private int operation = -1;
-    private double target;
-    private int direction;
-
-    internal WheelScrolling(ScrollView view)
+    internal WheelScrolling(ScrollViewer view)
     {
         this.view = view;
-        view.IgnoredInputKinds = ScrollingInputKinds.MouseWheel;
-        // Catch wheel input inside the content before ScrollPresenter and also
-        // over the surrounding margin. A handled event does not bubble twice.
         ((UIElement)view.Content).PointerWheelChanged += Wheel;
-        view.PointerWheelChanged += Wheel;
-        view.ScrollAnimationStarting += Animate;
-        view.ScrollCompleted += (_, args) =>
-        {
-            if (args.CorrelationId == operation) operation = -1;
-        };
-        view.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => Stop()), true);
-        view.PreviewKeyDown += (_, _) => Stop();
-        view.Unloaded += (_, _) => operation = -1;
+        view.ViewChanged += (_, _) => pending = null;
+        view.Unloaded += (_, _) => pending = null;
     }
 
     private void Wheel(object sender, PointerRoutedEventArgs args)
@@ -48,50 +32,23 @@ internal sealed class WheelScrolling
         var point = args.GetCurrentPoint(view).Properties;
         if (point.IsHorizontalMouseWheel || point.MouseWheelDelta == 0) return;
         if (!SystemParametersInfoW(GetWheelScrollLines, 0, out var lines, 0)) lines = 3;
-        args.Handled = Move(point.MouseWheelDelta, lines, system.AnimationsEnabled);
+        args.Handled = Move(point.MouseWheelDelta, lines);
     }
 
-    internal bool Move(int delta, uint lines, bool animations)
+    internal bool Move(int delta, uint lines)
     {
         if (delta == 0 || view.ScrollableHeight <= 0 || view.ViewportHeight <= 0) return false;
-        if (lines == 0) { Stop(); return true; }
-
-        var sign = -Math.Sign(delta);
-        var current = view.VerticalOffset;
-        // Accumulate only in the same direction. Reverse from the visible position,
-        // even when the previous operation has not delivered its first frame yet.
-        reversing = operation >= 0 && sign != direction;
-        var start = operation >= 0 && !reversing ? target : current;
+        if (lines == 0) return true;
         var step = Math.Min(view.ViewportHeight, lines * LineHeight);
-        var next = Math.Clamp(start - delta / 120d * step, 0, view.ScrollableHeight);
-        if (operation >= 0 && sign == direction && target == next) return true;
-        if (next == current) { Stop(); return true; }
-
-        target = next;
-        direction = sign;
-        var animate = animations && delta % 120 == 0;
-        operation = view.ScrollTo(0, next, new ScrollingScrollOptions(
-            animate ? ScrollingAnimationMode.Enabled : ScrollingAnimationMode.Disabled,
-            ScrollingSnapPointsMode.Ignore));
+        var offset = pending ?? view.VerticalOffset;
+        var next = Math.Clamp(offset - delta / 120d * step, 0, view.ScrollableHeight);
+        if (next != offset)
+        {
+            pending = next;
+            view.ChangeView(null, next, null, disableAnimation: true);
+        }
         return true;
     }
 
-    private void Animate(ScrollView sender, ScrollingScrollAnimationStartingEventArgs args)
-    {
-        if (operation < 0 || args.CorrelationId != operation) return;
-        var compositor = args.Animation.Compositor;
-        var curve = compositor.CreateCubicBezierEasingFunction(new Vector2(.18f, .60f), new Vector2(.42f, 1));
-        var animation = compositor.CreateVector3KeyFrameAnimation();
-        animation.InsertKeyFrame(1, new Vector3(args.EndPosition, 0), curve);
-        animation.Duration = TimeSpan.FromMilliseconds(reversing ? 68 : 94);
-        args.Animation = animation;
-    }
-
-    internal void Stop()
-    {
-        if (operation < 0) return;
-        operation = -1;
-        view.ScrollTo(0, view.VerticalOffset, new ScrollingScrollOptions(
-            ScrollingAnimationMode.Disabled, ScrollingSnapPointsMode.Ignore));
-    }
+    internal void Reset() => pending = null;
 }

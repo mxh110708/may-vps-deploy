@@ -57,7 +57,9 @@ public sealed partial class MainWindow
         return Card(content);
     }
 
-    private Action LoadOverview()
+    private Action LoadOverview() => LoadOverview(null);
+
+    private Action LoadOverview(List<string>? startupInstances)
     {
         // A busy history or inaccessible archive should not hide unrelated starting points.
         int? instances = null, archives = null;
@@ -75,7 +77,13 @@ public sealed partial class MainWindow
         ReadSection("实例归档", () =>
         {
             var incomplete = false;
-            instances = store.ScanInstances(_ => incomplete = true).Count();
+            var count = 0;
+            foreach (var instance in store.ScanInstances(_ => incomplete = true))
+            {
+                startupInstances?.Add(instance.RelativePath);
+                count++;
+            }
+            instances = count;
             if (incomplete) unavailable.Add("部分实例计划（在实例页查看原因）");
         });
         ReadSection("方案归档", () => archives = workbench.CountArchives());
