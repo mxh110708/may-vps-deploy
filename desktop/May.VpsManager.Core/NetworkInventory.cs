@@ -19,6 +19,14 @@ public static partial class NetworkExtras
 
     internal static IEnumerable<NetworkService> Inventory(ArchiveStore store, string host, JsonObject plan, string? only = null)
     {
+        // A missing directory means none of the four optional services is present.
+        // Check the path once and propagate permission, link and malformed-directory errors.
+        var directory = SafePath.Resolve(store.Paths.Instance(host), "extras");
+        FileAttributes attributes;
+        try { attributes = File.GetAttributes(directory); }
+        catch (Exception error) when (error is DirectoryNotFoundException or FileNotFoundException) { yield break; }
+        if ((attributes & FileAttributes.Directory) == 0 || (attributes & FileAttributes.ReparsePoint) != 0)
+            throw new OperationException("网络扩展归档目录异常，请核对。");
         foreach (var (kind, name) in Services)
         {
             if (only != null && only != kind) continue;

@@ -191,6 +191,56 @@ public sealed partial class MainWindow
         if (review == null || !await ConfirmAsync(new("审阅配置导出差异", ClientPublishReviewText(review)), CancellationToken.None)) return;
         await RunBackground("导出配置文件", token => { token.ThrowIfCancellationRequested(); workbench.PublishReviewed(selected, review); workbench.Save(selected); RememberScheme(); Show("所选配置已导出，方案与导出位置已保存，恢复副本与事务记录已保留。", InfoBarSeverity.Success); return Task.CompletedTask; });
     }
+    private void ApplyWheelSettings() =>
+        wheel.Configure(settings.Text("WheelMode", "Smooth"), settings.Text("WheelDistance", "Normal"));
+
+    private UIElement WheelSettings()
+    {
+        var model = new JsonObject
+        {
+            ["WheelMode"] = settings.Text("WheelMode", "Smooth"),
+            ["WheelDistance"] = settings.Text("WheelDistance", "Normal")
+        };
+        SelectionComboBox Option(string key, string label, (string, string)[] options)
+        {
+            var box = Choice("", model, key, options);
+            box.Tag = key;
+            box.MinWidth = 150;
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, label);
+            return box;
+        }
+
+        var mode = Option("WheelMode", "滚动方式", [("Smooth", "平滑"), ("Quick", "快速"), ("Direct", "即时"), ("System", "系统默认")]);
+        var distance = Option("WheelDistance", "每格距离", [("Normal", "标准"), ("Short", "较短"), ("Long", "较长")]);
+        distance.IsEnabled = model.Text("WheelMode") != "System";
+        var reverting = false;
+        void Save(object sender, SelectionChangedEventArgs args)
+        {
+            if (reverting) return;
+            var box = (SelectionComboBox)sender;
+            var key = (string)box.Tag;
+            var previous = settings.Text(key, key == "WheelMode" ? "Smooth" : "Normal");
+            settings[key] = model.Text(key);
+            try { SaveSettings(); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or OperationException)
+            {
+                settings[key] = previous;
+                reverting = true;
+                try { box.SelectedItem = box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == previous) ?? box.Items[0]; }
+                finally { reverting = false; }
+                Show("滚轮设置无法保存，请检查私人归档目录。", InfoBarSeverity.Warning);
+                return;
+            }
+            ApplyWheelSettings();
+            distance.IsEnabled = model.Text("WheelMode") != "System";
+        }
+        mode.SelectionChanged += Save;
+        distance.SelectionChanged += Save;
+        return SettingsGroup(
+            SettingRow("滚动方式", "仅调整主页面的鼠标滚轮。即时模式关闭滑行动画。", Symbol.Switch, mode),
+            SettingRow("每格距离", "结合 Windows 的滚动行数调整。可在此页直接试滚。", Symbol.Up, distance));
+    }
+
     private void Settings()
     {
         page.Children.Add(GroupLabel("外观"));
@@ -198,6 +248,7 @@ public sealed partial class MainWindow
         appearance.SelectionChanged += (_, _) => SetAppearance(settings.Text("Appearance"), true);
         page.Children.Add(SettingsGroup(SettingRow("颜色模式", "切换深色与浅色界面", Symbol.Setting, appearance), FontSetting()));
         page.Children.Add(GroupLabel("文字大小")); page.Children.Add(TypographySettings());
+        page.Children.Add(GroupLabel("鼠标滚轮")); page.Children.Add(WheelSettings());
         page.Children.Add(GroupLabel("窗口启动")); page.Children.Add(WindowPlacementSetting());
         page.Children.Add(GroupLabel("关闭设置")); page.Children.Add(CloseBehaviorSetting());
         var check = new ToggleSwitch { Tag = "AutoCheckUpdates", IsOn = settings.Flag("AutoCheckUpdates"), OnContent = "", OffContent = "", MinWidth = 0, Width = 48 }; check.Toggled += (_, _) => { settings["AutoCheckUpdates"] = check.IsOn; SaveSettings(); };

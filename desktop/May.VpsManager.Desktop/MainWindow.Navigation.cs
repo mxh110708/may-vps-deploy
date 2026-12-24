@@ -178,6 +178,7 @@ public sealed partial class MainWindow
         var changedPage = currentPage != id;
         if (localForms.TryGetValue(currentPage, out var leaving) && leaving.State != FormState(currentPage))
             localForms.Remove(currentPage);
+        wheel.Stop();
         CancelNodeReorder();
         nodeDropRows.Clear();
         StopMonitoring();

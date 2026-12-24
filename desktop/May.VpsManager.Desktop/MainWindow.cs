@@ -21,6 +21,7 @@ public sealed partial class MainWindow : Window, IUserInteraction
     private readonly ClientRouteDiagnostics clientDiagnostics;
     private readonly Dictionary<string, Button> navigation = new();
     private readonly Grid shell = new();
+    private readonly WheelScrolling wheel;
     private readonly ScrollView mainScroll = new()
     {
         Background = new SolidColorBrush(Colors.Transparent),
@@ -30,9 +31,13 @@ public sealed partial class MainWindow : Window, IUserInteraction
         VerticalScrollBarVisibility = ScrollingScrollBarVisibility.Auto
     };
 
-    private void ScrollPageTo(double offset) =>
+    private void ScrollPageTo(double offset)
+    {
+        wheel.Stop();
         mainScroll.ScrollTo(0, Math.Clamp(offset, 0, mainScroll.ScrollableHeight),
             new ScrollingScrollOptions(ScrollingAnimationMode.Disabled, ScrollingSnapPointsMode.Ignore));
+    }
+
     private readonly Dictionary<Button, UIElement> disclosures = new();
     private readonly StackPanel page = new() { Spacing = 20, MaxWidth = 1120, HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly UserControl pageHost = new();
@@ -81,6 +86,8 @@ public sealed partial class MainWindow : Window, IUserInteraction
         body.Children.Add(new Border { Background = Brush(Paint.Sidebar), BorderBrush = Brush(Paint.SidebarBorder), BorderThickness = new Thickness(0, 0, 1, 0), Child = new ScrollViewer { Content = sidebar, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
         pageHost.Content = page;
         mainScroll.Content = new StackPanel { Spacing = 22, Margin = new Thickness(36, 24, 36, 28), Children = { new StackPanel { Spacing = 7, Children = { heading, caption } }, notice, pageHost } };
+        wheel = new WheelScrolling(mainScroll);
+        ApplyWheelSettings();
         Grid.SetColumn(mainScroll, 1); body.Children.Add(mainScroll);
         Grid.SetRow(body, 1); shell.Children.Add(body);
         var taskBar = new Grid { Padding = new Thickness(20, 9, 20, 9), Background = Brush(Paint.Footer), ColumnSpacing = 16 };
